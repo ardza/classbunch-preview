@@ -1,11 +1,11 @@
 /* Offline support for the dashboard and countdown (scope = this folder). Quiet Time has its own service worker in /quiet-water/. */
-const CACHE = 'ma-site-v8';
+const CACHE = 'ma-site-v9';
 const ASSET_V = '6';
 const FILES = ['./', 'index.html', 'countdown/', 'settings/',
-  'css/site.css?v=8',
-  'js/theme.js?v=8', 'js/settings-page.js?v=8', 'js/season.js?v=8',
-  'js/calendar-data.js?v=8', 'js/countdown-core.js?v=8', 'js/countdown-view.js?v=8',
-  'js/countdown-page.js?v=8', 'js/weather.js?v=8', 'js/dashboard.js?v=8',
+  'css/site.css?v=9',
+  'js/theme.js?v=9', 'js/settings-page.js?v=9', 'js/season.js?v=9',
+  'js/calendar-data.js?v=9', 'js/countdown-core.js?v=9', 'js/countdown-view.js?v=9',
+  'js/countdown-page.js?v=9', 'js/weather.js?v=9', 'js/dashboard.js?v=9',
   'icon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'site.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ma-site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -405,7 +405,7 @@
   BUILD.timer = function (it) {
     var T = it.d, pid = 'tm-' + it.id;
     var presets = h('div', { class: 'chips', role: 'group', 'aria-label': 'Timer length in minutes' });
-    [1, 2, 3, 5, 10, 15, 20].forEach(function (m) { presets.appendChild(h('button', { type: 'button', class: 'chip' + (T.mins === m ? ' on' : ''), 'aria-pressed': T.mins === m ? 'true' : 'false', text: m + ' min', onclick: function () { setMins(it, m); } })); });
+    [1, 5, 10].forEach(function (m) { presets.appendChild(h('button', { type: 'button', class: 'chip' + (T.mins === m ? ' on' : ''), 'aria-pressed': T.mins === m ? 'true' : 'false', text: m + ' min', onclick: function () { setMins(it, m); } })); });
     var custom = h('input', { type: 'number', id: pid + '-in', min: '1', max: '180', value: String(T.mins), 'aria-label': 'Custom timer minutes' });
     custom.addEventListener('change', function () { setMins(it, Math.max(1, Math.min(180, parseInt(custom.value, 10) || 5))); });
     var chk = h('input', { type: 'checkbox' }); chk.checked = !!T.sound; chk.addEventListener('change', function () { T.sound = chk.checked; save(); if (chk.checked) chime(true); });
