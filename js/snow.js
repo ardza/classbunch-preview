@@ -2,7 +2,7 @@
    Only runs for the Winter theme when the Snow effect setting is on. */
 (function () {
   'use strict';
-  var cv, ctx, raf = 0, flakes = [], elapsed = 0, last = 0, looping = false;
+  var cv, ctx, raf = 0, flakes = [], elapsed = 0, last = 0, looping = false, lastCaps = [];
   var MAX_FLAKES = 64, CAP_MAX = 13, CAP_MS = 110000;   // cap grows to ~13px over ~2 minutes
   var land = {};   // extra height per card key, from flakes that landed
 
@@ -11,15 +11,27 @@
   function on() { return window.MATheme && MATheme.get() === 'winter' && MATheme.snowOn(); }
   function staticOnly() { return reduced(); }   // Present mode keeps falling snow; only reduced-motion is static
 
+  function px(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
   function cards() {
     var list = [], nodes = document.querySelectorAll('#grid > .card:not(.card-header), .cdp-card, .clock');
     for (var i = 0; i < nodes.length; i++) {
-      var r = nodes[i].getBoundingClientRect();
+      var el = nodes[i], r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
-      var k = nodes[i].classList.contains('clock') ? 'clock' : (nodes[i].getAttribute('data-id') || ('i' + i));
-      list.push({ x: r.left, y: r.top, w: r.width, h: r.height, k: k });
+      var cs = getComputedStyle(el);
+      var k = el.classList.contains('clock') ? 'clock' : (el.getAttribute('data-id') || ('i' + i));
+      list.push({
+        x: r.left, y: r.top, w: r.width, h: r.height, k: k,
+        radiusL: Math.max(0, px(cs.borderTopLeftRadius)),
+        radiusR: Math.max(0, px(cs.borderTopRightRadius)),
+        borderTop: Math.max(0, px(cs.borderTopWidth))
+      });
     }
     return list;
+  }
+  /* same inset for the clock and every widget: sit on the top edge, inside the rounded corners */
+  function capInset(c, side) {
+    var r = side === 'R' ? c.radiusR : c.radiusL;
+    return Math.min(Math.max(r * 0.72, 6), c.w / 3);
   }
   function capH(k) {
     var base = Math.min(CAP_MAX, (elapsed / CAP_MS) * CAP_MAX);
@@ -76,14 +88,14 @@
   }
 
   function drawCaps(list) {
+    lastCaps = [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i], h = capH(c.k); if (h < 0.8) continue;
-      var x = c.x, y = c.y, w = c.w, seed = 0;
+      var seed = 0;
       for (var s = 0; s < c.k.length; s++) seed = (seed * 33 + c.k.charCodeAt(s)) % 1000;
-      // slightly inset on rounded boxes (the clock) so the drift follows the top edge
-      var inset = c.k === 'clock' ? Math.min(18, w * 0.08) : 0;
-      x += inset; w = Math.max(8, w - inset * 2);
-      var top = y + 2, ridge = 0;
+      var insetL = capInset(c, 'L'), insetR = capInset(c, 'R');
+      var x = c.x + insetL, y = c.y, w = Math.max(8, c.w - insetL - insetR);
+      var top = y + Math.min(2, Math.max(1, c.borderTop * 0.35)), ridge = 0;
       var n = Math.max(5, Math.round(w / 16)), pts = [];
       for (var j = 0; j <= n; j++) {
         var tt = j / n;
@@ -100,6 +112,12 @@
         ctx.lineTo(x + w, top);
         ctx.closePath();
       }
+      lastCaps.push({ k: c.k, x: x, y: top - ridge, w: w, boxX: c.x, boxY: c.y, boxW: c.w, insetL: insetL, insetR: insetR, radiusL: c.radiusL, radiusR: c.radiusR });
+      // clip to the box's width so the contact shadow cannot stick out past the sides
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(c.x, c.y - 60, c.w, 60 + Math.max(c.borderTop, 8) + 2);
+      ctx.clip();
       // soft contact shadow where the cap meets the box
       ctx.save();
       capPath();
@@ -118,6 +136,7 @@
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.fill();
+      ctx.restore();
     }
   }
   function drawFlakes(list, dt) {
@@ -207,6 +226,14 @@
     targets: function () { return cards().map(function (c) { return c.k; }); },
     mode: function () { return cv ? cv.getAttribute('data-snow') : 'off'; },
     refresh: sync,
-    capHeight: function (k) { return capH(k || ''); }
+    capHeight: function (k) { return capH(k || ''); },
+    capLayout: function () { return lastCaps.slice(); },
+    paintCapsOnly: function (ms) {
+      if (ms != null) elapsed = Math.max(0, ms);
+      if (!cv || !ctx) return lastCaps.slice();
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      drawCaps(cards());
+      return lastCaps.slice();
+    }
   };
 })();
