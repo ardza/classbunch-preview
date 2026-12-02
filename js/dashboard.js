@@ -703,27 +703,19 @@
   var fitT;
   function resetFill() {
     var g = $('#grid'); if (!g) return; g.style.gridTemplateRows = ''; g.style.gridAutoRows = '';
-    Array.prototype.forEach.call(g.querySelectorAll('.card'), function (c) { Array.prototype.forEach.call(c.children, function (k) { k.style.zoom = ''; }); });
+    Array.prototype.forEach.call(g.querySelectorAll('.card-weather .wx-text, .card-weather .wx-high, .card-weather .wx-meta, .card-weather .wx-fail'), function (k) { k.style.zoom = ''; });
   }
-  /* present mode: stretch the rows to fill the screen, then scale each card's contents up until they fill the card */
   function fillCards() {
-    var g = $('#grid'); if (!g) return;
-    var cards = Array.prototype.slice.call(g.querySelectorAll('.card'));
-    if (!cards.length || typeof document.body.style.zoom === 'undefined') return;
-    var rows = getComputedStyle(g).gridTemplateRows.split(' ').map(parseFloat).filter(function (n) { return n > 0; });
-    var gap = parseFloat(getComputedStyle(g).rowGap) || 0, total = rows.reduce(function (a, b) { return a + b; }, 0) + gap * Math.max(0, rows.length - 1);
-    var avail = window.innerHeight - g.getBoundingClientRect().top - 28;
-    var k = Math.max(1, Math.min(2.4, (avail - gap * Math.max(0, rows.length - 1)) / Math.max(1, total - gap * Math.max(0, rows.length - 1))));
-    if (rows.length && k > 1.01) { g.style.gridAutoRows = 'auto'; g.style.gridTemplateRows = rows.map(function (h) { return (h * k).toFixed(1) + 'px'; }).join(' '); }
-    cards.forEach(function (c) {
-      var kids = Array.prototype.slice.call(c.children).filter(function (x) { return getComputedStyle(x).display !== 'none'; });
-      function setZ(z) { kids.forEach(function (x, i) { var zz = i === 0 ? Math.min(z, 1.3) : z; x.style.zoom = zz === 1 ? '' : zz.toFixed(3); }); }
-      function over() { return c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1; }
-      setZ(1); var lo = 1, hi = 2.1;
-      if (over()) return;
-      for (var i = 0; i < 9; i++) { var mid = (lo + hi) / 2; setZ(mid); if (over()) hi = mid; else lo = mid; }
-      setZ(Math.max(1, lo * 0.95));
-    });
+    /* present mode: ONLY the weather card's text is scaled up (the icon and the other cards are untouched); the row may grow at most ~18% and the page never scrolls */
+    var g = $('#grid'); if (!g || typeof document.body.style.zoom === 'undefined') return;
+    var c = g.querySelector('.card-weather') || g.querySelector('.card[data-type="weather"]'); if (!c) return;
+    var kids = Array.prototype.slice.call(c.querySelectorAll('.wx-text, .wx-high, .wx-meta, .wx-fail'));
+    if (!kids.length) return;
+    function setZ(z) { kids.forEach(function (x) { x.style.zoom = z === 1 ? '' : z.toFixed(3); }); }
+    setZ(1); var h0 = c.getBoundingClientRect().height, lo = 1, hi = 1.6, doc = document.scrollingElement || document.documentElement;
+    function over() { return c.getBoundingClientRect().height > h0 * 1.18 || doc.scrollHeight > window.innerHeight + 1 || c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1; }
+    for (var i = 0; i < 10; i++) { var mid = (lo + hi) / 2; setZ(mid); if (over()) hi = mid; else lo = mid; }
+    setZ(Math.max(1, lo * 0.96));
   }
   function fit() {
     var r = document.documentElement; r.style.fontSize = ''; resetFill(); if (!present || window.innerWidth < 1000) return;
