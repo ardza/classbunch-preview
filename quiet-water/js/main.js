@@ -1,0 +1,137 @@
+/* App core: settings, game loop, drawing, starting/stopping listening. */
+(function () {
+  const $ = s => document.querySelector(s);
+  const t = (k, v) => I18N.t(k, v);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const params = new URLSearchParams(location.search);
+
+  const App = window.App = {
+    S: Store.settings(), data: Store.data(), classes: Store.classes(),
+    engine: new Engine(), speed: 1, paused: false, running: false, lastBlock: null,
+    t,
+    save() { Store.saveSettings(this.S); },
+    get classId() { return this.classes.current; },
+    get className() { return (this.classes.list.find(c => c.id === this.classes.current) || {}).name || ''; },
+    coll() { return Store.collection(this.classId); },
+    wordById(id) { return this.data.words.find(w => w.id === id); },
+    chances() { const c = this.S.chances, s = (c.common + c.uncommon + c.rare) || 1; return { common: c.common / s, uncommon: c.uncommon / s, rare: c.rare / s }; },
+    cfg() {
+      const coll = this.coll();
+      return { goal: this.S.goal, mode: this.S.loudMode, paceMin: this.S.paceMin, chances: this.chances(), words: this.data.words,
+        place: (w, present) => this.place(w, present), seen: id => !!coll[id] };
+    },
+    place(w, present) { return Scenes.placeOne(w, present); },
+    setGoal(v) {
+      v = clamp(Math.round(v), 5, 95); this.S.goal = v;
+      const p = Object.keys(Store.GOALS).find(k => Store.GOALS[k] === v); this.S.goalPreset = p || 'custom';
+      this.save(); UI.syncGoalSeg && UI.syncGoalSeg();
+    },
+    setData(d) {
+      this.data = Store.migrate(d); Store.saveData(this.data);
+      const ids = new Set(this.data.words.map(w => w.id));
+      const S = this.engine.S;
+      S.present = S.present.filter(p => ids.has(p.word.id)).map(p => (p.word = this.data.words.find(w => w.id === p.word.id), p));
+      UI.renderTopbar(); UI.refreshStart && UI.refreshStart();
+    },
+    setLang(l) { const was = UI._settingsM && UI._settingsM.scrim.isConnected; this.S.lang = l; this.save(); I18N.setLang(l); document.documentElement.lang = l; if (was) UI.closeAll(); UI.renderAll(); if (was) UI.settings(); },
+    async connectMic(deviceId) {
+      if (deviceId !== undefined) { this.S.deviceId = deviceId; this.save(); }
+      try { await QAudio.startMic(this.S.deviceId); this.lastBlock = null; return true; }
+      catch (e) { this.lastBlock = e.code || 'denied'; return false; }
+    },
+    async start(mode) {
+      if (mode === 'sim') QAudio.startSim();
+      else { const ok = await this.connectMic(); if (!ok) { UI.showBlocked(this.lastBlock); return; } }
+      this.enter();
+    },
+    enter() {
+      this.running = true; this.paused = false;
+      $('#app').dataset.screen = 'play'; UI.renderTopbar(); UI.syncOverlays(); UI.kickIdle();
+      try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { this._wl = l; }).catch(() => {}); } catch (e) {}
+    },
+    leave() {
+      this.running = false; QAudio.stop(); this.engine.resetLoud(); UI.hideCard(true);
+      $('#app').dataset.screen = 'start'; UI.syncOverlays(); UI.refreshStart && UI.refreshStart();
+      try { this._wl && this._wl.release(); } catch (e) {}
+    }
+  };
+
+  /* ---------- engine hooks ---------- */
+  App.engine.onArrive = (p, bulk) => {
+    Store.markSeen(App.classId, p.word.id);
+    if (!bulk) UI.showCard(p.word); else UI.hideCard(true);
+    UI.syncCounter();
+  };
+  App.engine.onFlee = () => UI.syncCounter();
+  App.engine.onLoud = () => UI.hideCard(false);
+
+  /* ---------- drawing ---------- */
+  const cv = () => $('#cv');
+  let view = { k: 1, ox: 0, oy: 0 };
+  App._advanceFleeVisual = function (rawDt) {
+    if (!App.running || App.paused || App.S.showAll) return 0;
+    const vdt = Math.min(Math.max(0, rawDt || 0), 1/30);
+    const dur = (window.EngineConst && EngineConst.FLEE_DUR) || 2.0;
+    const S = App.engine.S;
+    for (const p of S.present) if (p.state === 'fleeing') p.ft += vdt;
+    for (let i = S.present.length - 1; i >= 0; i--) if (S.present[i].state === 'fleeing' && S.present[i].ft > dur + 0.15) S.present.splice(i, 1);
+    return vdt;
+  };
+  function render() {
+    const canvas = cv(), st = $('#stage');
+    const w = st.clientWidth, h = st.clientHeight; if (!w || !h) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const k = Math.min(w / Scenes.W, h / Scenes.H);
+    const nowMs = performance.now();
+    const vdt = view._paint ? (nowMs - view._paint) / 1000 : 1/60;
+    view = { k, ox: (w - Scenes.W * k) / 2, oy: (h - Scenes.H * k) / 2, _paint: nowMs, _vdt: Math.max(0, vdt) };
+    const c = canvas.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(k * dpr, 0, 0, k * dpr, view.ox * dpr, view.oy * dpr);
+    const E = App.engine, now = performance.now() / 1000;
+    App._advanceFleeVisual(view._vdt || 1/60);
+    Scenes.draw(c, E.animT);
+    const showCreatures = App.running && !App.S.showAll;
+    const frozen = E.cloud > 0.5;
+    const list = showCreatures ? E.S.present.slice().sort((a, b) => a.y - b.y) : [];
+    const sz = Scenes.artSizeFor(list.length);
+    const idle = list.filter(p => p.state !== 'fleeing');
+    const fleeing = list.filter(p => p.state === 'fleeing');
+    for (const p of idle) Scenes.drawTerm(c, p, E.now, E.animT, frozen, sz);
+    Scenes.weather(c, now, showCreatures ? E.cloud : 0);
+    // Fleeing words paint ON TOP of the storm so you can see them run off the edge.
+    for (const p of fleeing) Scenes.drawTerm(c, p, E.now, E.animT, frozen, sz);
+  }
+  App.toLogical = (clientX, clientY) => { const r = $('#stage').getBoundingClientRect(); return { x: (clientX - r.left - view.ox) / view.k, y: (clientY - r.top - view.oy) / view.k }; };
+
+  /* ---------- loop ---------- */
+  let last = performance.now();
+  function step() {
+    const n = performance.now(); let dt = (n - last) / 1000; last = n; if (dt <= 0) return; dt = Math.min(dt, 1.0);
+    const level = QAudio.sample(dt);
+    if (App.running && App.S.showAll) App.engine.animT += dt;
+    else if (App.running) { const E = App.engine; if (dt > 0.12) { /* background tab: advance in small chunks */ for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, level, App.cfg(), App.paused); } else E.tick(dt * App.speed, level, App.cfg(), App.paused); }
+    else App.engine.animT += dt;
+    UI.tick(level, dt);
+  }
+  function raf() { step(); render(); requestAnimationFrame(raf); }
+  setInterval(() => { if (document.hidden) step(); }, 400);   // keep listening if the tab is in the background
+
+  /* click a word to see its definition again */
+  document.addEventListener('DOMContentLoaded', () => {
+    I18N.setLang(App.S.lang); document.documentElement.lang = App.S.lang;
+    QAudio.cal = App.S.calibration;
+    UI.init();
+    $('#cv').addEventListener('pointerup', e => {
+      if (!App.running) return; const p = App.toLogical(e.clientX, e.clientY);
+      let best = null, bd = 100; for (const q of App.engine.S.present) { if (q.state === 'fleeing') continue; const d = Math.hypot(q.x - p.x, q.y - p.y - 20); if (d < bd) { bd = d; best = q; } }
+      if (best && App.engine.cloud < 0.5 && !App.S.showAll) UI.showCard(best.word, true);
+    });
+    if (params.get('speed')) App.speed = clamp(+params.get('speed') || 1, 1, 200);
+    if (params.get('demo') === '1') App.start('sim');
+    else if (params.get('mic') === '1') App.start('mic');
+    if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.get('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    requestAnimationFrame(raf);
+  });
+})();

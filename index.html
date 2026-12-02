@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mrs. Ardagna's Classroom: Dashboard</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="Mrs. Ardagna's classroom dashboard: a live date and clock, schedule, timer, helpers and more for the projector, plus Quiet Water, a classroom noise monitor.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Mrs. Ardagna's Classroom: Dashboard">
+<meta property="og:description" content="A classroom dashboard for the projector: date, clock, schedule, timer, helpers and Quiet Water, a calm noise monitor.">
+<meta property="og:url" content="https://mrsardagna.com/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mrs. Ardagna's Classroom dashboard">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mrs. Ardagna's Classroom: Dashboard">
+<meta name="twitter:description" content="A classroom dashboard for the projector: date, clock, schedule, timer, helpers and Quiet Water.">
+<meta name="twitter:image" content="https://mrsardagna.com/og-image.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the dashboard</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="./" aria-current="page">Dashboard</a></li>
+      <li><a href="quiet-water/">Quiet Water</a></li>
+      <li class="soon">Coming soon: more classroom tools</li>
+    </ul>
+    <div class="nav-actions">
+      <button type="button" class="btn ghost" id="widgetsBtn" aria-expanded="false" aria-controls="widgetPanel">Widgets</button>
+      <button type="button" class="btn primary" id="presentBtn" aria-pressed="false">Present</button>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-label="Today">
+    <div class="hero-text">
+      <h1 id="greeting">Hello, class!</h1>
+      <p class="date" id="dateLine"><span class="weekday" id="weekday"></span> <span id="dateRest"></span></p>
+    </div>
+    <div class="clock" role="timer" aria-label="Current time">
+      <span class="clock-hm" id="clockHM">--:--</span><span class="clock-side"><span class="clock-ampm" id="clockAP"></span><span class="clock-sec" id="clockSec"></span></span>
+    </div>
+  </section>
+  <div class="panel" id="widgetPanel" role="group" aria-labelledby="widgetPanelTitle" hidden>
+    <h2 id="widgetPanelTitle">Show or hide widgets</h2>
+    <div class="panel-list" id="widgetList"></div>
+    <div class="panel-row">
+      <button type="button" class="btn ghost" id="sampleBtn">Load sample content</button>
+      <button type="button" class="btn ghost" id="resetBtn">Reset dashboard</button>
+      <button type="button" class="btn primary" id="panelDone">Done</button>
+    </div>
+    <p class="panel-note" id="panelNote" role="status"></p>
+    <p class="panel-note">Everything you type is saved in this browser on this device only. Nothing is sent anywhere.</p>
+  </div>
+  <noscript><p class="noscript">The dashboard needs JavaScript turned on to show the clock and widgets.</p></noscript>
+  <section class="grid" id="grid" aria-label="Classroom widgets"></section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · What you type here stays on this device and is never sent anywhere.</p>
+</footer>
+
+<button type="button" class="btn exit-present" id="exitPresent" hidden>Exit present mode</button>
+<script src="js/dashboard.js"></script>
+</body>
+</html>
