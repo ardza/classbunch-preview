@@ -703,19 +703,22 @@
   var fitT;
   function resetFill() {
     var g = $('#grid'); if (!g) return; g.style.gridTemplateRows = ''; g.style.gridAutoRows = '';
-    Array.prototype.forEach.call(g.querySelectorAll('.card-weather .wx-text, .card-weather .wx-high, .card-weather .wx-meta, .card-weather .wx-fail'), function (k) { k.style.zoom = ''; });
+    Array.prototype.forEach.call(g.querySelectorAll('.card-weather .wx-text, .card-weather .wx-high, .card-weather .wx-meta, .card-weather .wx-fail, .card-notes .message, .card-notes .notes'), function (k) { k.style.zoom = ''; });
   }
   function fillCards() {
-    /* present mode: ONLY the weather card's text is scaled up (the icon and the other cards are untouched); the row may grow at most ~18% and the page never scrolls */
+    /* present mode: scale up ONLY the text of the weather card and the message board card (never the other cards); weather's row may grow ~18%, the message board must stay inside its current box, and the page never scrolls */
     var g = $('#grid'); if (!g || typeof document.body.style.zoom === 'undefined') return;
-    var c = g.querySelector('.card-weather') || g.querySelector('.card[data-type="weather"]'); if (!c) return;
-    var kids = Array.prototype.slice.call(c.querySelectorAll('.wx-text, .wx-high, .wx-meta, .wx-fail'));
-    if (!kids.length) return;
-    function setZ(z) { kids.forEach(function (x) { x.style.zoom = z === 1 ? '' : z.toFixed(3); }); }
-    setZ(1); var h0 = c.getBoundingClientRect().height, lo = 1, hi = 1.6, doc = document.scrollingElement || document.documentElement;
-    function over() { return c.getBoundingClientRect().height > h0 * 1.18 || doc.scrollHeight > window.innerHeight + 1 || c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1; }
-    for (var i = 0; i < 10; i++) { var mid = (lo + hi) / 2; setZ(mid); if (over()) hi = mid; else lo = mid; }
-    setZ(Math.max(1, lo * 0.96));
+    var doc = document.scrollingElement || document.documentElement;
+    function scaleText(c, sel, hi, growth) {
+      if (!c) return; var kids = Array.prototype.slice.call(c.querySelectorAll(sel)); if (!kids.length) return;
+      function setZ(z) { kids.forEach(function (x) { x.style.zoom = z === 1 ? '' : z.toFixed(3); }); }
+      setZ(1); var h0 = c.getBoundingClientRect().height, lo = 1;
+      function over() { return c.getBoundingClientRect().height > h0 * growth + 1 || doc.scrollHeight > window.innerHeight + 1 || c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1; }
+      for (var i = 0; i < 10; i++) { var mid = (lo + hi) / 2; setZ(mid); if (over()) hi = mid; else lo = mid; }
+      setZ(Math.max(1, lo * 0.96));
+    }
+    scaleText(g.querySelector('.card-notes'), '.message, .notes', 2.2, 1);
+    scaleText(g.querySelector('.card-weather'), '.wx-text, .wx-high, .wx-meta, .wx-fail', 1.6, 1.18);
   }
   function fit() {
     var r = document.documentElement; r.style.fontSize = ''; resetFill(); if (!present || window.innerWidth < 1000) return;
