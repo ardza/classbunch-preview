@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mrs. Ardagna's Classroom: Dashboard</title>
 <meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
-<meta name="description" content="Mrs. Ardagna's classroom dashboard: a live date and clock, schedule, timer, helpers and more for the projector, plus Quiet Water, a classroom noise monitor.">
+<meta name="description" content="Mrs. Ardagna's classroom dashboard: a customizable board with a live date and clock, schedule, timer, weather and school countdown for the projector, plus Quiet Water, a classroom noise monitor.">
 <meta name="theme-color" content="#0E6F78">
 <link rel="canonical" href="https://mrsardagna.com/">
 <meta property="og:type" content="website">
@@ -36,46 +36,52 @@
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
     <ul class="nav-links">
       <li><a href="./" aria-current="page">Dashboard</a></li>
+      <li><a href="countdown/">Countdown</a></li>
       <li><a href="quiet-water/">Quiet Water</a></li>
       <li class="soon">Coming soon: more classroom tools</li>
     </ul>
     <div class="nav-actions">
-      <button type="button" class="btn ghost" id="widgetsBtn" aria-expanded="false" aria-controls="widgetPanel">Widgets</button>
+      <button type="button" class="btn ghost" id="editBtn" aria-pressed="false">Edit dashboard</button>
       <button type="button" class="btn primary" id="presentBtn" aria-pressed="false">Present</button>
     </div>
   </nav>
 </header>
 
 <main id="main">
-  <section class="hero" aria-label="Today">
-    <div class="hero-text">
-      <h1 id="greeting">Hello, class!</h1>
-      <p class="date" id="dateLine"><span class="weekday" id="weekday"></span> <span id="dateRest"></span></p>
+  <h1 class="sr">Mrs. Ardagna's classroom dashboard</h1>
+  <div class="editbar" id="editBar" hidden role="region" aria-label="Edit dashboard tools">
+    <p class="editbar-title"><strong>Editing your dashboard.</strong> Drag the ⠿ handle (or press the arrow keys on it) to reorder, S / M / L to resize, ✕ to remove.</p>
+    <div class="editbar-row">
+      <button type="button" class="btn primary" id="addBtn" aria-expanded="false" aria-controls="library">+ Add widget</button>
+      <button type="button" class="btn ghost" id="resetBtn">Reset to default</button>
+      <span class="editbar-group"><button type="button" class="btn ghost" id="exportBtn">Export layout</button><label class="check"><input type="checkbox" id="expNames"><span>Include student names</span></label></span>
+      <button type="button" class="btn ghost" id="importBtn">Import layout</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button type="button" class="btn ghost" id="sampleBtn">Add sample content</button>
+      <button type="button" class="btn primary" id="editDone">Done</button>
     </div>
-    <div class="clock" role="timer" aria-label="Current time">
-      <span class="clock-hm" id="clockHM">--:--</span><span class="clock-side"><span class="clock-ampm" id="clockAP"></span><span class="clock-sec" id="clockSec"></span></span>
-    </div>
-  </section>
-  <div class="panel" id="widgetPanel" role="group" aria-labelledby="widgetPanelTitle" hidden>
-    <h2 id="widgetPanelTitle">Show or hide widgets</h2>
-    <div class="panel-list" id="widgetList"></div>
-    <div class="panel-row">
-      <button type="button" class="btn ghost" id="sampleBtn">Load sample content</button>
-      <button type="button" class="btn ghost" id="resetBtn">Reset dashboard</button>
-      <button type="button" class="btn primary" id="panelDone">Done</button>
-    </div>
-    <p class="panel-note" id="panelNote" role="status"></p>
-    <p class="panel-note">Everything you type is saved in this browser on this device only. Nothing is sent anywhere.</p>
+    <p class="panel-note" id="editNote" role="status"></p>
+    <p class="panel-note">Your layout and everything you type are saved in this browser on this device only.</p>
   </div>
+  <div class="panel library" id="library" hidden role="group" aria-labelledby="libTitle">
+    <div class="lib-head"><h2 id="libTitle">Widget library</h2><button type="button" class="btn small ghost" id="libClose">Close</button></div>
+    <ul class="lib-list" id="libList"></ul>
+  </div>
+  <section class="grid" id="grid" aria-label="Dashboard widgets"></section>
   <noscript><p class="noscript">The dashboard needs JavaScript turned on to show the clock and widgets.</p></noscript>
-  <section class="grid" id="grid" aria-label="Classroom widgets"></section>
 </main>
 
 <footer class="site-footer" id="siteFooter">
-  <p>Mrs. Ardagna's Classroom · Free classroom tools · What you type here stays on this device and is never sent anywhere.</p>
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · What you type here stays on this device and is never sent anywhere. The only outside request is the weather widget, which asks Open-Meteo.com for El Cajon's forecast (no account, no tracking). Weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>
 </footer>
 
 <button type="button" class="btn exit-present" id="exitPresent" hidden>Exit present mode</button>
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="js/calendar-data.js"></script>
+<script src="js/countdown-core.js"></script>
+<script src="js/countdown-view.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/dashboard.js"></script>
 </body>
 </html>

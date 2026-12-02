@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Countdown · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="How many days until the last day of school and the next break? Big countdown numbers for Cajon Valley Union School District, 2026-27, with the official calendar source.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/countdown/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Countdown · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="Days until the last day of school and the next break, for Cajon Valley Union School District.">
+<meta property="og:url" content="https://mrsardagna.com/countdown/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body class="page-countdown">
+<a class="skip" href="#main">Skip to the countdown</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../">Dashboard</a></li>
+      <li><a href="./" aria-current="page">Countdown</a></li>
+      <li><a href="../quiet-water/">Quiet Water</a></li>
+      <li class="soon">Coming soon: more classroom tools</li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main" class="cdp">
+  <div class="cdp-hero">
+    <h1>Countdown</h1>
+    <p class="cdp-sub" id="cdpSub">Cajon Valley Union School District · El Cajon, California</p>
+    <p class="cdp-today" id="cdpToday"></p>
+  </div>
+  <noscript><p class="noscript">The countdown needs JavaScript turned on.</p></noscript>
+
+  <section aria-labelledby="h-big" class="cdp-big"><h2 class="sr" id="h-big">The big numbers</h2><div class="cd-blocks cdp-blocks" id="bigBlocks"></div></section>
+
+  <section class="cdp-card" aria-labelledby="h-progress"><h2 id="h-progress">This school year</h2><div id="progress"></div></section>
+
+  <section class="cdp-card" aria-labelledby="h-breaks">
+    <h2 id="h-breaks">All breaks</h2>
+    <fieldset class="cdp-target"><legend>Count the break down to</legend>
+      <label class="check"><input type="radio" name="target" value="lastDay" checked><span>the last school day before it (“Break starts after Fri Dec 18”)</span></label>
+      <label class="check"><input type="radio" name="target" value="firstOff"><span>the first day off (“Break starts Mon Dec 21”)</span></label>
+    </fieldset>
+    <ul class="cdp-list" id="breaksList"></ul>
+  </section>
+
+  <section class="cdp-card" aria-labelledby="h-days"><h2 id="h-days">Other days off coming up</h2><ul class="cdp-list" id="holidaysList"></ul></section>
+
+  <section class="cdp-card" aria-labelledby="h-mine">
+    <h2 id="h-mine">My events</h2>
+    <p class="hint">Add your own dates, like a field trip or a birthday. They are saved in this browser only. Tick “No school” for a make-up day or any day the class is out, and it is left out of the school-day counts.</p>
+    <ul class="cdp-list" id="mineList"></ul>
+    <form class="cdp-form" id="mineForm" autocomplete="off">
+      <label class="field"><span>Event name</span><input type="text" id="mineName" maxlength="60" placeholder="Field trip" required></label>
+      <label class="field"><span>Date</span><input type="date" id="mineDate" required></label>
+      <label class="check"><input type="checkbox" id="mineOff"><span>No school that day</span></label>
+      <button type="submit" class="btn primary">Add event</button>
+    </form>
+    <p class="panel-note" id="mineNote" role="status"></p>
+  </section>
+
+  <section class="cdp-card" aria-labelledby="h-edit">
+    <div class="cdp-row"><h2 id="h-edit">Fix a date</h2><button type="button" class="btn" id="editToggle" aria-expanded="false" aria-controls="editDates">Edit dates</button></div>
+    <p class="hint">If the district changes a date, correct it here. Your changes stay in this browser and are marked “edited”; the district’s original date is always one click away. (The data file for the whole site is <code>js/calendar-data.js</code>.)</p>
+    <div id="editDates" hidden></div>
+  </section>
+
+  <section class="cdp-card cdp-source" aria-labelledby="h-source">
+    <h2 id="h-source">Where these dates come from</h2>
+    <p id="sourceText"></p>
+    <h3>How the numbers are counted</h3>
+    <ul>
+      <li><strong>Big number = calendar days</strong> from today (Pacific time) to the date shown, counting every day including weekends. On the day itself it says “Today!”.</li>
+      <li><strong>Small number = school days</strong> still to come, <em>not counting today</em>: Monday to Friday, skipping the district’s days off and breaks.</li>
+      <li>A break counts down to the <strong>last school day before it</strong> (“Break starts after Fri Dec 18”) unless you switch it above to the first day off. After a break starts, the card shows when school starts again and moves on to the next break by itself.</li>
+      <li>Every Monday is a minimum day for all students, and the last day of school is a minimum day. That does not change the counting.</li>
+    </ul>
+    <p class="hint" id="changeNote"></p>
+  </section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · What you type here stays on this device and is never sent anywhere. Dates are the district’s; please confirm with the school if something looks off.</p>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../js/calendar-data.js"></script>
+<script src="../js/countdown-core.js"></script>
+<script src="../js/countdown-view.js"></script>
+<script src="../js/countdown-page.js"></script>
+</body>
+</html>
