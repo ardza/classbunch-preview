@@ -80,7 +80,7 @@
       var T = TYPES[it.type]; if (T.single && singles[it.type]) return; singles[it.type] = true;
       var id = typeof it.id === 'string' && /^[a-z0-9]{3,24}$/i.test(it.id) && !seen[it.id] ? it.id : uid(); seen[id] = true;
       var o = { id: id, type: it.type, size: T.sizes ? T.sizes[0] : (['s', 'm', 'l'].indexOf(it.size) >= 0 ? it.size : T.size), d: cleanData(it.type, it.d) };
-      if (!T.sizes) { var w = Math.round(Number(it.w)), hh = Math.round(Number(it.h)); if (w >= 1 && w <= MAXW) o.w = w; if (hh >= 1 && hh <= MAXH) o.h = hh; }
+      /* custom corner-drag widths/heights were removed: S / M / L are the only sizes (old saved w/h are dropped so no widget stays oddly tall) */
       out.push(o);
     });
     return out;
@@ -234,15 +234,6 @@
         var sg = h('div', { class: 'size-group', role: 'group', 'aria-label': 'Size of ' + title });
         ['s', 'm', 'l'].forEach(function (z) { sg.appendChild(h('button', { type: 'button', class: 'size-btn' + (it.size === z ? ' on' : ''), 'data-size': z, 'aria-pressed': it.size === z ? 'true' : 'false', 'aria-label': SIZE_NAMES[z] + ' size for ' + title, title: SIZE_NAMES[z], text: z.toUpperCase(), onclick: function () { setSize(it.id, z); } })); });
         bar.appendChild(sg);
-        var rz = h('button', { type: 'button', class: 'resize-handle', 'aria-label': 'Resize ' + title + '. Drag the corner, or press the arrow keys: left and right change the width, up and down the height', title: 'Drag to resize (or use the arrow keys)', text: '⇲' });
-        rz.addEventListener('pointerdown', function (e) { startResize(e, sec, it); });
-        rz.addEventListener('keydown', function (e) {
-          var k = e.key, dw = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0, dh = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0; if (!dw && !dh) return; e.preventDefault();
-          var n = gridCols(), cw = colsOf(it), rh = rowsOf(it, sec);
-          if (dw && n === 1) { announce('This screen has one column, so the width cannot change.'); return; }
-          setDims(it, sec, dw ? Math.max(1, Math.min(n, cw + dw)) : null, dh ? rh + dh : (it.h ? null : rh), true);
-        });
-        sec.appendChild(rz);
       }
       bar.appendChild(h('button', { type: 'button', class: 'remove-btn', 'aria-label': 'Remove ' + title, title: 'Remove ' + title, onclick: function () { removeInst(it.id); } }, h('span', { 'aria-hidden': 'true', text: '✕' }), ' Remove'));
       sec.appendChild(bar);
@@ -277,7 +268,7 @@
   }
   function moveBy(id, d) { var i = state.layout.indexOf(inst(id)); if (i >= 0) moveTo(id, i + d); }
   function setSize(id, z) {
-    var it = inst(id); if (!it || (it.size === z && !it.w)) return; it.size = z; delete it.w; save();
+    var it = inst(id); if (!it || (it.size === z && !it.w && !it.h)) return; it.size = z; delete it.w; delete it.h; save();
     var c = $('.card[data-id="' + id + '"]', grid);
     if (c) { applyDims(c, it); syncSizeBtns(c, it); }
     announce(titleOf(it) + ' is now ' + SIZE_NAMES[z].toLowerCase()); afterRender();
