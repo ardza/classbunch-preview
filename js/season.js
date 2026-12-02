@@ -4,7 +4,7 @@
   'use strict';
   var cv, ctx, raf = 0, flakes = [], leaves = [], critters = [], elapsed = 0, last = 0, looping = false, lastCaps = [];
   var MAX_FLAKES = 64, MAX_LEAVES = 40, CAP_MAX = 13, CAP_MS = 110000;
-  var N_BUTTERFLIES = 5, N_BEES = 4;
+  var N_BUTTERFLIES = 3, N_BEES = 2;
   var land = {};
   var LEAF_COLORS = [
     { fill: '#C8561A', stroke: '#8A3A10' },
