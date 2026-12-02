@@ -1,19 +1,19 @@
 /* The "quiet" brain. No DOM in here, so it can be tested on its own.
    Rules (mirroring how a Shy-Safari-style monitor behaves):
    - first term after 10-20 quiet seconds, then about one per "pace" minutes of quiet
-   - short noises are ignored: must stay over the goal ~6 s if just over, ~1 s if much louder
+   - a very short blip over the goal (~0.15 s) is ignored; a real crossing starts flee right away
    - when too loud: scene clouds over, nothing new arrives; mode 'flee' = terms run off
-     (one, then a few more every 5 s); mode 'pause' = terms hold still, nothing removed
+     (the first one immediately, then a few more every 5 s); mode 'pause' = terms hold still, nothing removed
    - scene clears within ~3 s of quiet again                                         */
 (function () {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  const HOLD_JUST_OVER = 6, HOLD_MUCH_LOUDER = 1;   // seconds over the goal before it counts as "too loud"
+  const HOLD_JUST_OVER = 0.15, HOLD_MUCH_LOUDER = 0.15; // ~150ms debounce; a real crossing flees right away
   const MUCH_LOUDER_BY = 22;                         // meter points over the goal that count as "much louder"
   const CALM_NEEDED = 1.5;                           // seconds under the goal before the scene starts to clear
   const CLEAR_SECONDS = 1.4;                         // cloud fade-out time (total ~2.9 s)
-  const FLEE_FIRST = 1.2, FLEE_EVERY = 5, FLEE_DUR = 2.0;
+  const FLEE_FIRST = 0, FLEE_EVERY = 5, FLEE_DUR = 2.0; // first word leaves as soon as too-loud is declared
 
   class Engine {
     constructor() {

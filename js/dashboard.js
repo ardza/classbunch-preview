@@ -33,17 +33,18 @@
     focus: { title: "Today's focus", icon: '🎯', desc: 'One big sentence: what we are learning or doing today.', size: 'm', editable: true, init: function () { return { text: '' }; } },
     agenda: { title: "Today's schedule", icon: '📋', desc: 'An editable list of the day, with checkboxes.', size: 's', editable: true, init: function () { return { items: [] }; }, item: { agenda: { id: '', time: '', text: '', done: false } } },
     timer: { title: 'Timer', icon: '⏱️', desc: 'Countdown timer with presets and a chime. Add one per station if you like.', size: 's', editable: false, init: function () { return { mins: 5, sound: true, endAt: 0, rem: 300000, running: false, done: false }; } },
-    schoolcount: { title: 'School countdown', icon: '🎒', desc: 'Days until the last day of school and the next break (Cajon Valley calendar).', single: true, size: 'm', editable: false, init: function () { return {}; } },
+    countdown: { title: 'Countdown', icon: '🎒', desc: 'Pick which countdowns to show: last day of school, next break, any break or day off, or your own dates. Add several if you like.', size: 'm', editable: true, init: function () { return { items: ['last', 'next'] }; } },
     weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
-    eventcount: { title: 'Event countdown', icon: '📅', desc: 'Days until any date you choose (field trip, birthday, test).', size: 's', editable: true, init: function () { return { label: '', date: '' }; } },
     notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
     picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. Names stay on this device only.', single: true, size: 's', editable: true, init: function () { return {}; } },
-    jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs and a helper of the day, picked from your class list.', single: true, size: 's', editable: true, init: function () { return { helper: '', jobs: [] }; }, item: { jobs: { id: '', name: '', who: '' } } },
-    quiet: { title: 'Quiet Water', icon: '🌊', desc: 'Link card to the Quiet Water noise monitor.', single: true, size: 's', editable: false, init: function () { return {}; } },
+    jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
+    quiet: { title: 'Quiet Time', icon: '🤫', desc: 'Link card to the Quiet Time noise monitor.', single: true, size: 's', editable: false, init: function () { return {}; } },
     pages: { title: 'My pages', icon: '🔗', desc: 'Links to the pages on this site.', single: true, size: 's', editable: false, init: function () { return {}; } }
   };
-  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'schoolcount', 'weather', 'eventcount', 'notes', 'picker', 'jobs', 'quiet', 'pages'];
-  var DEFAULT_LAYOUT = [['header'], ['focus', 'm'], ['agenda', 's'], ['weather', 's'], ['timer', 'm'], ['schoolcount', 'm']];
+  function defaultJobs() { return [{ id: 'helper-day', name: 'Helper of the day', who: '' }]; }
+  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'notes', 'picker', 'jobs', 'quiet', 'pages'];
+  var DEFAULT_LAYOUT = [['header'], ['focus', 'm'], ['agenda', 's'], ['weather', 's'], ['timer', 's'], ['countdown', 's']];
+  var MAXW = 4, MAXH = 8;   // widest card = 4 columns (the board has 1 to 4), tallest = 8 row units
   var SIZE_NAMES = { s: 'Small', m: 'Medium', l: 'Large' };
 
   function cleanObj(tpl, v) {
@@ -56,6 +57,11 @@
   }
   function cleanData(type, d) {
     var T = TYPES[type], base = T.init(), out = {}; d = d && typeof d === 'object' ? d : {};
+    if (type === 'countdown') return { items: C.cleanRefs(d.items) };
+    if (type === 'jobs' && typeof d.helper === 'string') {   // first preview: a fixed "Helper of the day" row above the jobs; it is now just the first job
+      var js = Array.isArray(d.jobs) ? d.jobs.slice() : [];
+      d = { jobs: [{ id: 'helper-day', name: 'Helper of the day', who: d.helper.slice(0, 40) }].concat(js) };
+    }
     Object.keys(base).forEach(function (k) {
       var t = base[k], x = d[k];
       if (Array.isArray(t)) { var tpl = T.item && T.item[type]; out[k] = Array.isArray(x) && tpl ? x.slice(0, 60).map(function (i) { var o = cleanObj(tpl, i); if (!o.id) o.id = uid(); return o; }) : []; }
@@ -64,7 +70,6 @@
     });
     if (type === 'timer') { out.mins = Math.max(1, Math.min(180, Math.round(out.mins) || 5)); if (out.rem > out.mins * 60000 || out.rem < 0) out.rem = out.mins * 60000; }
     if (type === 'notes') out.notes.forEach(function (n) { if (NOTE_COLORS.indexOf(n.color) < 0) n.color = 'yellow'; });
-    if (type === 'eventcount' && out.date && !C.isIso(out.date)) out.date = '';
     return out;
   }
   function mk(type, size) { return { id: uid(), type: type, size: size || TYPES[type].size, d: TYPES[type].init() }; }
@@ -74,23 +79,44 @@
       if (!it || !TYPES[it.type]) return;
       var T = TYPES[it.type]; if (T.single && singles[it.type]) return; singles[it.type] = true;
       var id = typeof it.id === 'string' && /^[a-z0-9]{3,24}$/i.test(it.id) && !seen[it.id] ? it.id : uid(); seen[id] = true;
-      out.push({ id: id, type: it.type, size: T.sizes ? T.sizes[0] : (['s', 'm', 'l'].indexOf(it.size) >= 0 ? it.size : T.size), d: cleanData(it.type, it.d) });
+      var o = { id: id, type: it.type, size: T.sizes ? T.sizes[0] : (['s', 'm', 'l'].indexOf(it.size) >= 0 ? it.size : T.size), d: cleanData(it.type, it.d) };
+      if (!T.sizes) { var w = Math.round(Number(it.w)), hh = Math.round(Number(it.h)); if (w >= 1 && w <= MAXW) o.w = w; if (hh >= 1 && hh <= MAXH) o.h = hh; }
+      out.push(o);
     });
     return out;
   }
   function defaultState() { return { v: 2, layout: DEFAULT_LAYOUT.map(function (t) { return mk(t[0], t[1]); }), roster: [], used: [], last: '', noRepeat: true }; }
   function cleanRoster(r) { return (Array.isArray(r) ? r : []).filter(function (x) { return typeof x === 'string' && x.trim(); }).map(function (x) { return x.trim().slice(0, 60); }).slice(0, 60); }
 
+  /* her own countdowns live in the shared countdown store (the same ones the Countdown page edits) */
+  function addCustom(name, date, noSchool) {
+    var u = C.loadUser(), id = C.newId(); u.custom.push({ id: id, name: String(name).trim().slice(0, 60) || 'Countdown', date: date, noSchool: !!noSchool }); C.saveUser(u); return 'event:' + id;
+  }
+  /* the first preview had "School countdown" and "Event countdown" widgets; both are now the one Countdown widget */
+  var upgraded = false;
+  function upgradeLegacy(arr) {
+    if (!Array.isArray(arr)) return arr;
+    return arr.map(function (it) {
+      if (!it || typeof it !== 'object') return it;
+      if (it.type === 'schoolcount') { upgraded = true; return { id: it.id, type: 'countdown', size: it.size, d: { items: ['last', 'next'] } }; }
+      if (it.type === 'eventcount') {
+        upgraded = true; var d = it.d || {}, items = [];
+        if (typeof d.label === 'string' && d.label.trim() && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) items = [addCustom(d.label, d.date, false)];
+        return { id: it.id, type: 'countdown', size: it.size, d: { items: items } };
+      }
+      return it;
+    });
+  }
   function migrateV1(o) {   // the first preview stored one fixed set of widgets
     var s = defaultState(); s.layout = []; var hid = o.hidden || {};
     (Array.isArray(o.order) ? o.order : []).forEach(function (t) {
-      if (hid[t]) return; var type = t === 'countdown' ? 'eventcount' : t; if (!TYPES[type]) return;
+      if (hid[t]) return; var type = t; if (!TYPES[type]) return;
       var it = mk(type), d = it.d;
       if (type === 'focus') d.text = o.focus || '';
       if (type === 'agenda') d.items = o.agenda || [];
       if (type === 'notes') { d.message = o.message || ''; d.notes = o.notes || []; }
-      if (type === 'eventcount') { d.label = (o.countdown && o.countdown.label) || ''; d.date = (o.countdown && o.countdown.date) || ''; }
-      if (type === 'jobs') { d.helper = o.helper || ''; d.jobs = o.jobs || []; }
+      if (type === 'countdown' && o.countdown && C.isIso(o.countdown.date)) { var ev0 = addCustom(String(o.countdown.label || 'Countdown'), o.countdown.date); d.items = [ev0]; }
+      if (type === 'jobs') { d.jobs = [{ id: 'helper-day', name: 'Helper of the day', who: String(o.helper || '').slice(0, 40) }].concat(Array.isArray(o.jobs) ? o.jobs : []); }
       if (type === 'timer' && o.timer) d.mins = o.timer.mins;
       s.layout.push(it);
     });
@@ -105,13 +131,14 @@
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { var s = JSON.parse(raw); if (s && s.v === 2 && Array.isArray(s.layout)) return normalize(s); }
+      if (raw) { var s = JSON.parse(raw); if (s && s.v === 2 && Array.isArray(s.layout)) { s.layout = upgradeLegacy(s.layout); return normalize(s); } }
       var old = localStorage.getItem(OLD_KEY);
       if (old) { var o = JSON.parse(old); if (o && typeof o === 'object') return migrateV1(o); }
     } catch (e) { /* blocked or corrupt storage: start fresh */ }
     return defaultState();
   }
   var state = load();
+  if (upgraded) { upgraded = false; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
   var saveT;
   function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); }
   function saveNow() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } }
@@ -147,16 +174,53 @@
     if (mi !== lastMinute) {
       lastMinute = mi;
       document.title = h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'AM' : 'PM') + " · Mrs. Ardagna's Classroom";
-      updateEventCounts(); updateSchoolCounts(); maybeRefreshWeather();
+      updateCountdowns(); maybeRefreshWeather();
     }
     updateTimers();
   }
 
   /* ---------- card shell + layout controls ---------- */
   function iconBtn(cls, label, text, fn, extra) { return h('button', Object.assign({ type: 'button', class: 'icon-btn ' + cls, 'aria-label': label, title: label, text: text, onclick: fn }, extra || {})); }
+  function dimClasses(it) { return 'size-' + it.size + (it.w ? ' w-' + it.w : '') + (it.h ? ' h-' + it.h : ''); }
+  function applyDims(c, it) { c.className = c.className.replace(/\s*\b(size-[sml]|w-\d|h-\d)\b/g, '') + ' ' + dimClasses(it); }
+  function gridCols() { return Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length); }
+  function rowMetrics() { var cs = getComputedStyle(grid), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; return { row: 5.5 * rem, gap: parseFloat(cs.rowGap) || 0 }; }
+  function colsOf(it) { var n = gridCols(); return Math.min(n, it.w || (it.size === 'l' ? n : it.size === 'm' ? 2 : 1)); }
+  function rowsOf(it, c) { if (it.h) return it.h; var m = rowMetrics(); return Math.max(1, Math.min(MAXH, Math.round((c.getBoundingClientRect().height + m.gap) / (m.row + m.gap)))); }
+  function dimsText(it, c) { var n = gridCols(), r = rowsOf(it, c); return titleOf(it) + ' is ' + colsOf(it) + ' of ' + n + ' column' + (n === 1 ? '' : 's') + ' wide and ' + r + ' row' + (r === 1 ? '' : 's') + ' tall'; }
+  function syncSizeBtns(c, it) { $$('.size-btn', c).forEach(function (b) { var on = b.getAttribute('data-size') === it.size && !it.w; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+  function setDims(it, c, w, hh, say) {   // w or hh may be null (keep); saves and updates the card in place
+    if (w != null) { it.w = Math.max(1, Math.min(MAXW, w)); it.size = it.w === 1 ? 's' : it.w === 2 ? 'm' : 'l'; }
+    if (hh != null) it.h = Math.max(1, Math.min(MAXH, hh));
+    applyDims(c, it); syncSizeBtns(c, it); save(); if (say) announce(dimsText(it, c)); fitSoon();
+  }
+  function startResize(e, c, it) {
+    if (e.button != null && e.button !== 0) return; e.preventDefault();
+    var handle = e.currentTarget, r0 = c.getBoundingClientRect(), pid = e.pointerId, m = rowMetrics(), n = gridCols(), g = grid.getBoundingClientRect();
+    var cgap = parseFloat(getComputedStyle(grid).columnGap) || 0, colW = (g.width - (n - 1) * cgap) / n;
+    var start = { w: it.w, h: it.h, size: it.size }, badge = h('span', { class: 'resize-badge', 'aria-hidden': 'true' }); c.appendChild(badge); document.body.classList.add('resizing'); c.classList.add('is-resizing');
+    try { handle.setPointerCapture(pid); } catch (x) {}
+    function move(ev) {
+      if (ev.pointerId !== pid) return;
+      var w = Math.max(1, Math.min(n, Math.round((ev.clientX - r0.left + cgap) / (colW + cgap)))), hh = Math.max(1, Math.min(MAXH, Math.round((ev.clientY - r0.top + m.gap) / (m.row + m.gap))));
+      if (w !== it.w || hh !== it.h) { it.w = Math.min(w, MAXW); it.h = hh; it.size = it.w === 1 ? 's' : it.w === 2 ? 'm' : 'l'; applyDims(c, it); }
+      badge.textContent = colsOf(it) + ' × ' + it.h;
+    }
+    function end(ev) {
+      if (ev.pointerId !== pid) return;
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); document.removeEventListener('keydown', key, true);
+      try { handle.releasePointerCapture(pid); } catch (x) {}
+      badge.remove(); document.body.classList.remove('resizing'); c.classList.remove('is-resizing');
+      if (ev.type === 'pointercancel') { it.w = start.w; it.h = start.h; it.size = start.size; if (it.w == null) delete it.w; if (it.h == null) delete it.h; applyDims(c, it); }
+      else { save(); announce(dimsText(it, c)); }
+      syncSizeBtns(c, it); fitSoon();
+    }
+    function key(ev) { if (ev.key === 'Escape') { ev.stopPropagation(); end({ type: 'pointercancel', pointerId: pid }); } }
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); document.addEventListener('keydown', key, true);
+  }
   function card(it, body) {
     var T = TYPES[it.type], title = titleOf(it), isEd = !!editing[it.id], isHeader = it.type === 'header';
-    var sec = h('section', { class: 'card card-' + it.type + ' size-' + it.size + (isEd ? ' is-editing' : '') + (layoutEdit ? ' layout-on' : ''), 'data-id': it.id, 'data-type': it.type, 'aria-label': isHeader ? 'Date and clock' : null, 'aria-labelledby': isHeader ? null : 'h-' + it.id });
+    var sec = h('section', { class: 'card card-' + it.type + ' ' + dimClasses(it) + (isEd ? ' is-editing' : '') + (layoutEdit ? ' layout-on' : ''), 'data-id': it.id, 'data-type': it.type, 'aria-label': isHeader ? 'Date and clock' : null, 'aria-labelledby': isHeader ? null : 'h-' + it.id });
     if (layoutEdit) {
       var bar = h('div', { class: 'layout-bar', role: 'group', 'aria-label': 'Arrange ' + title });
       var handle = h('button', { type: 'button', class: 'drag-handle', 'aria-label': 'Move ' + title + '. Drag me, or press the arrow keys', title: 'Drag to move (or use the arrow keys)', text: '⠿' });
@@ -170,6 +234,15 @@
         var sg = h('div', { class: 'size-group', role: 'group', 'aria-label': 'Size of ' + title });
         ['s', 'm', 'l'].forEach(function (z) { sg.appendChild(h('button', { type: 'button', class: 'size-btn' + (it.size === z ? ' on' : ''), 'data-size': z, 'aria-pressed': it.size === z ? 'true' : 'false', 'aria-label': SIZE_NAMES[z] + ' size for ' + title, title: SIZE_NAMES[z], text: z.toUpperCase(), onclick: function () { setSize(it.id, z); } })); });
         bar.appendChild(sg);
+        var rz = h('button', { type: 'button', class: 'resize-handle', 'aria-label': 'Resize ' + title + '. Drag the corner, or press the arrow keys: left and right change the width, up and down the height', title: 'Drag to resize (or use the arrow keys)', text: '⇲' });
+        rz.addEventListener('pointerdown', function (e) { startResize(e, sec, it); });
+        rz.addEventListener('keydown', function (e) {
+          var k = e.key, dw = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0, dh = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0; if (!dw && !dh) return; e.preventDefault();
+          var n = gridCols(), cw = colsOf(it), rh = rowsOf(it, sec);
+          if (dw && n === 1) { announce('This screen has one column, so the width cannot change.'); return; }
+          setDims(it, sec, dw ? Math.max(1, Math.min(n, cw + dw)) : null, dh ? rh + dh : (it.h ? null : rh), true);
+        });
+        sec.appendChild(rz);
       }
       bar.appendChild(h('button', { type: 'button', class: 'remove-btn', 'aria-label': 'Remove ' + title, title: 'Remove ' + title, onclick: function () { removeInst(it.id); } }, h('span', { 'aria-hidden': 'true', text: '✕' }), ' Remove'));
       sec.appendChild(bar);
@@ -204,9 +277,9 @@
   }
   function moveBy(id, d) { var i = state.layout.indexOf(inst(id)); if (i >= 0) moveTo(id, i + d); }
   function setSize(id, z) {
-    var it = inst(id); if (!it || it.size === z) return; it.size = z; save();
+    var it = inst(id); if (!it || (it.size === z && !it.w)) return; it.size = z; delete it.w; save();
     var c = $('.card[data-id="' + id + '"]', grid);
-    if (c) { c.className = c.className.replace(/size-[sml]/, 'size-' + z); $$('.size-btn', c).forEach(function (b) { var on = b.getAttribute('data-size') === z; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+    if (c) { applyDims(c, it); syncSizeBtns(c, it); }
     announce(titleOf(it) + ' is now ' + SIZE_NAMES[z].toLowerCase()); afterRender();
   }
   var undoSnap = null, toastT;
@@ -224,7 +297,9 @@
   }
   function addType(type) {
     var T = TYPES[type]; if (T.single && state.layout.some(function (x) { return x.type === type; })) return;
-    var it = mk(type), pos = type === 'header' ? 0 : state.layout.length; state.layout.splice(pos, 0, it); save(); renderGrid(); renderLibrary();
+    var it = mk(type), pos = type === 'header' ? 0 : state.layout.length;
+    if (type === 'countdown' && state.layout.some(function (x) { return x.type === 'countdown'; })) { it.d.items = []; editing[it.id] = true; }   // a second countdown card starts by asking what to count down to
+    state.layout.splice(pos, 0, it); save(); renderGrid(); renderLibrary();
     var c = $('.card[data-id="' + it.id + '"]'); if (c) { c.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); var hd = $('.drag-handle', c); if (hd) hd.focus({ preventScroll: true }); }
     announce(titleOf(it) + ' added'); toast('Added ' + titleOf(it) + '.');
   }
@@ -364,38 +439,45 @@
     });
   }
 
-  /* event countdown (any date) */
-  BUILD.eventcount = function (it) {
+  /* countdown widget: she chooses which countdowns it shows (several widgets allowed) */
+  function fmtD(s) { return C.fmt(s, true); }
+  BUILD.countdown = function (it) {
     var D = it.d, body = h('div', { class: 'body' });
     if (editing[it.id]) {
-      var lab = h('input', { type: 'text', class: 'edit-first', 'aria-label': 'What are we counting down to?', placeholder: 'Field trip, birthday, test…', maxlength: '40', value: D.label });
-      lab.addEventListener('input', function () { D.label = lab.value; save(); });
-      var dt = h('input', { type: 'date', 'aria-label': 'Date of the event', value: D.date });
-      dt.addEventListener('input', function () { D.date = C.isIso(dt.value) ? dt.value : ''; save(); });
-      body.append(h('label', { class: 'field' }, h('span', { text: 'Counting down to' }), lab), h('label', { class: 'field' }, h('span', { text: 'Date' }), dt));
-    } else body.appendChild(h('div', { class: 'cd-view' }));
-    var c = card(it, body); setTimeout(updateEventCounts, 0); return c;
+      var u = C.loadUser(), cal = C.build(window.MA_CALENDAR, u), r = C.compute(cal, C.todayPT()), cat = C.catalog(r), groups = [];
+      cat.forEach(function (c) { var g = groups.filter(function (x) { return x.name === c.group; })[0]; if (!g) { g = { name: c.group, items: [] }; groups.push(g); } g.items.push(c); });
+      body.appendChild(h('p', { class: 'hint', text: 'Tick the countdowns to show on this card.' }));
+      groups.forEach(function (g) {
+        var fs = h('fieldset', { class: 'cd-pick' }, h('legend', { text: g.name }));
+        g.items.forEach(function (c, i) {
+          var cb = h('input', { type: 'checkbox', 'data-ref': c.ref }); cb.checked = D.items.indexOf(c.ref) >= 0; if (i === 0 && g === groups[0]) cb.className = 'edit-first';
+          cb.addEventListener('change', function () { var on = {}; $$('.cd-pick input:checked', $('.card[data-id="' + it.id + '"]', grid)).forEach(function (x) { on[x.getAttribute('data-ref')] = 1; }); D.items = D.items.filter(function (x) { return on[x] || !cat.some(function (k) { return k.ref === x; }); }); cat.forEach(function (k) { if (on[k.ref] && D.items.indexOf(k.ref) < 0) D.items.push(k.ref); }); save(); });
+          fs.appendChild(h('label', { class: 'check' }, cb, h('span', { text: c.name })));
+        });
+        body.appendChild(fs);
+      });
+      if (!groups.some(function (g) { return g.name === 'My countdowns'; })) body.appendChild(h('p', { class: 'hint', text: 'You have no countdowns of your own yet. Add one below.' }));
+      var nm = h('input', { type: 'text', class: 'cd-add-name', 'aria-label': 'Name of your new countdown', placeholder: 'Field trip, birthday, test…', maxlength: '40' }), dt = h('input', { type: 'date', class: 'cd-add-date', 'aria-label': 'Date of your new countdown' });
+      var msg = h('p', { class: 'hint cd-add-msg', role: 'status' });
+      function add() {
+        if (!nm.value.trim() || !C.isIso(dt.value)) { msg.textContent = 'Type a name and pick a date first.'; return; }
+        var ref = addCustom(nm.value, dt.value); D.items.push(ref); save(); rerender(it.id, '.cd-add-name'); announce('Added the countdown ' + nm.value.trim());
+      }
+      [nm, dt].forEach(function (x) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } }); });
+      body.appendChild(h('div', { class: 'cd-add' }, h('strong', { text: 'Add your own countdown' }), h('label', { class: 'field' }, h('span', { text: 'Name' }), nm), h('label', { class: 'field' }, h('span', { text: 'Date' }), dt), h('button', { type: 'button', class: 'btn small primary', text: '+ Add countdown', onclick: add }), msg));
+    } else {
+      body.append(h('div', { class: 'cd-blocks' }), h('p', { class: 'cd-foot' }, h('a', { href: 'countdown/', text: 'See all dates and breaks →' })));
+    }
+    var c = card(it, body); setTimeout(updateCountdowns, 0); return c;
   };
-  function updateEventCounts() {
+  function updateCountdowns() {
+    if (!C || !window.MA_CALENDAR) return;
+    var u = C.loadUser(), cal = C.build(window.MA_CALENDAR, u), r = C.compute(cal, C.todayPT());
     state.layout.forEach(function (it) {
-      if (it.type !== 'eventcount') return; var c = $('.card[data-id="' + it.id + '"] .cd-view', grid); if (!c) return; var D = it.d; c.textContent = '';
-      if (!D.date) { c.appendChild(empty('Press ✎ to count down to a day.')); return; }
-      var d = C.diff(C.todayPT(), D.date), label = D.label.trim() || 'the big day';
-      if (d < 0) c.append(h('p', { class: 'cd-num', text: '✓' }), h('p', { class: 'cd-label', text: label + ' has passed' }));
-      else if (d === 0) c.append(h('p', { class: 'cd-num', text: 'Today!' }), h('p', { class: 'cd-label', text: label }));
-      else c.append(h('p', { class: 'cd-num', text: String(d) }), h('p', { class: 'cd-label', text: (d === 1 ? 'day until ' : 'days until ') + label }));
+      if (it.type !== 'countdown') return; var box = $('.card[data-id="' + it.id + '"] .cd-blocks', grid); if (!box) return;
+      var n = CV.renderRefs(box, r, it.d.items, { compact: true });
+      if (!n) box.appendChild(empty('Press ✎ to choose what to count down to.'));
     });
-  }
-
-  /* school countdown (Cajon Valley calendar) */
-  BUILD.schoolcount = function (it) {
-    var body = h('div', { class: 'body' }, h('div', { class: 'cd-blocks' }), h('p', { class: 'cd-foot' }, h('a', { href: 'countdown/', text: 'See all dates and breaks →' })));
-    var c = card(it, body); setTimeout(updateSchoolCounts, 0); return c;
-  };
-  function updateSchoolCounts() {
-    var box = $('.card-schoolcount .cd-blocks', grid); if (!box || !C || !window.MA_CALENDAR) return;
-    var cal = C.build(window.MA_CALENDAR, C.loadUser()), r = C.compute(cal, C.todayPT());
-    CV.render(box, r, { compact: true });
   }
 
   /* message board */
@@ -451,10 +533,9 @@
     (function step() { if (!box || !box.isConnected) { spinning = false; return; } steps++; if (steps >= 14) { finish(); return; } box.textContent = state.roster[rnd(state.roster.length)]; setTimeout(step, 60 + steps * 12); })();
   }
 
-  /* class jobs + helper of the day */
+  /* class jobs: every job (the default "Helper of the day" too) can be renamed, removed or re-added */
   BUILD.jobs = function (it) {
     var D = it.d, body = h('div', { class: 'body' }), ed = !!editing[it.id];
-    body.appendChild(h('div', { class: 'helper' }, h('span', { class: 'helper-label', text: 'Helper of the day' }), h('span', { class: 'helper-name', text: D.helper || '–' }), ed ? null : h('button', { type: 'button', class: 'btn small', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in the Student picker first.'); return; } D.helper = state.roster[rnd(state.roster.length)]; save(); rerender(it.id, '.card-jobs .btn'); }, text: 'Pick' })));
     var list = h('ul', { class: 'jobs' });
     D.jobs.forEach(function (j, idx) {
       var li = h('li');
@@ -462,12 +543,15 @@
         var n = h('input', { type: 'text', class: 'job-in' + (idx === 0 ? ' edit-first' : ''), 'aria-label': 'Job ' + (idx + 1) + ' name', placeholder: 'Job (for example Door holder)', maxlength: '40', value: j.name || '' }); n.addEventListener('input', function () { j.name = n.value; save(); });
         var w = h('input', { type: 'text', class: 'who-in', 'aria-label': 'Who has job ' + (idx + 1), placeholder: 'Who?', maxlength: '40', value: j.who || '' }); w.addEventListener('input', function () { j.who = w.value; save(); });
         li.append(n, w, iconBtn('', 'Remove job ' + (idx + 1), '✕', function () { D.jobs.splice(idx, 1); save(); rerender(it.id); }));
-      } else li.append(h('span', { class: 'job-name', text: j.name || '(untitled)' }), h('span', { class: 'job-who', text: j.who || '–' }));
+      } else li.append(h('span', { class: 'job-name', text: j.name || '(untitled)' }), h('span', { class: 'job-who', text: j.who || '–' }),
+        h('button', { type: 'button', class: 'btn small job-pick', 'aria-label': 'Pick a student for ' + (j.name || 'this job'), text: 'Pick', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in the Student picker first.'); return; } j.who = state.roster[rnd(state.roster.length)]; save(); rerender(it.id, '.card-jobs li:nth-child(' + (idx + 1) + ') .job-pick'); } }));
       list.appendChild(li);
     });
-    body.appendChild(D.jobs.length ? list : empty('Press ✎ to list your class jobs.'));
-    if (ed) body.appendChild(h('button', { type: 'button', class: 'btn small', text: '+ Add job', onclick: function () { D.jobs.push({ id: uid(), name: '', who: '' }); save(); rerender(it.id); var ins = $$('.card[data-id="' + it.id + '"] .job-in'); if (ins.length) ins[ins.length - 1].focus(); } }));
-    else if (D.jobs.length) body.append(h('button', { type: 'button', class: 'btn small ghost', text: 'Shuffle helpers', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in the Student picker first.'); return; } var names = shuffle(state.roster); D.jobs.forEach(function (j, i) { j.who = names[i % names.length]; }); save(); rerender(it.id, '.card-jobs .btn.ghost'); say(it, D.jobs.length > names.length ? 'More jobs than students, so some names repeat.' : 'Helpers shuffled.'); } }), h('p', { class: 'hint jobs-msg', role: 'status' }));
+    body.appendChild(D.jobs.length ? list : empty(ed ? 'No jobs. Add one below, or reset to the default.' : 'No class jobs yet. Press ✎ to add one.'));
+    if (ed) {
+      var armed = false, rb = h('button', { type: 'button', class: 'btn small ghost', text: 'Reset to default jobs', onclick: function () { if (!armed) { armed = true; rb.textContent = 'Click again to replace all jobs'; return; } D.jobs = defaultJobs(); save(); rerender(it.id); } });
+      body.append(h('div', { class: 'job-tools' }, h('button', { type: 'button', class: 'btn small', text: '+ Add job', onclick: function () { D.jobs.push({ id: uid(), name: '', who: '' }); save(); rerender(it.id); var ins = $$('.card[data-id="' + it.id + '"] .job-in'); if (ins.length) ins[ins.length - 1].focus(); } }), rb));
+    } else if (D.jobs.length) body.append(h('button', { type: 'button', class: 'btn small ghost', text: 'Shuffle helpers', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in the Student picker first.'); return; } var names = shuffle(state.roster); D.jobs.forEach(function (j, i) { j.who = names[i % names.length]; }); save(); rerender(it.id, '.card-jobs .btn.ghost'); say(it, D.jobs.length > names.length ? 'More jobs than students, so some names repeat.' : 'Helpers shuffled.'); } }), h('p', { class: 'hint jobs-msg', role: 'status' }));
     return card(it, body);
   };
   function say(it, m) { var c = $('.card[data-id="' + it.id + '"]', grid), e = c && $('.jobs-msg', c); if (!e && c) { e = h('p', { class: 'hint jobs-msg', role: 'status' }); $('.body', c).appendChild(e); } if (e) e.textContent = m; }
@@ -476,12 +560,13 @@
   BUILD.quiet = function (it) {
     var art = h('div', { class: 'wave', 'aria-hidden': 'true' });
     art.innerHTML = '<svg viewBox="0 0 200 70" preserveAspectRatio="none" focusable="false"><path d="M0 30 Q25 10 50 30 T100 30 T150 30 T200 30 V70 H0Z" fill="#ffffff" opacity=".35"/><path d="M0 42 Q25 24 50 42 T100 42 T150 42 T200 42 V70 H0Z" fill="#ffffff" opacity=".55"/><path d="M0 54 Q25 38 50 54 T100 54 T150 54 T200 54 V70 H0Z" fill="#ffffff"/></svg>';
-    return card(it, h('div', { class: 'body' }, art, h('p', { class: 'quiet-text', text: 'Noise-level monitor. While the room stays quiet, shy water words come out and show what they mean.' }), h('a', { class: 'btn primary', href: 'quiet-water/', text: 'Open Quiet Water' })));
+    return card(it, h('div', { class: 'body' }, art, h('p', { class: 'quiet-text', text: 'Noise-level monitor. While the room stays quiet, shy words come out and show what they mean. Chapter 1 is Water.' }), h('a', { class: 'btn primary', href: 'quiet-water/', text: 'Open Quiet Time' })));
   };
   BUILD.pages = function (it) {
     return card(it, h('div', { class: 'body' }, h('ul', { class: 'links' },
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
-      h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Water' }), h('span', { text: 'classroom noise monitor' })),
+      h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'classroom noise monitor' })),
+      h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })),
       h('li', { class: 'soon' }, h('span', { text: 'Coming soon: more classroom tools' })))));
   };
 
@@ -554,8 +639,9 @@
 
   function exportJson() {
     var withNames = $('#expNames').checked;
-    var out = { app: 'mrsardagna-dashboard', version: 2, exportedAt: new Date().toISOString(), layout: state.layout.map(function (x) { return { id: x.id, type: x.type, size: x.size, d: x.d }; }) };
+    var out = { app: 'mrsardagna-dashboard', version: 2, exportedAt: new Date().toISOString(), layout: state.layout.map(function (x) { var o = { id: x.id, type: x.type, size: x.size, d: x.d }; if (x.w) o.w = x.w; if (x.h) o.h = x.h; return o; }) };
     if (withNames) { out.roster = state.roster; out.noRepeat = state.noRepeat; }
+    if (window.MATheme) out.settings = { theme: window.MATheme.get() };
     var cu = C.loadUser(); if (Object.keys(cu.overrides).length || cu.custom.length || cu.target !== 'lastDay') out.countdown = cu;
     return JSON.stringify(out, null, 2);
   }
@@ -575,13 +661,15 @@
     var j; try { j = JSON.parse(text); } catch (e) { return { ok: false, msg: 'That file is not valid JSON, so nothing changed.' }; }
     if (!j || typeof j !== 'object' || (j.app && j.app !== 'mrsardagna-dashboard') || !Array.isArray(j.layout)) return { ok: false, msg: 'That does not look like a dashboard layout file, so nothing changed.' };
     if (typeof j.version === 'number' && j.version > 2) return { ok: false, msg: 'That file is from a newer version of this site, so nothing changed.' };
-    var layout = sanitizeLayout(j.layout); if (!layout.length && j.layout.length) return { ok: false, msg: 'No known widgets in that file, so nothing changed.' };
-    var snap = clone(state), snapCd = C.loadUser();
+    var snapCd = C.loadUser(), layout = sanitizeLayout(upgradeLegacy(j.layout)); if (!layout.length && j.layout.length) return { ok: false, msg: 'No known widgets in that file, so nothing changed.' };
+    var snap = clone(state);
     state.layout = layout; editing = {};
     if (Array.isArray(j.roster)) { state.roster = cleanRoster(j.roster); state.used = []; state.noRepeat = j.noRepeat !== false; }
-    if (j.countdown && typeof j.countdown === 'object') { var u = { target: j.countdown.target === 'firstOff' ? 'firstOff' : 'lastDay', overrides: {}, custom: [] }; var ov = j.countdown.overrides; if (ov && typeof ov === 'object') Object.keys(ov).slice(0, 40).forEach(function (k) { var o = ov[k], c = {}; if (o && typeof o === 'object') { ['date', 'start', 'end'].forEach(function (f) { if (C.isIso(o[f])) c[f] = o[f]; }); if (Object.keys(c).length) u.overrides[String(k).slice(0, 40)] = c; } }); if (Array.isArray(j.countdown.custom)) u.custom = j.countdown.custom.slice(0, 40).filter(function (c) { return c && typeof c.name === 'string' && C.isIso(c.date); }).map(function (c) { return { id: String(c.id || uid()).slice(0, 24), name: c.name.slice(0, 60), date: c.date, noSchool: !!c.noSchool }; }); C.saveUser(u); }
+    if (j.countdown && typeof j.countdown === 'object') { var u = { target: j.countdown.target === 'firstOff' ? 'firstOff' : 'lastDay', overrides: {}, custom: [] }; var ov = j.countdown.overrides; if (ov && typeof ov === 'object') Object.keys(ov).slice(0, 40).forEach(function (k) { var o = ov[k], c = {}; if (o && typeof o === 'object') { ['date', 'start', 'end'].forEach(function (f) { if (C.isIso(o[f])) c[f] = o[f]; }); if (Object.keys(c).length) u.overrides[String(k).slice(0, 40)] = c; } }); if (Array.isArray(j.countdown.custom)) u.custom = j.countdown.custom.slice(0, 40).filter(function (c) { return c && typeof c.name === 'string' && C.isIso(c.date); }).map(function (c) { return { id: typeof c.id === 'string' && /^[a-z0-9]{3,24}$/i.test(c.id) ? c.id : C.newId(), name: c.name.slice(0, 60), date: c.date, noSchool: !!c.noSchool }; }); C.saveUser(u); }
+    var snapTheme = window.MATheme ? window.MATheme.get() : null;
+    if (window.MATheme && j.settings && typeof j.settings === 'object' && window.MATheme.valid(j.settings.theme)) window.MATheme.set(j.settings.theme);
     saveNow(); renderGrid(); renderLibrary();
-    toast('Imported ' + layout.length + ' widget' + (layout.length === 1 ? '' : 's') + '.', function () { state = normalize(snap); C.saveUser(snapCd); saveNow(); renderGrid(); renderLibrary(); });
+    toast('Imported ' + layout.length + ' widget' + (layout.length === 1 ? '' : 's') + '.', function () { state = normalize(snap); C.saveUser(snapCd); if (snapTheme && window.MATheme) window.MATheme.set(snapTheme); saveNow(); renderGrid(); renderLibrary(); });
     return { ok: true, msg: 'Imported ' + layout.length + ' widgets.' };
   }
 
@@ -594,7 +682,6 @@
       if (it.type === 'agenda' && !d.items.length) { d.items = [['8:30', 'Morning meeting'], ['9:00', 'Reading'], ['10:15', 'Math'], ['11:30', 'Lunch and recess'], ['12:30', 'Science: our water unit'], ['2:15', 'Pack up']].map(function (a) { return { id: uid(), time: a[0], text: a[1], done: false }; }); n++; }
       if (it.type === 'notes' && !d.message && !d.notes.length) { d.message = 'Sample message: Remember your water bottle today!'; d.notes = [{ id: uid(), text: 'Sample note: library books are due Friday.', color: 'yellow' }]; n++; }
       if (it.type === 'jobs' && !d.jobs.length) { d.jobs = ['Line leader', 'Door holder', 'Paper passer'].map(function (x) { return { id: uid(), name: x, who: '' }; }); n++; }
-      if (it.type === 'eventcount' && !d.date) { var t = new Date(); t.setDate(t.getDate() + 14); d.label = 'Sample: field trip'; d.date = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); n++; }
     });
     if (!state.roster.length && state.layout.some(function (x) { return x.type === 'picker' || x.type === 'jobs'; })) { state.roster = 'Student A,Student B,Student C,Student D,Student E,Student F'.split(','); n++; }
     saveNow(); renderGrid(); note(n ? 'Sample content added to empty widgets.' : 'Nothing to fill: every widget already has content.');

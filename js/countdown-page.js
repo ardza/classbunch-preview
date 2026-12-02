@@ -20,7 +20,7 @@
     $('#cdpSub').textContent = BASE.district + ' · ' + BASE.place + ' · ' + BASE.schoolYear + ' school year';
     $('#cdpToday').textContent = 'Today is ' + longDate(lastToday) + ' (Pacific time).';
     CV.render($('#bigBlocks'), res, { compact: false });
-    renderProgress(); renderBreaks(); renderHolidays(); renderMine(); renderSource();
+    renderProgress(); renderBreaks(); renderHolidays(); renderMine(); renderMineBlocks(); renderSource();
     document.title = 'Countdown · Mrs. Ardagna\'s Classroom';
   }
   function renderProgress() {
@@ -73,25 +73,29 @@
   /* ---------- my events ---------- */
   function renderMine() {
     var ul = $('#mineList'); ul.textContent = '';
-    if (!user.custom.length) ul.appendChild(el('li', 'cdp-item hint', 'No events yet.'));
+    if (!user.custom.length) ul.appendChild(el('li', 'cdp-item hint', 'No countdowns of your own yet.'));
     var byId = {}; res.custom.forEach(function (c) { byId[c.id] = c; });
     user.custom.slice().sort(function (a, b) { return C.num(a.date) - C.num(b.date); }).forEach(function (ev) {
       var c = byId[ev.id], li = el('li', 'cdp-item cdp-mine'); li.setAttribute('data-event', ev.id);
       var name = el('input'); name.type = 'text'; name.value = ev.name; name.maxLength = 60; name.setAttribute('aria-label', 'Event name');
-      name.addEventListener('input', function () { ev.name = name.value; persist(); updateCount(); });
+      name.addEventListener('input', function () { ev.name = name.value; persist(); recompute(); renderMineBlocks(); updateCount(); });
       var date = el('input'); date.type = 'date'; date.value = ev.date; date.setAttribute('aria-label', 'Date of ' + ev.name);
-      date.addEventListener('input', function () { if (C.isIso(date.value)) { ev.date = date.value; persist(); recompute(); CV.render($('#bigBlocks'), res); renderProgress(); renderBreaks(); renderHolidays(); updateCount(); } });
+      date.addEventListener('input', function () { if (C.isIso(date.value)) { ev.date = date.value; persist(); refreshResults(); updateCount(); } });
       var off = el('input'); off.type = 'checkbox'; off.checked = !!ev.noSchool; off.addEventListener('change', function () { ev.noSchool = off.checked; persist(); refreshResults(); });
       var cnt = el('span', 'cdp-count');
       function updateCount() { var d = C.diff(lastToday, ev.date); cnt.textContent = d < 0 ? 'passed' : d === 0 ? 'Today!' : d + (d === 1 ? ' day' : ' days'); }
       updateCount();
       var del = el('button', 'icon-btn', '✕'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + ev.name); del.title = 'Delete';
-      del.addEventListener('click', function () { user.custom = user.custom.filter(function (x) { return x !== ev; }); persist(); refreshResults(); renderMine(); announce('Deleted ' + ev.name); $('#mineName').focus(); });
+      del.addEventListener('click', function () { user.custom = user.custom.filter(function (x) { return x !== ev; }); persist(); refreshResults(); renderMine(); announce('Deleted the countdown ' + ev.name); $('#mineName').focus(); });
       var lab = el('label', 'check'); lab.append(off, el('span', null, 'No school'));
       li.append(name, date, lab, cnt, del); ul.appendChild(li);
     });
   }
-  function refreshResults() { recompute(); CV.render($('#bigBlocks'), res); renderProgress(); renderBreaks(); renderHolidays(); }
+  function renderMineBlocks() {
+    var box = $('#mineBlocks'); if (!box) return;
+    CV.renderRefs(box, res, res.custom.map(function (c) { return 'event:' + c.id; }), { compact: true }); box.hidden = !box.children.length;
+  }
+  function refreshResults() { recompute(); CV.render($('#bigBlocks'), res); renderProgress(); renderBreaks(); renderHolidays(); renderMineBlocks(); }
   $('#mineForm').addEventListener('submit', function (e) {
     e.preventDefault(); var n = $('#mineName').value.trim(), d = $('#mineDate').value;
     if (!n || !C.isIso(d)) { $('#mineNote').textContent = 'Please type a name and pick a date.'; return; }

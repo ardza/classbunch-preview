@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mrs. Ardagna's Classroom: Dashboard</title>
 <meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
-<meta name="description" content="Mrs. Ardagna's classroom dashboard: a customizable board with a live date and clock, schedule, timer, weather and school countdown for the projector, plus Quiet Water, a classroom noise monitor.">
+<meta name="description" content="Mrs. Ardagna's classroom dashboard: a customizable board with a live date and clock, schedule, timer, weather and school countdown for the projector, plus Quiet Time, a classroom noise monitor.">
 <meta name="theme-color" content="#0E6F78">
 <link rel="canonical" href="https://mrsardagna.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mrs. Ardagna's Classroom">
 <meta property="og:title" content="Mrs. Ardagna's Classroom: Dashboard">
-<meta property="og:description" content="A classroom dashboard for the projector: date, clock, schedule, timer, helpers and Quiet Water, a calm noise monitor.">
+<meta property="og:description" content="A classroom dashboard for the projector: date, clock, schedule, timer, helpers and Quiet Time, a calm noise monitor.">
 <meta property="og:url" content="https://mrsardagna.com/">
 <meta property="og:image" content="https://mrsardagna.com/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -19,13 +19,14 @@
 <meta property="og:image:alt" content="Mrs. Ardagna's Classroom dashboard">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Mrs. Ardagna's Classroom: Dashboard">
-<meta name="twitter:description" content="A classroom dashboard for the projector: date, clock, schedule, timer, helpers and Quiet Water.">
+<meta name="twitter:description" content="A classroom dashboard for the projector: date, clock, schedule, timer, helpers and Quiet Time.">
 <meta name="twitter:image" content="https://mrsardagna.com/og-image.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -37,7 +38,8 @@
     <ul class="nav-links">
       <li><a href="./" aria-current="page">Dashboard</a></li>
       <li><a href="countdown/">Countdown</a></li>
-      <li><a href="quiet-water/">Quiet Water</a></li>
+      <li><a href="quiet-water/">Quiet Time</a></li>
+      <li><a href="settings/">Settings</a></li>
       <li class="soon">Coming soon: more classroom tools</li>
     </ul>
     <div class="nav-actions">
@@ -50,7 +52,7 @@
 <main id="main">
   <h1 class="sr">Mrs. Ardagna's classroom dashboard</h1>
   <div class="editbar" id="editBar" hidden role="region" aria-label="Edit dashboard tools">
-    <p class="editbar-title"><strong>Editing your dashboard.</strong> Drag the ⠿ handle (or press the arrow keys on it) to reorder, S / M / L to resize, ✕ to remove.</p>
+    <p class="editbar-title"><strong>Editing your dashboard.</strong> Drag the ⠿ handle (or press the arrow keys on it) to reorder, S / M / L or the ⇲ corner handle to resize (drag it, or use its arrow keys), ✕ to remove.</p>
     <div class="editbar-row">
       <button type="button" class="btn primary" id="addBtn" aria-expanded="false" aria-controls="library">+ Add widget</button>
       <button type="button" class="btn ghost" id="resetBtn">Reset to default</button>

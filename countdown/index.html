@@ -20,6 +20,7 @@
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
+<script src="../js/theme.js"></script>
 <link rel="stylesheet" href="../css/site.css">
 </head>
 <body class="page-countdown">
@@ -31,7 +32,8 @@
     <ul class="nav-links">
       <li><a href="../">Dashboard</a></li>
       <li><a href="./" aria-current="page">Countdown</a></li>
-      <li><a href="../quiet-water/">Quiet Water</a></li>
+      <li><a href="../quiet-water/">Quiet Time</a></li>
+      <li><a href="../settings/">Settings</a></li>
       <li class="soon">Coming soon: more classroom tools</li>
     </ul>
   </nav>
@@ -61,14 +63,15 @@
   <section class="cdp-card" aria-labelledby="h-days"><h2 id="h-days">Other days off coming up</h2><ul class="cdp-list" id="holidaysList"></ul></section>
 
   <section class="cdp-card" aria-labelledby="h-mine">
-    <h2 id="h-mine">My events</h2>
-    <p class="hint">Add your own dates, like a field trip or a birthday. They are saved in this browser only. Tick “No school” for a make-up day or any day the class is out, and it is left out of the school-day counts.</p>
+    <h2 id="h-mine">My countdowns</h2>
+    <p class="hint">Add your own countdowns, like a field trip or a birthday. You can show any of them on the dashboard’s Countdown card. They are saved in this browser only. Tick “No school” for a make-up day or any day the class is out, and it is left out of the school-day counts.</p>
+    <div class="cd-blocks cdp-blocks" id="mineBlocks" hidden></div>
     <ul class="cdp-list" id="mineList"></ul>
     <form class="cdp-form" id="mineForm" autocomplete="off">
-      <label class="field"><span>Event name</span><input type="text" id="mineName" maxlength="60" placeholder="Field trip" required></label>
+      <label class="field"><span>Name</span><input type="text" id="mineName" maxlength="60" placeholder="Field trip" required></label>
       <label class="field"><span>Date</span><input type="date" id="mineDate" required></label>
       <label class="check"><input type="checkbox" id="mineOff"><span>No school that day</span></label>
-      <button type="submit" class="btn primary">Add event</button>
+      <button type="submit" class="btn primary">Add countdown</button>
     </form>
     <p class="panel-note" id="mineNote" role="status"></p>
   </section>

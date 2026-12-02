@@ -62,11 +62,54 @@
     return b;
   }
 
+  /* one specific break */
+  function breakItem(r, b, compact, ref) {
+    var el0 = el('div', 'cd-block cd-break'); el0.setAttribute('data-block', ref);
+    if (b.state === 'over') {
+      el0.append(el('h3', 'cd-title', b.name), el('p', 'cd-date', C.fmt(b.start) + ' – ' + C.fmt(b.end)), el('p', 'cd-big cd-word', 'Done ✓'), el('p', 'cd-unit', 'This break has passed'));
+    } else if (b.state === 'on' || b.state === 'weekend') {
+      el0.appendChild(el('h3', 'cd-title', 'You’re on ' + b.name + '!'));
+      if (b.firstBack) el0.append(el('p', 'cd-date', 'Back at school ' + C.fmt(b.firstBack, true)), el('p', 'cd-big', num(b.backIn)), el('p', 'cd-unit', (b.backIn === 1 ? 'day' : 'days') + ' until school'));
+      else el0.append(el('p', 'cd-big cd-word', 'Enjoy!'), el('p', 'cd-unit', 'See you next school year'));
+    } else {
+      el0.append(el('h3', 'cd-title', b.name), el('p', 'cd-date', b.label));
+      if (b.state === 'today') el0.append(el('p', 'cd-big cd-word', 'Today!'), el('p', 'cd-unit', 'Last school day before ' + b.name));
+      else el0.append(el('p', 'cd-big', num(b.cal)), el('p', 'cd-unit', (b.cal === 1 ? 'day' : 'days') + ' to go'), el('p', 'cd-small', C.plural(b.school, 'school day') + (compact ? '' : ' (not counting today)')));
+    }
+    return el0;
+  }
+  /* a single date: a day off or one of her own countdowns */
+  function dateItem(x, ref, extra) {
+    var b = el('div', 'cd-block cd-date-item'); b.setAttribute('data-block', ref);
+    b.append(el('h3', 'cd-title', x.name), el('p', 'cd-date', x.label));
+    if (x.cal < 0) b.append(el('p', 'cd-big cd-word', 'Done ✓'), el('p', 'cd-unit', 'This date has passed'));
+    else if (x.cal === 0) b.append(el('p', 'cd-big cd-word', 'Today!'));
+    else b.append(el('p', 'cd-big', num(x.cal)), el('p', 'cd-unit', (x.cal === 1 ? 'day' : 'days') + ' to go'));
+    if (extra) b.appendChild(el('p', 'cd-small', extra));
+    return b;
+  }
+  function itemBlock(r, ref, compact) {
+    if (ref === 'last') return lastDayBlock(r, compact);
+    if (ref === 'next') return breakBlock(r, compact);
+    var p = ref.split(':'), id = p[1], t = p[0], f;
+    if (t === 'break') { f = r.breaks.filter(function (b) { return b.id === id; })[0]; return f ? breakItem(r, f, compact, ref) : null; }
+    if (t === 'holiday') { f = r.allHolidays.filter(function (h) { return h.id === id; })[0]; return f ? dateItem(f, ref, 'No school') : null; }
+    if (t === 'event') { f = r.custom.filter(function (c) { return c.id === id; })[0]; return f ? dateItem(f, ref, f.noSchool ? 'No school that day' : '') : null; }
+    return null;
+  }
+  /* draws the chosen countdowns in the order of the catalog (school year, breaks, days off, mine) */
+  function renderRefs(container, r, refs, opts) {
+    var compact = !!(opts && opts.compact); container.textContent = '';
+    var chosen = C.catalog(r).map(function (c) { return c.ref; }).filter(function (x) { return refs.indexOf(x) >= 0; }), n = 0;
+    chosen.forEach(function (ref) { var b = itemBlock(r, ref, compact); if (b) { container.appendChild(b); n++; } });
+    return n;
+  }
+
   function render(container, r, opts) {
     var compact = !!(opts && opts.compact);
     container.textContent = '';
     container.appendChild(lastDayBlock(r, compact));
     container.appendChild(breakBlock(r, compact));
   }
-  root.MACountView = { render: render, lastDayBlock: lastDayBlock, breakBlock: breakBlock };
+  root.MACountView = { render: render, renderRefs: renderRefs, itemBlock: itemBlock, lastDayBlock: lastDayBlock, breakBlock: breakBlock };
 })(window);

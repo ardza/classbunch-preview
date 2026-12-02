@@ -195,16 +195,3 @@ button{cursor:pointer}
 .ad{font-size:calc(19px*var(--az));line-height:1.28;margin-top:4px}
 .as{font-size:calc(13px*var(--az));color:var(--muted);margin-top:4px}
 @media(max-width:1500px){.tb.opt .lbl{display:none}}
-
-/* site strip (shown on the start screen only) */
-#sitenav{position:absolute;top:0;left:0;right:0;z-index:35;display:none;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:10px 3vmin;background:#06223d;border-bottom:1px solid #ffffff33;font-size:clamp(14px,1.6vmin,18px)}
-#app[data-screen=start] #sitenav{display:flex}
-#sitenav a{color:#fff;text-decoration:none;font-weight:700;padding:6px 4px;border-bottom:3px solid transparent}
-#sitenav a:hover{border-bottom-color:#ffd23f}
-#sitenav a[aria-current=page]{border-bottom-color:#ffd23f}
-#sitenav .brand{font-weight:900;margin-right:auto}
-#sitenav .soon{color:#cfe3f5;font-size:.9em}
-#app[data-screen=start] #start{padding-top:calc(3vmin + 56px);padding-bottom:calc(3vmin + 40px)}
-#sitefoot{position:absolute;left:0;right:0;bottom:0;z-index:35;display:none;padding:8px 3vmin;background:#06223d;color:#cfe3f5;font-size:clamp(12px,1.5vmin,15px);text-align:center}
-#app[data-screen=start] #sitefoot{display:block}
-@media (max-width:600px){#sitenav .soon{display:none}}

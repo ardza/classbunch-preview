@@ -51,7 +51,6 @@
     const bar = $('#topbar'); bar.textContent = '';
     const A = App, b = (ic, key, fn, extra) => el('button', Object.assign({ class: 'tb', onclick: fn, title: t(key), 'aria-label': t(key) }, extra || {}), el('span', { class: 'ic', text: ic }), el('span', { class: 'lbl', text: t(key) }));
     bar.append(
-      el('a', { class: 'tb', href: '../', title: t('dashboard'), 'aria-label': t('dashboard') }, el('span', { class: 'ic', text: '🏫' }), el('span', { class: 'lbl', text: t('dashboard') })),
       b('🏠', 'menu', () => A.leave()),
       b('📖', 'wordWall', () => UI.wordWall()),
       b('⏱️', 'timer', () => UI.toggleTimer()),
@@ -61,7 +60,7 @@
       b('⚙️', 'settings', () => UI.settings()),
       b(document.fullscreenElement ? '🗗' : '⛶', document.fullscreenElement ? 'exitFull' : 'fullScreen', () => UI.toggleFull(), { class: 'tb opt', 'aria-pressed': document.fullscreenElement ? 'true' : 'false' }),
       window.documentPictureInPicture ? b('🪟', 'floatBtn', () => UI.floatScene(), { class: 'tb opt', title: t('floatHint') }) : null,
-      el('button', { class: 'tb', onclick: () => UI.classesDialog(), 'aria-label': t('changeClass') + ': ' + A.className, title: t('changeClass') }, el('span', { class: 'ic', text: '👥' }), el('span', { class: 'lbl', text: A.className }))
+      el('button', { class: 'tb', onclick: () => UI.classesDialog(), 'aria-label': t('changeClass') }, el('span', { class: 'ic', text: '👥' }), el('span', { class: 'lbl', text: A.className }))
     );
   };
   UI.toggleFull = function () {

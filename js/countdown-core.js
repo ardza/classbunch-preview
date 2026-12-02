@@ -22,6 +22,8 @@
   function diff(a, b) { return num(b) - num(a); }   // whole calendar days from a to b
 
   /* ---------- user edits (this browser only) ---------- */
+  var idN = 0;
+  function newId() { idN++; return 'c' + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3) + idN; }
   function loadUser() {
     var u = { target: 'lastDay', overrides: {}, custom: [] };
     try {
@@ -29,7 +31,13 @@
       if (s && typeof s === 'object') {
         if (s.target === 'firstOff' || s.target === 'lastDay') u.target = s.target;
         if (s.overrides && typeof s.overrides === 'object') u.overrides = s.overrides;
-        if (Array.isArray(s.custom)) u.custom = s.custom.filter(function (c) { return c && typeof c.name === 'string' && isIso(c.date); });
+        if (Array.isArray(s.custom)) {
+          var seen = {};
+          u.custom = s.custom.filter(function (c) { return c && typeof c.name === 'string' && isIso(c.date); }).slice(0, 60).map(function (c) {
+            var id = typeof c.id === 'string' && /^[a-z0-9]{3,24}$/i.test(c.id) && !seen[c.id] ? c.id : newId(); seen[id] = 1;
+            return { id: id, name: c.name.slice(0, 60), date: c.date, noSchool: !!c.noSchool };
+          });
+        }
       }
     } catch (e) { /* blocked or corrupt: ignore */ }
     return u;
@@ -122,9 +130,10 @@
     var nb = list.filter(function (b) { return (b.state === 'today' || b.state === 'counting') && (b.summer || num(b.start) <= num(cal.lastDay)); })[0];
     r.nextBreak = nb || null;
 
-    // other days off coming up
-    r.holidays = cal.holidays.map(function (h) { return { id: h.id, name: h.name, date: h.date, cal: diff(today, h.date), edited: h.edited, label: fmt(h.date, true) }; })
-      .filter(function (h) { return h.cal >= 0; }).sort(function (a, b) { return a.cal - b.cal; });
+    // other days off: every one (for pickers) and the ones still to come (for lists)
+    r.allHolidays = cal.holidays.map(function (h) { return { id: h.id, name: h.name, date: h.date, cal: diff(today, h.date), edited: h.edited, label: fmt(h.date, true) }; })
+      .sort(function (a, b) { return num(a.date) - num(b.date); });
+    r.holidays = r.allHolidays.filter(function (h) { return h.cal >= 0; }).sort(function (a, b) { return a.cal - b.cal; });
 
     // user's own events (soonest first; past ones last)
     r.custom = cal.custom.map(function (c) { return { id: c.id, name: c.name, date: c.date, noSchool: !!c.noSchool, cal: diff(today, c.date), label: fmt(c.date, true) }; })
@@ -132,8 +141,20 @@
     return r;
   }
 
+  /* every countdown she can show: refs are 'last', 'next', 'break:<id>', 'holiday:<id>', 'event:<id>' */
+  var REF = /^(last|next|(break|holiday|event):[a-z0-9]{1,24})$/i;
+  function isRef(s) { return typeof s === 'string' && REF.test(s); }
+  function cleanRefs(a) { var out = []; (Array.isArray(a) ? a : []).forEach(function (x) { if (isRef(x) && out.indexOf(x) < 0 && out.length < 40) out.push(x); }); return out; }
+  function catalog(r) {
+    var o = [{ ref: 'last', group: 'School year', name: 'Last day of school' }, { ref: 'next', group: 'School year', name: 'Next break (switches by itself)' }];
+    r.breaks.forEach(function (b) { o.push({ ref: 'break:' + b.id, group: 'Breaks', name: b.name }); });
+    r.allHolidays.forEach(function (h) { o.push({ ref: 'holiday:' + h.id, group: 'Days off', name: h.name + ' (' + fmt(h.date) + ')' }); });
+    r.custom.slice().sort(function (a, b) { return num(a.date) - num(b.date); }).forEach(function (c) { o.push({ ref: 'event:' + c.id, group: 'My countdowns', name: c.name + ' (' + fmt(c.date) + ')' }); });
+    return o;
+  }
+
   /* short human text for a number of calendar days */
   function daysWord(n) { return n === 1 ? 'day' : 'days'; }
 
-  root.MACount = { TZ: TZ, KEY: KEY, todayPT: todayPT, isIso: isIso, num: num, iso: iso, fmt: fmt, diff: diff, dow: dow, loadUser: loadUser, saveUser: saveUser, build: build, compute: compute, plural: plural, daysWord: daysWord };
+  root.MACount = { TZ: TZ, KEY: KEY, todayPT: todayPT, isIso: isIso, num: num, iso: iso, fmt: fmt, diff: diff, dow: dow, loadUser: loadUser, saveUser: saveUser, build: build, compute: compute, plural: plural, daysWord: daysWord, isRef: isRef, cleanRefs: cleanRefs, catalog: catalog, newId: newId };
 })(window);
