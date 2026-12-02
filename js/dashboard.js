@@ -694,7 +694,7 @@
     present = on; document.body.classList.toggle('present', on); var pb = $('#presentBtn');
     pb.setAttribute('aria-pressed', on ? 'true' : 'false'); pb.textContent = on ? 'Exit present' : 'Present'; $('#exitPresent').hidden = !on;
     if (on) { if (layoutEdit) setLayoutEdit(false); editing = {}; renderGrid(); }
-    fitSoon();
+    fitSoon(); if (on) { setTimeout(fitSoon, 1800); setTimeout(fitSoon, 6000); }
     try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); if (!on && wake) { wake.release(); wake = null; } } catch (e) {}
   }
   function enterPresent() {
@@ -710,10 +710,35 @@
 
   /* fit to the projector: in present mode shrink text a little until nothing scrolls */
   var fitT;
+  function resetFill() {
+    var g = $('#grid'); if (!g) return; g.style.gridTemplateRows = ''; g.style.gridAutoRows = '';
+    Array.prototype.forEach.call(g.querySelectorAll('.card'), function (c) { Array.prototype.forEach.call(c.children, function (k) { k.style.zoom = ''; }); });
+  }
+  /* present mode: stretch the rows to fill the screen, then scale each card's contents up until they fill the card */
+  function fillCards() {
+    var g = $('#grid'); if (!g) return;
+    var cards = Array.prototype.slice.call(g.querySelectorAll('.card'));
+    if (!cards.length || typeof document.body.style.zoom === 'undefined') return;
+    var rows = getComputedStyle(g).gridTemplateRows.split(' ').map(parseFloat).filter(function (n) { return n > 0; });
+    var gap = parseFloat(getComputedStyle(g).rowGap) || 0, total = rows.reduce(function (a, b) { return a + b; }, 0) + gap * Math.max(0, rows.length - 1);
+    var avail = window.innerHeight - g.getBoundingClientRect().top - 28;
+    var k = Math.max(1, Math.min(2.4, (avail - gap * Math.max(0, rows.length - 1)) / Math.max(1, total - gap * Math.max(0, rows.length - 1))));
+    if (rows.length && k > 1.01) { g.style.gridAutoRows = 'auto'; g.style.gridTemplateRows = rows.map(function (h) { return (h * k).toFixed(1) + 'px'; }).join(' '); }
+    cards.forEach(function (c) {
+      var kids = Array.prototype.slice.call(c.children).filter(function (x) { return getComputedStyle(x).display !== 'none'; });
+      function setZ(z) { kids.forEach(function (x, i) { var zz = i === 0 ? Math.min(z, 1.3) : z; x.style.zoom = zz === 1 ? '' : zz.toFixed(3); }); }
+      function over() { return c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1; }
+      setZ(1); var lo = 1, hi = 2.1;
+      if (over()) return;
+      for (var i = 0; i < 9; i++) { var mid = (lo + hi) / 2; setZ(mid); if (over()) hi = mid; else lo = mid; }
+      setZ(Math.max(1, lo * 0.95));
+    });
+  }
   function fit() {
-    var r = document.documentElement; r.style.fontSize = ''; if (!present || window.innerWidth < 1000) return;
+    var r = document.documentElement; r.style.fontSize = ''; resetFill(); if (!present || window.innerWidth < 1000) return;
     var fs = parseFloat(getComputedStyle(r).fontSize), doc = document.scrollingElement || document.documentElement;
     while (doc.scrollHeight > window.innerHeight + 1 && fs > 10) { fs *= 0.96; r.style.fontSize = fs.toFixed(2) + 'px'; }
+    fillCards();
   }
   function fitSoon() { clearTimeout(fitT); fitT = setTimeout(fit, 120); }
   window.addEventListener('resize', fitSoon);

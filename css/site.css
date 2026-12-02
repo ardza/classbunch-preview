@@ -412,3 +412,4 @@ body.present #seasonFx,body.present #snowFx{z-index:40}
 .tp-winter .snow-toggle .hint,.tp-winter .fx-toggle .hint{color:#4A5C73}
 
 .lib-on{display:inline-block;margin-left:.4rem;color:var(--teal-d);font-weight:800}
+.present .weather .wx-main{flex-wrap:wrap}.present .wx-text{min-width:0}
