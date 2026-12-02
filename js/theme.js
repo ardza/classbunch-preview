@@ -6,7 +6,7 @@
   var THEMES = [
     { id: 'default', name: 'Default', blurb: 'The original warm cream and teal.', color: '#0E6F78' },
     { id: 'fall', name: 'Fall', blurb: 'Pumpkin orange, maple red and a little pumpkin.', color: '#9A4A12' },
-    { id: 'winter', name: 'Winter', blurb: 'Frosty blues, snowflakes and falling snow.', color: '#1F5C99' },
+    { id: 'winter', name: 'Winter', blurb: 'A dusky winter night, snowflakes and falling snow.', color: '#15233A' },
     { id: 'spring', name: 'Spring', blurb: 'Fresh green with pink blossoms.', color: '#2C7A43' },
     { id: 'summer', name: 'Summer', blurb: 'Sunny yellow and sky blue.', color: '#00708F' }
   ];

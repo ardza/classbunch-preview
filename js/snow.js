@@ -9,14 +9,15 @@
   function reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function presenting() { return document.body && document.body.classList.contains('present'); }
   function on() { return window.MATheme && MATheme.get() === 'winter' && MATheme.snowOn(); }
-  function staticOnly() { return reduced() || presenting(); }
+  function staticOnly() { return reduced(); }   // Present mode keeps falling snow; only reduced-motion is static
 
   function cards() {
-    var list = [], nodes = document.querySelectorAll('#grid > .card:not(.card-header), .cdp-card');
+    var list = [], nodes = document.querySelectorAll('#grid > .card:not(.card-header), .cdp-card, .clock');
     for (var i = 0; i < nodes.length; i++) {
       var r = nodes[i].getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
-      list.push({ x: r.left, y: r.top, w: r.width, h: r.height, k: nodes[i].getAttribute('data-id') || ('i' + i) });
+      var k = nodes[i].classList.contains('clock') ? 'clock' : (nodes[i].getAttribute('data-id') || ('i' + i));
+      list.push({ x: r.left, y: r.top, w: r.width, h: r.height, k: k });
     }
     return list;
   }
@@ -53,14 +54,17 @@
     for (var i = 0; i < n; i++) flakes.push(makeFlake(true));
   }
   function makeFlake(anywhere) {
+    var roll = Math.random(), r, v, glow, a;
+    if (roll < 0.5) { r = 1.7 + Math.random() * 1.2; v = 26 + Math.random() * 22; glow = 3.2; a = 0.82; }
+    else if (roll < 0.84) { r = 2.8 + Math.random() * 1.5; v = 18 + Math.random() * 16; glow = 5.5; a = 0.92; }
+    else { r = 4.2 + Math.random() * 2.2; v = 12 + Math.random() * 12; glow = 8; a = 0.98; }
     return {
       x: Math.random() * innerWidth,
-      y: anywhere ? Math.random() * innerHeight : -6 - Math.random() * 40,
-      r: 1.1 + Math.random() * 2.1,
-      v: 16 + Math.random() * 26,
-      drift: (Math.random() - 0.5) * 18,
+      y: anywhere ? Math.random() * innerHeight : -8 - Math.random() * 50,
+      r: r, v: v, glow: glow, a: a,
+      drift: (Math.random() - 0.5) * 16,
       ph: Math.random() * Math.PI * 2,
-      freq: 0.6 + Math.random() * 1.1
+      freq: 0.55 + Math.random() * 1.1
     };
   }
   function overCard(list, x, y) {
@@ -76,22 +80,44 @@
       var c = list[i], h = capH(c.k); if (h < 0.8) continue;
       var x = c.x, y = c.y, w = c.w, seed = 0;
       for (var s = 0; s < c.k.length; s++) seed = (seed * 33 + c.k.charCodeAt(s)) % 1000;
-      ctx.beginPath();
-      ctx.moveTo(x, y + 3);
-      var n = Math.max(5, Math.round(w / 16));
+      // slightly inset on rounded boxes (the clock) so the drift follows the top edge
+      var inset = c.k === 'clock' ? Math.min(18, w * 0.08) : 0;
+      x += inset; w = Math.max(8, w - inset * 2);
+      var top = y + 2, ridge = 0;
+      var n = Math.max(5, Math.round(w / 16)), pts = [];
       for (var j = 0; j <= n; j++) {
-        var t = j / n;
-        var bump = Math.sin(t * Math.PI) * h;
-        var lump = Math.sin(t * 7.2 + seed) * h * 0.3 + Math.sin(t * 15.5 + seed * 0.7) * h * 0.14;
-        ctx.lineTo(x + t * w, y + 3 - bump - lump);
+        var tt = j / n;
+        var bump = Math.sin(tt * Math.PI) * h;
+        var lump = Math.sin(tt * 7.2 + seed) * h * 0.3 + Math.sin(tt * 15.5 + seed * 0.7) * h * 0.14;
+        var py = top - bump - lump;
+        pts.push({ x: x + tt * w, y: py });
+        if (top - py > ridge) ridge = top - py;
       }
-      ctx.lineTo(x + w, y + 3);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      function capPath() {
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        for (var j = 0; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+        ctx.lineTo(x + w, top);
+        ctx.closePath();
+      }
+      // soft contact shadow where the cap meets the box
+      ctx.save();
+      capPath();
+      ctx.shadowColor = 'rgba(15, 30, 55, 0.35)';
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(160,190,220,0.55)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.restore();
+      // the cap itself: opaque/bright at the lumpy ridge, feathered and slightly translucent at the bottom
+      capPath();
+      var g = ctx.createLinearGradient(0, top - ridge, 0, top + 1);
+      g.addColorStop(0, 'rgba(255,255,255,0.98)');
+      g.addColorStop(0.55, 'rgba(255,255,255,0.88)');
+      g.addColorStop(0.82, 'rgba(255,255,255,0.4)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fill();
     }
   }
   function drawFlakes(list, dt) {
@@ -108,9 +134,13 @@
         continue;
       }
       if (f.y > innerHeight + 8) { flakes[i] = makeFlake(false); continue; }
-      if (hit) continue;   // flake is over a card interior: skip so text stays clear
+      if (hit) continue;   // flake is over a card interior or the clock face: skip so text stays clear
       ctx.beginPath();
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.55 + f.r * 0.15) + ')';
+      ctx.fillStyle = 'rgba(220,240,255,' + (f.a * 0.35) + ')';
+      ctx.arc(f.x, f.y, f.r + f.glow, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')';
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
     }
@@ -173,6 +203,8 @@
     setElapsed: function (ms) { elapsed = Math.max(0, ms); if (cv && ctx) { if (!looping) { ctx.clearRect(0, 0, innerWidth, innerHeight); drawCaps(cards()); } } },
     elapsed: function () { return elapsed; },
     flakeCount: function () { return flakes.length; },
+    positions: function () { return flakes.map(function (f) { return { x: f.x, y: f.y, r: f.r }; }); },
+    targets: function () { return cards().map(function (c) { return c.k; }); },
     mode: function () { return cv ? cv.getAttribute('data-snow') : 'off'; },
     refresh: sync,
     capHeight: function (k) { return capH(k || ''); }
