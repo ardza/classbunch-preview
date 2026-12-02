@@ -50,19 +50,21 @@
   UI.renderTopbar = function () {
     const bar = $('#topbar'); bar.textContent = '';
     const A = App, b = (ic, key, fn, extra) => el('button', Object.assign({ class: 'tb', onclick: fn, title: t(key), 'aria-label': t(key) }, extra || {}), el('span', { class: 'ic', text: ic }), el('span', { class: 'lbl', text: t(key) }));
-    bar.append(
+    const fun = A.isFun;
+    bar.append(...[
+      b('🧭', 'backChoose', () => A.showChooser(), { id: 'tbChoose' }),
       b('🏠', 'menu', () => A.leave()),
       el('a', { class: 'tb', href: '../', title: t('dashboard'), 'aria-label': t('dashboard') }, el('span', { class: 'ic', text: '🏫' }), el('span', { class: 'lbl', text: t('dashboard') })),
-      b('📖', 'wordWall', () => UI.wordWall()),
+      fun ? null : b('📖', 'wordWall', () => UI.wordWall()),
       b('⏱️', 'timer', () => UI.toggleTimer()),
-      b('✏️', 'addText', () => UI.notesMode(true)),
+      fun ? b('🎨', 'lampColors', () => Lava.openPanel(), { id: 'tbColors' }) : b('✏️', 'addText', () => UI.notesMode(true)),
       b(A.paused ? '▶️' : '⏸️', A.paused ? 'resume' : 'pause', () => { A.paused = !A.paused; UI.syncOverlays(); UI.renderTopbar(); }, { title: t('pauseHint') }),
-      b('↺', 'reset', () => UI.confirm(t('reset'), t('resetQuestion'), t('resetYes'), () => { A.engine.resetScene(); A.engine.resetLoud(); UI.hideCard(true); UI.syncCounter(); UI.toast(t('sceneEmptied')); })),
+      fun ? null : b('↺', 'reset', () => UI.confirm(t('reset'), t('resetQuestion'), t('resetYes'), () => { A.engine.resetScene(); A.engine.resetLoud(); UI.hideCard(true); UI.syncCounter(); UI.toast(t('sceneEmptied')); })),
       b('⚙️', 'settings', () => UI.settings()),
       b(document.fullscreenElement ? '🗗' : '⛶', document.fullscreenElement ? 'exitFull' : 'fullScreen', () => UI.toggleFull(), { class: 'tb opt', 'aria-pressed': document.fullscreenElement ? 'true' : 'false' }),
       window.documentPictureInPicture ? b('🪟', 'floatBtn', () => UI.floatScene(), { class: 'tb opt', title: t('floatHint') }) : null,
-      el('button', { class: 'tb', onclick: () => UI.classesDialog(), 'aria-label': t('changeClass') + ': ' + A.className, title: t('changeClass') }, el('span', { class: 'ic', text: '👥' }), el('span', { class: 'lbl', text: A.className }))
-    );
+      fun ? null : el('button', { class: 'tb', onclick: () => UI.classesDialog(), 'aria-label': t('changeClass') + ': ' + A.className, title: t('changeClass') }, el('span', { class: 'ic', text: '👥' }), el('span', { class: 'lbl', text: A.className }))
+    ].filter(Boolean));
   };
   UI.toggleFull = function () {
     const d = document; if (d.fullscreenElement) d.exitFullscreen(); else (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => {})).call(d.documentElement);
@@ -172,7 +174,7 @@
     });
     const langSel = el('select', { class: 'langsel', 'aria-label': t('language'), onchange: e => A.setLang(e.target.value) }, ...I18N.langs.map(l => el('option', { value: l.id, selected: A.S.lang === l.id ? 'selected' : null, text: l.name })));
     s.append(el('div', { class: 'start-in' },
-      el('div', { class: 'row', style: 'align-self:flex-end;margin:0' }, el('label', { for: 'x', style: 'display:none' }), langSel),
+      el('div', { class: 'start-top' }, el('button', { class: 'sec back', id: 'backChoose', onclick: () => App.showChooser() }, '← ' + t('backChoose')), langSel),
       el('h1', { text: t('appTitle') }),
       el('div', { class: 'chapter-line', id: 'chapterStart', text: t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }),
       el('p', { class: 'sub', text: t('appSub') }),

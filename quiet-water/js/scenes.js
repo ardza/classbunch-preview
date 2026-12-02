@@ -251,7 +251,49 @@
       c.beginPath(); c.moveTo(x, y); c.lineTo(x - 10, y + 34); c.stroke();
     }
     // foggy murk over the ocean half, slightly heavier
-    c.fillStyle = `rgba(198,214,226,${0.22 * a})`; c.fillRect(1400, 200, 2000, H);
+    // (soft radial fade with no hard edges; this used to be a flat fillRect(1400,200,...) that showed up as a light box)
+    c.save(); c.translate(1560, 560); c.scale(1.3, 1);
+    const fog = c.createRadialGradient(0, 0, 0, 0, 0, 560);
+    fog.addColorStop(0, `rgba(198,214,226,${0.2 * a})`); fog.addColorStop(0.6, `rgba(198,214,226,${0.1 * a})`); fog.addColorStop(1, 'rgba(198,214,226,0)');
+    c.fillStyle = fog; c.fillRect(-800, -700, 1600, 1400); c.restore();
+    lightning(c, t, a);
+    c.restore();
+  }
+
+  /* ---- lightning: only while the storm is fully in. One soft flash at a time, then a random 1-3 s gap
+         (so never more than 1 flash per second; one smooth pulse, no strobing). ---- */
+  const STORM = window.__storm = { next: 0, t0: -9, bolt: null, count: 0, armed: false };
+  const FLASH_LEN = 0.55;
+  function makeBolt() {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const x0 = rnd(330, W - 330), pts = [[x0, 150]], branches = [];
+    let x = x0, y = 150; const yEnd = rnd(640, 900);
+    while (y < yEnd) {
+      y += rnd(40, 80); x += rnd(-55, 55); pts.push([x, y]);
+      if (Math.random() < 0.28 && y < yEnd - 120) {
+        const br = [[x, y]]; let bx = x, by = y; const dir = Math.random() < 0.5 ? -1 : 1;
+        for (let k = 0; k < 3; k++) { by += rnd(30, 60); bx += dir * rnd(20, 55); br.push([bx, by]); }
+        branches.push(br);
+      }
+    }
+    return { pts, branches };
+  }
+  function strokePath(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
+  function lightning(c, t, a) {
+    const S = STORM;
+    if (a < 0.9) { if (a < 0.05) { S.armed = false; } return; }          // wait for the storm to be fully in
+    if (!S.armed) { S.armed = true; S.next = t + 0.5 + Math.random() * 1.0; }
+    if (t >= S.next) { S.t0 = t; S.bolt = makeBolt(); S.count++; S.next = t + FLASH_LEN + 1 + Math.random() * 2; }   // 1-3 s of quiet between flashes
+    const age = t - S.t0;
+    if (age < 0 || age > FLASH_LEN || !S.bolt) return;
+    const env = age < 0.04 ? age / 0.04 : Math.pow(1 - (age - 0.04) / (FLASH_LEN - 0.04), 2);   // quick rise, smooth fall
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.fillStyle = `rgba(235,240,255,${0.38 * env})`; c.fillRect(-2000, -2000, W + 4000, H + 4000);   // brief screen flash
+    const boltA = Math.min(1, env * 1.4);
+    for (const [w, col] of [[26, `rgba(150,170,255,${0.18 * boltA})`], [12, `rgba(190,205,255,${0.35 * boltA})`], [5, `rgba(255,255,255,${0.95 * boltA})`]]) {
+      c.strokeStyle = col; c.lineWidth = w; strokePath(c, S.bolt.pts);
+      c.lineWidth = Math.max(2, w * 0.55); for (const b of S.bolt.branches) strokePath(c, b);
+    }
     c.restore();
   }
 

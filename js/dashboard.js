@@ -551,12 +551,12 @@
   BUILD.quiet = function (it) {
     var art = h('div', { class: 'wave', 'aria-hidden': 'true' });
     art.innerHTML = '<svg viewBox="0 0 200 70" preserveAspectRatio="none" focusable="false"><path d="M0 30 Q25 10 50 30 T100 30 T150 30 T200 30 V70 H0Z" fill="#ffffff" opacity=".35"/><path d="M0 42 Q25 24 50 42 T100 42 T150 42 T200 42 V70 H0Z" fill="#ffffff" opacity=".55"/><path d="M0 54 Q25 38 50 54 T100 54 T150 54 T200 54 V70 H0Z" fill="#ffffff"/></svg>';
-    return card(it, h('div', { class: 'body' }, art, h('p', { class: 'quiet-text', text: 'Noise-level monitor. While the room stays quiet, shy words come out and show what they mean. Chapter 1 is Water.' }), h('a', { class: 'btn primary', href: 'quiet-water/', text: 'Open Quiet Time' })));
+    return card(it, h('div', { class: 'body' }, art, h('p', { class: 'quiet-text', text: 'Noise-level monitor with two parts. Units: shy vocabulary words come out while the room is quiet (Chapter 1 is Water). Fun: a glowing lava lamp that floats when it is quiet and settles when it is loud.' }), h('a', { class: 'btn primary', href: 'quiet-water/', text: 'Open Quiet Time' })));
   };
   BUILD.pages = function (it) {
     return card(it, h('div', { class: 'body' }, h('ul', { class: 'links' },
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
-      h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'classroom noise monitor' })),
+      h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
       h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })),
       h('li', { class: 'soon' }, h('span', { text: 'Coming soon: more classroom tools' })))));
   };
@@ -597,7 +597,7 @@
     afterRender();
   }
 
-  /* ---------- edit dashboard: library, reset, export/import ---------- */
+  /* ---------- edit dashboard: library, erase content, sample content ---------- */
   var editBar = $('#editBar'), lib = $('#library'), editBtn = $('#editBtn');
   function setLayoutEdit(on) {
     layoutEdit = on; editBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); editBtn.textContent = on ? 'Done editing' : 'Edit dashboard';
@@ -618,51 +618,36 @@
       list.appendChild(h('li', { class: 'lib-item', 'data-type': type }, h('span', { class: 'lib-ic', 'aria-hidden': 'true', text: T.icon }), h('div', { class: 'lib-txt' }, h('strong', { text: T.title }), h('span', { text: T.desc })), add));
     });
   }
-  var resetArmed = false;
-  $('#resetBtn').addEventListener('click', function () {
-    var b = this;
-    if (!resetArmed) { resetArmed = true; b.textContent = 'Click again to reset everything'; note('This restores the default widgets and clears widget contents, including the class list. You can undo it.'); setTimeout(function () { resetArmed = false; b.textContent = 'Reset to default'; }, 6000); return; }
-    resetArmed = false; b.textContent = 'Reset to default';
-    var snap = clone(state); state = defaultState(); editing = {}; saveNow(); renderGrid(); renderLibrary(); note('Reset to the default widgets.');
-    toast('Dashboard reset to default.', function () { state = normalize(snap); editing = {}; saveNow(); renderGrid(); renderLibrary(); note('Reset undone.'); });
-  });
   function note(m) { $('#editNote').textContent = m; }
 
-  function exportJson() {
-    var withNames = $('#expNames').checked;
-    var out = { app: 'mrsardagna-dashboard', version: 2, exportedAt: new Date().toISOString(), layout: state.layout.map(function (x) { var o = { id: x.id, type: x.type, size: x.size, d: x.d }; if (x.w) o.w = x.w; if (x.h) o.h = x.h; return o; }) };
-    if (withNames) { out.roster = state.roster; out.noRepeat = state.noRepeat; }
-    if (window.MATheme) out.settings = { theme: window.MATheme.get(), fx: window.MATheme.fxOn(), snow: window.MATheme.fxOn() };
-    var cu = C.loadUser(); if (Object.keys(cu.overrides).length || cu.custom.length || cu.target !== 'lastDay') out.countdown = cu;
-    return JSON.stringify(out, null, 2);
+  /* ---------- Erase content: wipe what was typed, keep widgets, order, sizes, theme and settings ---------- */
+  function eraseContent() {
+    var snap = clone(state), snapCd = C.loadUser();
+    state.layout.forEach(function (it) {
+      var d = it.d;
+      if (it.type === 'focus') d.text = '';
+      if (it.type === 'agenda') d.items = [];
+      if (it.type === 'notes') { d.message = ''; d.notes = []; }
+      if (it.type === 'jobs') d.jobs.forEach(function (j) { j.who = ''; });
+      if (it.type === 'timer') { d.running = false; d.done = false; d.endAt = 0; d.rem = d.mins * 60000; }
+      if (it.type === 'countdown') d.items = ['last', 'next'];
+    });
+    state.used = []; state.last = '';
+    var cu = C.loadUser(); cu.custom = []; C.saveUser(cu);
+    editing = {}; saveNow(); renderGrid(); renderLibrary(); updateTimers(); note('All widget content erased. Your widgets stay.');
+    toast('Content erased. Your widgets stay.', function () { state = normalize(snap); C.saveUser(snapCd); editing = {}; saveNow(); renderGrid(); renderLibrary(); updateTimers(); note('Erase undone.'); });
   }
-  $('#exportBtn').addEventListener('click', function () {
-    var json = exportJson(), blob = new Blob([json], { type: 'application/json' }), a = h('a', { href: URL.createObjectURL(blob), download: 'mrsardagna-dashboard.json' });
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); note('Layout downloaded as mrsardagna-dashboard.json' + ($('#expNames').checked ? ' (with the class list).' : ' (without student names).'));
+  $('#eraseBtn').addEventListener('click', function () {
+    var opener = this, old = $('#eraseConfirm'); if (old) old.remove();
+    function close() { scrim.remove(); document.removeEventListener('keydown', onKey, true); try { opener.focus(); } catch (e) {} }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    var go = h('button', { type: 'button', class: 'btn primary danger-btn', id: 'eraseYes', text: 'Erase content', onclick: function () { close(); eraseContent(); } });
+    var scrim = h('div', { class: 'confirm-scrim', id: 'eraseConfirm' }, h('div', { class: 'confirm-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'eraseT', 'aria-describedby': 'eraseD' },
+      h('h2', { id: 'eraseT', text: 'Clear all widget content?' }),
+      h('p', { id: 'eraseD', text: 'Your widgets stay. This erases what you typed or picked: the message board, sticky notes, focus, schedule, helpers picked for jobs, the timer and your own countdowns. Your class list, layout and settings are kept. You can undo it right after.' }),
+      h('div', { class: 'btn-row' }, go, h('button', { type: 'button', class: 'btn', id: 'eraseNo', text: 'Cancel', onclick: close }))));
+    document.body.appendChild(scrim); document.addEventListener('keydown', onKey, true); $('#eraseNo').focus();
   });
-  $('#importBtn').addEventListener('click', function () { $('#importFile').click(); });
-  $('#importFile').addEventListener('change', function () {
-    var f = this.files && this.files[0], inp = this; if (!f) return;
-    var rd = new FileReader();
-    rd.onload = function () { var r = importJson(String(rd.result)); note(r.msg); inp.value = ''; };
-    rd.onerror = function () { note('Could not read that file.'); inp.value = ''; };
-    rd.readAsText(f);
-  });
-  function importJson(text) {
-    var j; try { j = JSON.parse(text); } catch (e) { return { ok: false, msg: 'That file is not valid JSON, so nothing changed.' }; }
-    if (!j || typeof j !== 'object' || (j.app && j.app !== 'mrsardagna-dashboard') || !Array.isArray(j.layout)) return { ok: false, msg: 'That does not look like a dashboard layout file, so nothing changed.' };
-    if (typeof j.version === 'number' && j.version > 2) return { ok: false, msg: 'That file is from a newer version of this site, so nothing changed.' };
-    var snapCd = C.loadUser(), layout = sanitizeLayout(upgradeLegacy(j.layout)); if (!layout.length && j.layout.length) return { ok: false, msg: 'No known widgets in that file, so nothing changed.' };
-    var snap = clone(state);
-    state.layout = layout; editing = {};
-    if (Array.isArray(j.roster)) { state.roster = cleanRoster(j.roster); state.used = []; state.noRepeat = j.noRepeat !== false; }
-    if (j.countdown && typeof j.countdown === 'object') { var u = { target: j.countdown.target === 'firstOff' ? 'firstOff' : 'lastDay', overrides: {}, custom: [] }; var ov = j.countdown.overrides; if (ov && typeof ov === 'object') Object.keys(ov).slice(0, 40).forEach(function (k) { var o = ov[k], c = {}; if (o && typeof o === 'object') { ['date', 'start', 'end'].forEach(function (f) { if (C.isIso(o[f])) c[f] = o[f]; }); if (Object.keys(c).length) u.overrides[String(k).slice(0, 40)] = c; } }); if (Array.isArray(j.countdown.custom)) u.custom = j.countdown.custom.slice(0, 40).filter(function (c) { return c && typeof c.name === 'string' && C.isIso(c.date); }).map(function (c) { return { id: typeof c.id === 'string' && /^[a-z0-9]{3,24}$/i.test(c.id) ? c.id : C.newId(), name: c.name.slice(0, 60), date: c.date, noSchool: !!c.noSchool }; }); C.saveUser(u); }
-    var snapTheme = window.MATheme ? window.MATheme.get() : null, snapFx = window.MATheme ? window.MATheme.fxOn() : null;
-    if (window.MATheme && j.settings && typeof j.settings === 'object') { if (window.MATheme.valid(j.settings.theme)) window.MATheme.set(j.settings.theme); if ('fx' in j.settings) window.MATheme.setFx(j.settings.fx !== false); else if ('snow' in j.settings) window.MATheme.setFx(j.settings.snow !== false); }
-    saveNow(); renderGrid(); renderLibrary();
-    toast('Imported ' + layout.length + ' widget' + (layout.length === 1 ? '' : 's') + '.', function () { state = normalize(snap); C.saveUser(snapCd); if (snapTheme && window.MATheme) window.MATheme.set(snapTheme); if (snapFx != null && window.MATheme) window.MATheme.setFx(snapFx); saveNow(); renderGrid(); renderLibrary(); });
-    return { ok: true, msg: 'Imported ' + layout.length + ' widgets.' };
-  }
 
   /* optional demo content, clearly labelled, for empty widgets only */
   $('#sampleBtn').addEventListener('click', function () {
@@ -734,5 +719,5 @@
   renderGrid(); setInterval(tickClock, 250);
   if (location.search.indexOf('present=1') >= 0) setPresent(true);
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
-  window.MA = { get state() { return state; }, save: saveNow, importJson: importJson, exportJson: exportJson };
+  window.MA = { get state() { return state; }, save: saveNow, erase: eraseContent };
 })();

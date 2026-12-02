@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
-<meta name="description" content="Quiet Time: a calm classroom noise monitor where shy water-unit vocabulary words come out while the room stays quiet. Free, no sign-up, nothing recorded.">
+<meta name="description" content="Quiet Time: a calm classroom noise monitor with Units (shy vocabulary words come out while the room stays quiet) and Fun (a glowing lava lamp that floats while it is quiet). Free, no sign-up, nothing recorded.">
 <meta name="theme-color" content="#0d3b66">
 <title>Quiet Time: classroom quiet monitor</title>
 <link rel="canonical" href="https://mrsardagna.com/quiet-water/">
@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<main id="app" data-screen="start">
+<main id="app" data-screen="choose">
   <nav id="sitenav" aria-label="Site"><a class="brand" href="../">Mrs. Ardagna's Classroom</a><a href="../">Dashboard</a><a href="../countdown/">Countdown</a><a href="./" aria-current="page">Quiet Time</a><span class="soon">Coming soon: more classroom tools</span></nav>
   <div id="stage">
     <canvas id="cv" aria-label="Water scene"></canvas>
@@ -38,6 +38,8 @@
     <div id="toast" role="status" aria-live="polite"></div>
   </div>
   <header id="topbar" aria-label="Controls"></header>
+  <section id="chooser" aria-label="Choose Units or Fun"></section>
+  <section id="funstart" aria-label="Start the lava lamp"></section>
   <section id="start" aria-label="Start"></section>
   <div id="modal-root"></div>
   <footer id="sitefoot">Mrs. Ardagna's Classroom · Quiet Time listens only to measure loudness. Nothing is recorded or sent anywhere.</footer>
@@ -52,6 +54,8 @@
 <script src="js/engine.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/ui2.js"></script>
+<script src="js/lava.js"></script>
+<script src="js/hub.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

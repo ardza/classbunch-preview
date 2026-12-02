@@ -26,8 +26,8 @@
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<script src="js/theme.js?v=13"></script>
-<link rel="stylesheet" href="css/site.css?v=13">
+<script src="js/theme.js?v=14"></script>
+<link rel="stylesheet" href="css/site.css?v=14">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the dashboard</a>
@@ -52,14 +52,11 @@
 <main id="main">
   <h1 class="sr">Mrs. Ardagna's classroom dashboard</h1>
   <div class="editbar" id="editBar" hidden role="region" aria-label="Edit dashboard tools">
-    <p class="editbar-title"><strong>Editing your dashboard.</strong> Drag the ⠿ handle (or press the arrow keys on it) to reorder, S / M / L to resize, ✕ to remove.</p>
+    <p class="editbar-title"><strong>Editing your dashboard.</strong> Drag the ⠿ handle (or press the arrow keys on it) to reorder, S / M / L to resize, ✕ to remove. <strong>Erase content</strong> clears what you typed in every widget and keeps the widgets.</p>
     <div class="editbar-row">
       <button type="button" class="btn primary" id="addBtn" aria-expanded="false" aria-controls="library">+ Add widget</button>
-      <button type="button" class="btn ghost" id="resetBtn">Reset to default</button>
-      <span class="editbar-group"><button type="button" class="btn ghost" id="exportBtn">Export layout</button><label class="check"><input type="checkbox" id="expNames"><span>Include student names</span></label></span>
-      <button type="button" class="btn ghost" id="importBtn">Import layout</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
       <button type="button" class="btn ghost" id="sampleBtn">Add sample content</button>
+      <button type="button" class="btn ghost erase-btn" id="eraseBtn">Erase content</button>
       <button type="button" class="btn primary" id="editDone">Done</button>
     </div>
     <p class="panel-note" id="editNote" role="status"></p>
@@ -80,11 +77,11 @@
 <button type="button" class="btn exit-present" id="exitPresent" hidden>Exit present mode</button>
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="js/calendar-data.js?v=13"></script>
-<script src="js/countdown-core.js?v=13"></script>
-<script src="js/countdown-view.js?v=13"></script>
-<script src="js/weather.js?v=13"></script>
-<script src="js/dashboard.js?v=13"></script>
-<script src="js/season.js?v=13"></script>
+<script src="js/calendar-data.js?v=14"></script>
+<script src="js/countdown-core.js?v=14"></script>
+<script src="js/countdown-view.js?v=14"></script>
+<script src="js/weather.js?v=14"></script>
+<script src="js/dashboard.js?v=14"></script>
+<script src="js/season.js?v=14"></script>
 </body>
 </html>

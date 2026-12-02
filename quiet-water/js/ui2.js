@@ -27,7 +27,9 @@
     const A = App, S = A.S; body.textContent = '';
     const again = () => { A.save(); UI.refreshSettings(true); UI.syncOverlays(); };
 
-    body.append(el('p', { class: 'chapter-line', id: 'chapterSettings', text: t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }));
+    const fun = A.isFun;
+    body.append(el('p', { class: 'chapter-line', id: 'chapterSettings', text: fun ? t('lavaName') : t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }));
+    if (fun) body.append(el('div', { class: 'set-sec' }, el('button', { class: 'btn pri', id: 'setLampColors', onclick: () => { UI.closeAll(); Lava.openPanel(); } }, '🎨 ' + t('lampColors'))));
     /* microphone */
     const devSel = el('select', { id: 'micSel', 'aria-label': t('microphone'), onchange: async e => { const ok = await A.connectMic(e.target.value); UI.toast(ok ? t('micConnected') : t('blockedDenied')); UI.refreshSettings(true); } }, el('option', { value: '', text: t('micDefault') }));
     QAudio.listDevices().then(ds => { ds.forEach((d, i) => devSel.append(el('option', { value: d.deviceId, text: d.label || t('micNumbered', { n: i + 1 }), selected: S.deviceId === d.deviceId ? 'selected' : null }))); });
@@ -46,6 +48,11 @@
       el('div', { class: 'row', style: 'margin-top:10px' }, el('span', { class: 'status' + (cal ? ' ok' : ''), text: cal ? '✓ ' + t('calibrated') : t('calFit') }), el('button', { class: 'btn sm', id: 'calBtn', onclick: () => UI.calibrate() }, cal ? t('recalibrate') : t('calibrate')),
         cal ? el('button', { class: 'btn sm', onclick: () => { S.calibration = null; QAudio.cal = null; again(); } }, t('clear')) : null)));
 
+    if (fun) {
+      body.append(el('div', { class: 'set-sec' }, el('div', { class: 'row' }, el('label', { for: 'speedSel', text: t('demoSpeed') }), el('select', { id: 'speedSel', onchange: e => { A.speed = +e.target.value; } }, [1, 5, 10, 30, 60].map(v => el('option', { value: v, selected: A.speed === v ? 'selected' : null, text: v + '×' })))), el('p', { class: 'hint', text: t('demoSpeedHint') })),
+        el('p', { class: 'status', text: t('savedNote') }));
+      return;
+    }
     /* preview: show all words at once */
     body.append(el('div', { class: 'set-sec' }, sw(t('showAllWords'), S.showAll, v => { S.showAll = v; A.save(); UI.syncOverlays(); UI.refreshSettings(true); if (v && !A.running) UI.toast(t('showAllStartHint')); }, 'swShowAll'), el('p', { class: 'hint', text: t('showAllHint') })));
 
@@ -109,7 +116,16 @@
       el('div', { class: 'row' }, btn(t('simQuiet'), 5), btn(t('simWhisper'), 25), btn(t('simTalk'), 45), btn(t('simLoud'), 85)));
   };
   const _sync = UI.syncOverlays;
-  UI.syncOverlays = function () { _sync(); if (!$('#simPanel').hidden && !$('#simPanel').firstChild) UI.buildSim(); };
+  UI.syncOverlays = function () {
+    _sync();
+    if (App.isFun) {   // lava lamp: no words, counter or word-card; "show all words" does not apply
+      const A = App; $('#counter').hidden = true; $('#allView').hidden = true; $('#defcard').hidden = true;
+      $('#meterbar').hidden = !(A.running && A.S.showMeter && !A.paused); $('#pausedBadge').hidden = !(A.running && A.paused);
+      $('#simPanel').hidden = !(A.running && QAudio.mode === 'sim');
+      if (!$('#meterbar').hidden && !$('#meterbar').firstChild) UI.buildBarMeter();
+    }
+    if (!$('#simPanel').hidden && !$('#simPanel').firstChild) UI.buildSim();
+  };
   let prevSim = null;
   document.addEventListener('keydown', e => { if (e.code === 'Space' && QAudio.mode === 'sim' && App.running && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName) && !e.target.isContentEditable) { if (prevSim == null) { prevSim = QAudio.simLevel; QAudio.simLevel = 85; } e.preventDefault(); } });
   document.addEventListener('keyup', e => { if (e.code === 'Space' && prevSim != null) { QAudio.simLevel = prevSim; prevSim = null; } });

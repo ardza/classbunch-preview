@@ -8,6 +8,12 @@
   const App = window.App = {
     S: Store.settings(), data: Store.data(), classes: Store.classes(),
     engine: new Engine(), speed: 1, paused: false, running: false, lastBlock: null,
+    mode: 'choose', funId: null,          // which screen family: 'choose' (Units/Fun chooser), 'units' (water words), 'fun' (lava lamp)
+    get isFun() { return this.mode === 'fun'; },
+    showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); Lava.closePanel(); UI.renderTopbar(); UI.syncOverlays(); },
+    openUnit() { if (this.running) this.leave(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); },
+    openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); },
+    funCfg() { return { goal: this.S.goal, mode: 'pause', paceMin: 60, chances: { common: 1, uncommon: 0, rare: 0 }, words: [], place() { return { x: 0, y: 0 }; }, seen: () => false }; },
     t,
     save() { Store.saveSettings(this.S); },
     get classId() { return this.classes.current; },
@@ -51,7 +57,7 @@
     },
     leave() {
       this.running = false; QAudio.stop(); this.engine.resetLoud(); UI.hideCard(true);
-      $('#app').dataset.screen = 'start'; UI.syncOverlays(); UI.refreshStart && UI.refreshStart();
+      $('#app').dataset.screen = this.isFun ? 'funstart' : 'start'; UI.syncOverlays(); UI.refreshStart && UI.refreshStart();
       try { this._wl && this._wl.release(); } catch (e) {}
     }
   };
@@ -90,6 +96,7 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(k * dpr, 0, 0, k * dpr, view.ox * dpr, view.oy * dpr);
     const E = App.engine, now = performance.now() / 1000;
+    if (App.isFun) { Lava.draw(c, now); return; }
     App._advanceFleeVisual(view._vdt || 1/60);
     Scenes.draw(c, E.animT);
     const showCreatures = App.running && !App.S.showAll;
@@ -110,7 +117,13 @@
   function step() {
     const n = performance.now(); let dt = (n - last) / 1000; last = n; if (dt <= 0) return; dt = Math.min(dt, 1.0);
     const level = QAudio.sample(dt), decideLevel = QAudio.fastLevel;   // meter shows `level`; the too-loud decision uses the quick one
-    if (App.running && App.S.showAll) App.engine.animT += dt;
+    if (App.isFun) {   // lava lamp: same listening engine (short noises ignored, latched "too loud"), no words
+      const E = App.engine, live = App.running && !App.paused;
+      if (live) { if (dt > 0.12) { for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.funCfg(), false); } else E.tick(dt * App.speed, decideLevel, App.funCfg(), false); }
+      else E.animT += dt;
+      Lava.update(dt, live && E.tooLoud, App.speed);
+    }
+    else if (App.running && App.S.showAll) App.engine.animT += dt;
     else if (App.running) { const E = App.engine; if (dt > 0.12) { /* background tab: advance in small chunks */ for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.cfg(), App.paused); } else E.tick(dt * App.speed, decideLevel, App.cfg(), App.paused); }
     else App.engine.animT += dt;
     UI.tick(level, dt);
@@ -124,13 +137,18 @@
     QAudio.cal = App.S.calibration;
     UI.init();
     $('#cv').addEventListener('pointerup', e => {
-      if (!App.running) return; const p = App.toLogical(e.clientX, e.clientY);
+      if (!App.running || App.isFun) return; const p = App.toLogical(e.clientX, e.clientY);
       let best = null, bd = 100; for (const q of App.engine.S.present) { if (q.state === 'fleeing') continue; const d = Math.hypot(q.x - p.x, q.y - p.y - 20); if (d < bd) { bd = d; best = q; } }
       if (best && App.engine.cloud < 0.5 && !App.S.showAll) UI.showCard(best.word, true);
     });
     if (params.get('speed')) App.speed = clamp(+params.get('speed') || 1, 1, 200);
-    if (params.get('demo') === '1') App.start('sim');
-    else if (params.get('mic') === '1') App.start('mic');
+    /* URL shortcuts: ?fun=lava opens the lava lamp, ?unit=water the water unit; ?demo=1 / ?mic=1 start right away
+       (with neither, ?demo=1 / ?mic=1 start the water unit like before). No shortcut = the Units / Fun chooser. */
+    const wantFun = params.get('fun'), auto = params.get('demo') === '1' ? 'sim' : params.get('mic') === '1' ? 'mic' : null;
+    if (wantFun && Hub.has('fun', wantFun)) App.openFun(wantFun);
+    else if (auto || params.get('unit')) App.openUnit();
+    else App.showChooser();
+    if (auto) App.start(auto);
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.get('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
     requestAnimationFrame(raf);
   });
