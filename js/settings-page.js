@@ -3,6 +3,15 @@
   'use strict';
   var T = window.MATheme, grid = document.getElementById('themeGrid'), note = document.getElementById('themeNote');
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var HINTS = {
+    fall: 'Gentle falling leaves, and a little leaf drift on top of the widgets. Off if you prefer less motion.',
+    winter: 'Gentle falling snow, and a little snow on top of the widgets. Off if you prefer less motion.',
+    spring: 'A few butterflies and bees wander the page and sometimes land on a widget. Off if you prefer less motion.'
+  };
+  function syncToggles() {
+    var on = T.fxOn();
+    Array.prototype.forEach.call(grid.querySelectorAll('.fx-toggle input[type=checkbox]'), function (cb) { cb.checked = on; });
+  }
   var cur = T.get();
   T.THEMES.forEach(function (t) {
     var lab = el('label', 'theme-opt tp-' + t.id), inp = el('input'); inp.type = 'radio'; inp.name = 'theme'; inp.value = t.id; inp.checked = t.id === cur;
@@ -16,17 +25,19 @@
       if (!inp.checked) return; T.set(t.id); note.textContent = t.name + ' theme is on.';
       var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = t.name + ' theme is on'; }, 30);
     });
-    if (t.id === 'winter') {
-      var wrap = el('span', 'snow-toggle');
-      var cb = el('input'); cb.type = 'checkbox'; cb.id = 'snowToggle'; cb.checked = T.snowOn();
-      cb.setAttribute('aria-describedby', 'snowHint');
-      var labt = el('span', null, 'Snow effect');
-      var hint = el('span', 'hint'); hint.id = 'snowHint'; hint.textContent = 'Gentle falling snow, and a little snow on top of the widgets. Off if you prefer less motion.';
+    if (HINTS[t.id]) {
+      var wrap = el('span', 'fx-toggle snow-toggle');
+      var cb = el('input'); cb.type = 'checkbox'; cb.id = 'fxToggle-' + t.id; cb.checked = T.fxOn();
+      cb.setAttribute('aria-describedby', 'fxHint-' + t.id);
+      if (t.id === 'winter') cb.id = 'fxToggle';   // stable id used by tests; the others stay unique
+      var labt = el('span', null, 'Seasonal effects');
+      var hint = el('span', 'hint'); hint.id = 'fxHint-' + t.id; hint.textContent = HINTS[t.id];
       wrap.append(cb, labt, hint);
-      cb.addEventListener('click', function (e) { e.stopPropagation(); });   // don't also select the theme card
+      cb.addEventListener('click', function (e) { e.stopPropagation(); });
       cb.addEventListener('change', function () {
-        T.setSnow(cb.checked);
-        var msg = cb.checked ? 'Snow effect is on.' : 'Snow effect is off.';
+        T.setFx(cb.checked);
+        syncToggles();
+        var msg = cb.checked ? 'Seasonal effects are on.' : 'Seasonal effects are off.';
         note.textContent = msg;
         var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = msg; }, 30);
       });
@@ -37,6 +48,9 @@
   window.addEventListener('storage', function (e) {
     if (e.key !== T.KEY) return;
     var c = T.get(); Array.prototype.forEach.call(grid.querySelectorAll('input[name=theme]'), function (i) { i.checked = i.value === c; });
-    var st = document.getElementById('snowToggle'); if (st) st.checked = T.snowOn();
+    syncToggles();
   });
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) {
+    navigator.serviceWorker.register('../sw.js').then(function (r) { r.update(); }).catch(function () {});
+  }
 })();

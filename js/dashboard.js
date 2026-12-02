@@ -641,7 +641,7 @@
     var withNames = $('#expNames').checked;
     var out = { app: 'mrsardagna-dashboard', version: 2, exportedAt: new Date().toISOString(), layout: state.layout.map(function (x) { var o = { id: x.id, type: x.type, size: x.size, d: x.d }; if (x.w) o.w = x.w; if (x.h) o.h = x.h; return o; }) };
     if (withNames) { out.roster = state.roster; out.noRepeat = state.noRepeat; }
-    if (window.MATheme) out.settings = { theme: window.MATheme.get(), snow: window.MATheme.snowOn() };
+    if (window.MATheme) out.settings = { theme: window.MATheme.get(), fx: window.MATheme.fxOn(), snow: window.MATheme.fxOn() };
     var cu = C.loadUser(); if (Object.keys(cu.overrides).length || cu.custom.length || cu.target !== 'lastDay') out.countdown = cu;
     return JSON.stringify(out, null, 2);
   }
@@ -666,10 +666,10 @@
     state.layout = layout; editing = {};
     if (Array.isArray(j.roster)) { state.roster = cleanRoster(j.roster); state.used = []; state.noRepeat = j.noRepeat !== false; }
     if (j.countdown && typeof j.countdown === 'object') { var u = { target: j.countdown.target === 'firstOff' ? 'firstOff' : 'lastDay', overrides: {}, custom: [] }; var ov = j.countdown.overrides; if (ov && typeof ov === 'object') Object.keys(ov).slice(0, 40).forEach(function (k) { var o = ov[k], c = {}; if (o && typeof o === 'object') { ['date', 'start', 'end'].forEach(function (f) { if (C.isIso(o[f])) c[f] = o[f]; }); if (Object.keys(c).length) u.overrides[String(k).slice(0, 40)] = c; } }); if (Array.isArray(j.countdown.custom)) u.custom = j.countdown.custom.slice(0, 40).filter(function (c) { return c && typeof c.name === 'string' && C.isIso(c.date); }).map(function (c) { return { id: typeof c.id === 'string' && /^[a-z0-9]{3,24}$/i.test(c.id) ? c.id : C.newId(), name: c.name.slice(0, 60), date: c.date, noSchool: !!c.noSchool }; }); C.saveUser(u); }
-    var snapTheme = window.MATheme ? window.MATheme.get() : null, snapSnow = window.MATheme ? window.MATheme.snowOn() : null;
-    if (window.MATheme && j.settings && typeof j.settings === 'object') { if (window.MATheme.valid(j.settings.theme)) window.MATheme.set(j.settings.theme); if ('snow' in j.settings) window.MATheme.setSnow(j.settings.snow !== false); }
+    var snapTheme = window.MATheme ? window.MATheme.get() : null, snapFx = window.MATheme ? window.MATheme.fxOn() : null;
+    if (window.MATheme && j.settings && typeof j.settings === 'object') { if (window.MATheme.valid(j.settings.theme)) window.MATheme.set(j.settings.theme); if ('fx' in j.settings) window.MATheme.setFx(j.settings.fx !== false); else if ('snow' in j.settings) window.MATheme.setFx(j.settings.snow !== false); }
     saveNow(); renderGrid(); renderLibrary();
-    toast('Imported ' + layout.length + ' widget' + (layout.length === 1 ? '' : 's') + '.', function () { state = normalize(snap); C.saveUser(snapCd); if (snapTheme && window.MATheme) window.MATheme.set(snapTheme); if (snapSnow != null && window.MATheme) window.MATheme.setSnow(snapSnow); saveNow(); renderGrid(); renderLibrary(); });
+    toast('Imported ' + layout.length + ' widget' + (layout.length === 1 ? '' : 's') + '.', function () { state = normalize(snap); C.saveUser(snapCd); if (snapTheme && window.MATheme) window.MATheme.set(snapTheme); if (snapFx != null && window.MATheme) window.MATheme.setFx(snapFx); saveNow(); renderGrid(); renderLibrary(); });
     return { ok: true, msg: 'Imported ' + layout.length + ' widgets.' };
   }
 
@@ -722,6 +722,6 @@
   /* ---------- go ---------- */
   renderGrid(); setInterval(tickClock, 250);
   if (location.search.indexOf('present=1') >= 0) setPresent(true);
-  if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
   window.MA = { get state() { return state; }, save: saveNow, importJson: importJson, exportJson: exportJson };
 })();

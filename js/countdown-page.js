@@ -146,6 +146,6 @@
   renderAll();
   setInterval(function () { if (C.todayPT() !== lastToday) { renderAll(); if (editing) renderEditPanel(); } }, 15000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && C.todayPT() !== lastToday) renderAll(); });
-  if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('../sw.js').catch(function () {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('../sw.js').then(function (r) { r.update(); }).catch(function () {});
   window.MACountPage = { get res() { return res; }, get cal() { return cal; } };
 })();
