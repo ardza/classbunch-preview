@@ -16,7 +16,27 @@
       if (!inp.checked) return; T.set(t.id); note.textContent = t.name + ' theme is on.';
       var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = t.name + ' theme is on'; }, 30);
     });
+    if (t.id === 'winter') {
+      var wrap = el('span', 'snow-toggle');
+      var cb = el('input'); cb.type = 'checkbox'; cb.id = 'snowToggle'; cb.checked = T.snowOn();
+      cb.setAttribute('aria-describedby', 'snowHint');
+      var labt = el('span', null, 'Snow effect');
+      var hint = el('span', 'hint'); hint.id = 'snowHint'; hint.textContent = 'Gentle falling snow, and a little snow on top of the widgets. Off if you prefer less motion.';
+      wrap.append(cb, labt, hint);
+      cb.addEventListener('click', function (e) { e.stopPropagation(); });   // don't also select the theme card
+      cb.addEventListener('change', function () {
+        T.setSnow(cb.checked);
+        var msg = cb.checked ? 'Snow effect is on.' : 'Snow effect is off.';
+        note.textContent = msg;
+        var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = msg; }, 30);
+      });
+      lab.appendChild(wrap);
+    }
     grid.appendChild(lab);
   });
-  window.addEventListener('storage', function (e) { if (e.key === T.KEY) { var c = T.get(); Array.prototype.forEach.call(grid.querySelectorAll('input'), function (i) { i.checked = i.value === c; }); } });
+  window.addEventListener('storage', function (e) {
+    if (e.key !== T.KEY) return;
+    var c = T.get(); Array.prototype.forEach.call(grid.querySelectorAll('input[name=theme]'), function (i) { i.checked = i.value === c; });
+    var st = document.getElementById('snowToggle'); if (st) st.checked = T.snowOn();
+  });
 })();

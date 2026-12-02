@@ -10,7 +10,7 @@
   }
   const Audio = {
     mode: 'none',             // 'mic' | 'sim' | 'none'
-    rawDb: -80, level: 0, stream: null, ctx: null, analyser: null, buf: null, src: null,
+    rawDb: -80, level: 0, fastDb: -80, fastLevel: 0, stream: null, ctx: null, analyser: null, buf: null, src: null,
     simLevel: 0,              // 0-100 slider for demo mode
     cal: null,
     supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
@@ -40,21 +40,29 @@
     stop() {
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
       if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
-      this.stream = null; this.ctx = null; this.analyser = null; this.mode = 'none'; this.rawDb = -80; this.level = 0;
+      this.stream = null; this.ctx = null; this.analyser = null; this.mode = 'none'; this.rawDb = -80; this.level = 0; this.fastDb = -80; this.fastLevel = 0;
     },
     /* call every frame with dt in real seconds */
     sample(dt) {
       let db = -80;
       if (this.mode === 'mic' && this.analyser) {
         this.analyser.getFloatTimeDomainData(this.buf);
-        let s = 0; for (let i = 0; i < this.buf.length; i++) s += this.buf[i] * this.buf[i];
-        const rms = Math.sqrt(s / this.buf.length); db = rms > 1e-6 ? 20 * Math.log10(rms) : -80;
+        // loudest of four quarter-windows (~10 ms each): a syllable burst registers at once
+        const B = this.buf, q = B.length >> 2; let rms = 0;
+        for (let b = 0; b < 4; b++) { let s = 0; for (let i = b * q; i < (b + 1) * q; i++) s += B[i] * B[i]; rms = Math.max(rms, Math.sqrt(s / q)); }
+        db = rms > 1e-6 ? 20 * Math.log10(rms) : -80;
       } else if (this.mode === 'sim') {
         db = DB_FLOOR + this.simLevel / 100 * (DB_CEIL - DB_FLOOR);
       }
-      // smooth: fast rise, slower fall (so one syllable doesn't flicker the meter)
-      const k = db > this.rawDb ? 1 - Math.exp(-dt / 0.06) : 1 - Math.exp(-dt / 0.35);
-      this.rawDb += (db - this.rawDb) * (this.mode === 'sim' ? 1 - Math.exp(-dt / 0.05) : k);
+      // two readings of the same sound:
+      //  rawDb/level  - for the on-screen meter: instant attack, gradual release (jumps up with the voice, eases down between syllables)
+      //  fastDb/fastLevel - for the "too loud" decision: instant attack AND quick release, so one knock stays a ~50 ms blip
+      //                     (the engine then wants ~0.1 s of cumulative over-the-line time and latches, so speech trips it at once)
+      if (db > this.rawDb) this.rawDb = db;
+      else this.rawDb += (db - this.rawDb) * (1 - Math.exp(-dt / 0.35));
+      if (db > this.fastDb || this.mode === 'sim') this.fastDb = db;
+      else this.fastDb += (db - this.fastDb) * (1 - Math.exp(-dt / 0.06));
+      this.fastLevel = mapDb(this.fastDb, this.cal);
       this.level = mapDb(this.rawDb, this.cal);
       return this.level;
     },

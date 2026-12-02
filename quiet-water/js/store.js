@@ -24,7 +24,7 @@
     },
     saveSettings(s) { const o = Object.assign({}, s); delete o.scene; write(K.settings, o); },
     /* ---- word list ---- */
-    defaultData() { return Store.migrate(clone(window.WATER_DEFAULT)); },
+    defaultData() { return Store.migrate(clone(window.Chapters ? window.Chapters.current().data : window.WATER_DEFAULT)); },
     migrate(d) {
       if (!d || typeof d !== 'object') return d;
       const out = { title: d.title || 'Water & Why It Matters', words: [] };

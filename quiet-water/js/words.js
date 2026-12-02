@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WATER UNIT - DEFAULT WORD LIST   (edit me!)
+   QUIET TIME - CHAPTER 1: WATER - DEFAULT WORD LIST   (edit me!)
    --------------------------------------------------------------------------
    This is the ONE data file for all the unit content. You can edit it here,
    or (easier) use  "Edit word list"  inside the app, which saves your changes
@@ -44,27 +44,27 @@ window.WATER_DEFAULT = {
       def: "Land that is soaked or covered with water for much of the year, like a marsh or a swamp." },
     { id: "flood", term: "flood", rarity: "rare", art: "flood", x: 1118, y: 718,
       def: "When too much water spills over its banks and covers land that is usually dry." },
-    { id: "water-cycle", term: "water cycle", rarity: "rare", art: "watercycle", x: 820, y: 180,
+    { id: "water-cycle", term: "water cycle", rarity: "rare", art: "watercycle", x: 820, y: 165,
       def: "The never-ending trip water takes: evaporation, condensation, precipitation, then collection." },
-    { id: "atmosphere", term: "atmosphere", rarity: "uncommon", art: "atmosphere", x: 1080, y: 180,
+    { id: "atmosphere", term: "atmosphere", rarity: "uncommon", art: "atmosphere", x: 1080, y: 165,
       def: "The blanket of air around Earth. It holds water vapor, clouds and the air we breathe." },
-    { id: "cloud", term: "cloud", rarity: "common", art: "cloud", x: 1320, y: 175,
+    { id: "cloud", term: "cloud", rarity: "common", art: "cloud", x: 1320, y: 162,
       def: "A floating group of tiny water drops or ice crystals that formed when water vapor condensed." },
-    { id: "water-vapor", term: "water vapor", rarity: "uncommon", art: "watervapor", x: 1540, y: 175,
+    { id: "water-vapor", term: "water vapor", rarity: "uncommon", art: "watervapor", x: 1540, y: 162,
       def: "Water in the form of a gas. You cannot see it, but it is in the air all around us." },
-    { id: "condensation", term: "condensation", rarity: "common", art: "condensation", x: 1780, y: 185,
+    { id: "condensation", term: "condensation", rarity: "common", art: "condensation", x: 1780, y: 165,
       def: "When water vapor cools down and turns back into tiny drops of liquid water, like on a cold glass." },
-    { id: "precipitation", term: "precipitation", rarity: "uncommon", art: "precipitation", x: 1552, y: 338,
+    { id: "precipitation", term: "precipitation", rarity: "uncommon", art: "precipitation", x: 1552, y: 345,
       def: "Any water that falls from clouds to the ground: rain, snow, sleet or hail." },
-    { id: "rainfall", term: "rainfall", rarity: "common", art: "rainfall", x: 1780, y: 343,
+    { id: "rainfall", term: "rainfall", rarity: "common", art: "rainfall", x: 1780, y: 348,
       def: "Drops of liquid water that fall from clouds. Rainfall is measured in inches or centimeters." },
     { id: "evaporation", term: "evaporation", rarity: "common", art: "evaporation", x: 1605, y: 675,
       def: "When the sun heats liquid water and it turns into an invisible gas called water vapor." },
-    { id: "ocean", term: "ocean", rarity: "common", art: "ocean", x: 1618, y: 845,
+    { id: "ocean", term: "ocean", rarity: "common", art: "ocean", x: 1618, y: 856,
       def: "A huge body of salty water. Oceans cover more than 70% of Earth's surface." },
-    { id: "saltwater", term: "saltwater", rarity: "common", art: "saltwater", x: 1464, y: 845,
+    { id: "saltwater", term: "saltwater", rarity: "common", art: "saltwater", x: 1464, y: 856,
       def: "Water that has lots of salt dissolved in it, like ocean water. It is not safe to drink." },
-    { id: "collection", term: "collection", rarity: "uncommon", art: "collection", x: 1780, y: 845,
+    { id: "collection", term: "collection", rarity: "uncommon", art: "collection", x: 1780, y: 856,
       def: "When fallen water gathers in oceans, lakes, rivers and underground, ready to start the cycle again." },
     { id: "ice-cap", term: "ice cap", rarity: "rare", art: "icecap", x: 1780, y: 683,
       def: "A thick dome of ice and snow that covers land near the North Pole or South Pole." },
@@ -72,7 +72,7 @@ window.WATER_DEFAULT = {
       def: "A man-made lake where water is stored so a town can use it later." },
     { id: "dam", term: "dam", rarity: "uncommon", art: "dam", x: 1162, y: 384,
       def: "A strong wall built across a river to hold back water and make a reservoir." },
-    { id: "water-tower", term: "water tower", rarity: "uncommon", art: "watertower", x: 1331, y: 340,
+    { id: "water-tower", term: "water tower", rarity: "uncommon", art: "watertower", x: 1331, y: 350,
       def: "A tall tank that stores clean water and uses gravity to push it through pipes to homes." },
     { id: "water-treatment", term: "water treatment", rarity: "rare", art: "treatment", x: 1047, y: 558,
       def: "A place where dirty water is cleaned with filters so it is safe to drink." },
@@ -84,9 +84,30 @@ window.WATER_DEFAULT = {
       def: "Harmful stuff like trash, oil or chemicals that makes water dirty and unsafe." },
     { id: "drought", term: "drought", rarity: "uncommon", art: "drought", x: 1760, y: 517,
       def: "A long time with very little rain, so the land and rivers dry up." },
-    { id: "canal", term: "canal", rarity: "common", art: "canal", x: 1310, y: 845,
+    { id: "canal", term: "canal", rarity: "common", art: "canal", x: 1310, y: 856,
       def: "A waterway dug by people so boats can travel, or to carry water to where it is needed." },
-    { id: "channel", term: "channel", rarity: "uncommon", art: "channel", x: 1430, y: 689,
+    { id: "channel", term: "channel", rarity: "uncommon", art: "channel", x: 1430, y: 676,
       def: "A narrow stretch of water, or the deep path a river cuts, that carries water between two places." }
   ]
 };
+
+/* ==========================================================================
+   CHAPTERS.  A chapter = a word list + a scene.  Today there is one: Water.
+   To add another (say "Space"):
+     1. write  window.SPACE_DEFAULT = { title, words:[{id,term,def,rarity,art,x,y}, ...] }
+     2. register it:   Chapters.add({ id:'space', name:'Space', scene:'space', data: window.SPACE_DEFAULT });
+     3. add a scene:   Scenes.register('space', function (ctx, t) { ...draw 1920x1080... });
+     4. add i18n key   chapter_space  (EN/ES/FR)
+   The app shows one chapter at a time (Chapters.current()); there is deliberately no picker yet.
+   ========================================================================== */
+(function () {
+  const list = {}; let cur = 'water';
+  window.Chapters = {
+    add(ch) { list[ch.id] = ch; return ch; },
+    get(id) { return list[id]; },
+    all() { return Object.keys(list).map(k => list[k]); },
+    current() { return list[cur] || list.water; },
+    setCurrent(id) { if (list[id]) cur = id; }
+  };
+  window.Chapters.add({ id: 'water', name: 'Water', scene: 'water', data: window.WATER_DEFAULT });
+})();

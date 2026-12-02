@@ -52,6 +52,7 @@
     const A = App, b = (ic, key, fn, extra) => el('button', Object.assign({ class: 'tb', onclick: fn, title: t(key), 'aria-label': t(key) }, extra || {}), el('span', { class: 'ic', text: ic }), el('span', { class: 'lbl', text: t(key) }));
     bar.append(
       b('🏠', 'menu', () => A.leave()),
+      el('a', { class: 'tb', href: '../', title: t('dashboard'), 'aria-label': t('dashboard') }, el('span', { class: 'ic', text: '🏫' }), el('span', { class: 'lbl', text: t('dashboard') })),
       b('📖', 'wordWall', () => UI.wordWall()),
       b('⏱️', 'timer', () => UI.toggleTimer()),
       b('✏️', 'addText', () => UI.notesMode(true)),
@@ -60,7 +61,7 @@
       b('⚙️', 'settings', () => UI.settings()),
       b(document.fullscreenElement ? '🗗' : '⛶', document.fullscreenElement ? 'exitFull' : 'fullScreen', () => UI.toggleFull(), { class: 'tb opt', 'aria-pressed': document.fullscreenElement ? 'true' : 'false' }),
       window.documentPictureInPicture ? b('🪟', 'floatBtn', () => UI.floatScene(), { class: 'tb opt', title: t('floatHint') }) : null,
-      el('button', { class: 'tb', onclick: () => UI.classesDialog(), 'aria-label': t('changeClass') }, el('span', { class: 'ic', text: '👥' }), el('span', { class: 'lbl', text: A.className }))
+      el('button', { class: 'tb', onclick: () => UI.classesDialog(), 'aria-label': t('changeClass') + ': ' + A.className, title: t('changeClass') }, el('span', { class: 'ic', text: '👥' }), el('span', { class: 'lbl', text: A.className }))
     );
   };
   UI.toggleFull = function () {
@@ -104,7 +105,7 @@
     meters.push(m); return m;
   };
   UI.buildBarMeter = function () {
-    const bar = $('#meterbar'); bar.textContent = ''; const m = UI.makeMeter(); bar.append(m.root, m.ticks, el('div', { class: 'meter-cap', id: 'barcap' }));
+    const bar = $('#meterbar'); bar.textContent = ''; const m = UI.makeMeter(); bar.append(m.root);   // HUD = the meter and its goal line only (preset names live in Settings)
   };
   function captionText() { const A = App; return A.engine.tooLoud ? t('meterTooLoud') : t('meterArriving') + ' - ' + t('meterGoal', { goal: A.S.goal }); }
   UI.tick = function (level) {
@@ -173,6 +174,7 @@
     s.append(el('div', { class: 'start-in' },
       el('div', { class: 'row', style: 'align-self:flex-end;margin:0' }, el('label', { for: 'x', style: 'display:none' }), langSel),
       el('h1', { text: t('appTitle') }),
+      el('div', { class: 'chapter-line', id: 'chapterStart', text: t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }),
       el('p', { class: 'sub', text: t('appSub') }),
       el('div', { class: 'unit-title', text: A.data.title }),
       el('p', { class: 'journey', text: t('journeyHint') }),

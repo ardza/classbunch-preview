@@ -42,7 +42,7 @@ button{cursor:pointer}
 /* overlays on the stage */
 .chip{position:absolute;left:14px;top:70px;z-index:12;background:#0d3b66d9;color:#fff;border:2px solid #fff;border-radius:999px;padding:8px 18px;font-weight:800;font-size:clamp(18px,2.4vw,34px)}
 .badge{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:12;background:#fff;color:var(--navy);border-radius:999px;padding:8px 22px;font-weight:800;font-size:clamp(18px,2vw,30px);box-shadow:0 4px 14px #0005}
-#meterbar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:min(720px,86vw);z-index:12;background:#0d3b66d9;border:2px solid #ffffffcc;border-radius:16px;padding:6px 16px 8px;color:#fff}
+#meterbar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:min(720px,86vw);z-index:12;background:#0d3b66d9;border:2px solid #ffffffcc;border-radius:16px;padding:16px 18px 12px;color:#fff}
 .meter{position:relative;height:28px;border-radius:14px;background:#ffffff30;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 .meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:17px;background:linear-gradient(90deg,#6fe3d4,#3fb6f0);width:0;transition:background .3s}
 .meter.over .fill{background:linear-gradient(90deg,#8f9bd8,#7a7fb8)}
@@ -195,3 +195,19 @@ button{cursor:pointer}
 .ad{font-size:calc(19px*var(--az));line-height:1.28;margin-top:4px}
 .as{font-size:calc(13px*var(--az));color:var(--muted);margin-top:4px}
 @media(max-width:1500px){.tb.opt .lbl{display:none}}
+
+.chapter-line{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin:-6px 0 8px}
+#chapterSettings{margin:0 0 6px;text-align:left}
+
+/* site strip (shown on the start screen only) */
+#sitenav{position:absolute;top:0;left:0;right:0;z-index:35;display:none;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:10px 3vmin;background:#06223d;border-bottom:1px solid #ffffff33;font-size:clamp(14px,1.6vmin,18px)}
+#app[data-screen=start] #sitenav{display:flex}
+#sitenav a{color:#fff;text-decoration:none;font-weight:700;padding:6px 4px;border-bottom:3px solid transparent}
+#sitenav a:hover{border-bottom-color:#ffd23f}
+#sitenav a[aria-current=page]{border-bottom-color:#ffd23f}
+#sitenav .brand{font-weight:900;margin-right:auto}
+#sitenav .soon{color:#cfe3f5;font-size:.9em}
+#app[data-screen=start] #start{padding-top:calc(3vmin + 56px);padding-bottom:calc(3vmin + 40px)}
+#sitefoot{position:absolute;left:0;right:0;bottom:0;z-index:35;display:none;padding:8px 3vmin;background:#06223d;color:#cfe3f5;font-size:clamp(12px,1.5vmin,15px);text-align:center}
+#app[data-screen=start] #sitefoot{display:block}
+@media (max-width:600px){#sitenav .soon{display:none}}

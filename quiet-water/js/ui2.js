@@ -27,6 +27,7 @@
     const A = App, S = A.S; body.textContent = '';
     const again = () => { A.save(); UI.refreshSettings(true); UI.syncOverlays(); };
 
+    body.append(el('p', { class: 'chapter-line', id: 'chapterSettings', text: t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }));
     /* microphone */
     const devSel = el('select', { id: 'micSel', 'aria-label': t('microphone'), onchange: async e => { const ok = await A.connectMic(e.target.value); UI.toast(ok ? t('micConnected') : t('blockedDenied')); UI.refreshSettings(true); } }, el('option', { value: '', text: t('micDefault') }));
     QAudio.listDevices().then(ds => { ds.forEach((d, i) => devSel.append(el('option', { value: d.deviceId, text: d.label || t('micNumbered', { n: i + 1 }), selected: S.deviceId === d.deviceId ? 'selected' : null }))); });
@@ -197,7 +198,7 @@
           w._new ? null : el('button', { class: 'btn danger', id: 'fDel', onclick: del }, t('delete'))));
     }
     function exportJson() {
-      const out = JSON.stringify(data, null, 2); const blob = new Blob([out], { type: 'application/json' }); const a = el('a', { href: URL.createObjectURL(blob), download: 'quiet-water-words.json' });
+      const out = JSON.stringify(data, null, 2); const blob = new Blob([out], { type: 'application/json' }); const a = el('a', { href: URL.createObjectURL(blob), download: 'quiet-time-words.json' });
       document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); UI.toast(t('exported'));
     }
     function importFile(f) {

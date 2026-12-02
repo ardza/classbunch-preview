@@ -109,9 +109,9 @@
   let last = performance.now();
   function step() {
     const n = performance.now(); let dt = (n - last) / 1000; last = n; if (dt <= 0) return; dt = Math.min(dt, 1.0);
-    const level = QAudio.sample(dt);
+    const level = QAudio.sample(dt), decideLevel = QAudio.fastLevel;   // meter shows `level`; the too-loud decision uses the quick one
     if (App.running && App.S.showAll) App.engine.animT += dt;
-    else if (App.running) { const E = App.engine; if (dt > 0.12) { /* background tab: advance in small chunks */ for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, level, App.cfg(), App.paused); } else E.tick(dt * App.speed, level, App.cfg(), App.paused); }
+    else if (App.running) { const E = App.engine; if (dt > 0.12) { /* background tab: advance in small chunks */ for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.cfg(), App.paused); } else E.tick(dt * App.speed, decideLevel, App.cfg(), App.paused); }
     else App.engine.animT += dt;
     UI.tick(level, dt);
   }

@@ -3,16 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Quiet Water: a calm classroom noise monitor where shy water-unit vocabulary words come out while the room stays quiet. Free, no sign-up, nothing recorded.">
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="Quiet Time: a calm classroom noise monitor where shy water-unit vocabulary words come out while the room stays quiet. Free, no sign-up, nothing recorded.">
 <meta name="theme-color" content="#0d3b66">
-<title>Quiet Water: classroom quiet monitor</title>
+<title>Quiet Time: classroom quiet monitor</title>
+<link rel="canonical" href="https://mrsardagna.com/quiet-water/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Quiet Time: classroom quiet monitor">
+<meta property="og:description" content="A calm classroom noise monitor where shy water-unit vocabulary words come out while the room stays quiet. Free, no sign-up, nothing recorded.">
+<meta property="og:url" content="https://mrsardagna.com/quiet-water/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="app" data-screen="start">
+<main id="app" data-screen="start">
+  <nav id="sitenav" aria-label="Site"><a class="brand" href="../">Mrs. Ardagna's Classroom</a><a href="../">Dashboard</a><a href="../countdown/">Countdown</a><a href="./" aria-current="page">Quiet Time</a><span class="soon">Coming soon: more classroom tools</span></nav>
   <div id="stage">
     <canvas id="cv" aria-label="Water scene"></canvas>
     <div id="allView" hidden></div>
@@ -29,8 +40,9 @@
   <header id="topbar" aria-label="Controls"></header>
   <section id="start" aria-label="Start"></section>
   <div id="modal-root"></div>
-  <noscript><p style="padding:2rem;color:#fff">Quiet Water needs JavaScript turned on.</p></noscript>
-</div>
+  <footer id="sitefoot">Mrs. Ardagna's Classroom · Quiet Time listens only to measure loudness. Nothing is recorded or sent anywhere.</footer>
+  <noscript><p style="padding:2rem;color:#fff">Quiet Time needs JavaScript turned on.</p></noscript>
+</main>
 <script src="js/words.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/store.js"></script>

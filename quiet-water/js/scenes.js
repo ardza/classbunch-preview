@@ -1,6 +1,6 @@
 /* One continuous water landscape + "too loud" weather, all drawn in code.
    Logical size 1920 x 1080 (16:9, made for a projector).
-   Journey: glacier/mountain at the left, river through the valley, a town
+   Chapter 1 (Water). Journey: glacier/mountain at the left, river through the valley, a town
    (reservoir, dam, water tower, treatment, canal, channel) in the middle,
    ocean on the right, sky / atmosphere / clouds above. */
 (function () {
@@ -52,9 +52,9 @@
     out.push(pts[pts.length - 1]); return out;
   }
   const RIVER = catmull([
-    [340, 325], [375, 410], [400, 500], [480, 590], [620, 650],
-    [780, 685], [960, 705], [1140, 722], [1300, 735], [1450, 748], [1555, 758]
-  ], 16);
+    [336, 318], [352, 372], [392, 430], [450, 496], [540, 548], [652, 574], [748, 608], [836, 660],
+    [948, 690], [1060, 668], [1176, 640], [1292, 664], [1398, 716], [1488, 744], [1560, 760], [1636, 784]
+  ], 14);
 
   /* ===================== THE ONE SCENE ===================== */
   function waterBody(c, t, cx, cy, rx, ry, rot) {
@@ -74,243 +74,166 @@
     c.strokeStyle = 'rgba(20,70,110,.28)'; c.lineWidth = 3;
     c.beginPath(); c.ellipse(cx, cy, rx, ry, rot || 0, 0, TAU); c.stroke();
   }
+  /* ribbon helpers for the river: a filled band that follows the path with a width per point */
+  function ribbonPath(c, pts, widths, extra) {
+    const n = pts.length, L = [], Rr = [];
+    for (let k = 0; k < n; k++) {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1]; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const hw = (widths[k] + extra) / 2;
+      L.push([pts[k][0] - dy * hw, pts[k][1] + dx * hw]); Rr.push([pts[k][0] + dy * hw, pts[k][1] - dx * hw]);
+    }
+    c.beginPath(); c.moveTo(L[0][0], L[0][1]);
+    for (let k = 1; k < n; k++) c.lineTo(L[k][0], L[k][1]);
+    for (let k = n - 1; k >= 0; k--) c.lineTo(Rr[k][0], Rr[k][1]);
+    c.closePath();
+  }
+  const RIVER_W = RIVER.map((_, k) => { const u = k / (RIVER.length - 1); return 7 + 44 * Math.pow(u, 0.85) + (u > 0.93 ? (u - 0.93) * 420 : 0); });
+
+  function drawRiver(c, t) {
+    const R = RIVER, n = R.length, W_ = RIVER_W;
+    // soft banks: a few widening, fading bands of pale grass/sand
+    for (const [ex, col] of [[30, 'rgba(214,232,170,.16)'], [20, 'rgba(222,236,176,.26)'], [11, 'rgba(232,238,186,.5)']]) { c.fillStyle = col; ribbonPath(c, R, W_, ex); c.fill(); }
+    // water body: shaded from clear meltwater to deeper blue, lighter in the middle
+    const wg = c.createLinearGradient(336, 318, 1636, 784);
+    wg.addColorStop(0, '#9fdcff'); wg.addColorStop(0.45, '#58b4f0'); wg.addColorStop(1, '#2f86d4');
+    c.fillStyle = wg; ribbonPath(c, R, W_, 0); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.16)'; ribbonPath(c, R, W_.map(w => w * 0.5), 0); c.fill();
+    c.strokeStyle = 'rgba(20,90,150,.28)'; c.lineWidth = 2; ribbonPath(c, R, W_, 0); c.stroke();
+    // flowing highlights: short bright streaks that travel down the current, drifting a little across the channel
+    c.lineCap = 'round';
+    for (let k = 3; k < n - 6; k += 2) {
+      const ph = Math.sin(k * 0.33 - t * 3.4 + (k % 5)), a = Math.max(0, ph - 0.25);
+      if (a <= 0) continue;
+      const q = R[k], q2 = R[k + 3]; let dx = q2[0] - q[0], dy = q2[1] - q[1]; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const off = (((k * 53) % 100) / 100 - 0.5) * W_[k] * 0.55, ox = -dy * off, oy = dx * off;
+      c.strokeStyle = `rgba(255,255,255,${0.7 * a})`; c.lineWidth = 1.5 + W_[k] * 0.05;
+      c.beginPath(); c.moveTo(q[0] + ox, q[1] + oy); c.lineTo(q2[0] + ox, q2[1] + oy); c.stroke();
+    }
+    // slow ripples
+    c.lineWidth = 1.5;
+    for (let k = 14; k < n - 8; k += 11) {
+      const ph = (t * 0.45 + k * 0.173) % 1, q = R[k], r = W_[k] * (0.25 + ph * 0.3);
+      c.strokeStyle = `rgba(255,255,255,${0.35 * (1 - ph)})`; c.beginPath(); c.ellipse(q[0], q[1], r * 1.5, r * 0.5, 0.3, 0, TAU); c.stroke();
+    }
+  }
+
   function drawLand(c, t) {
-    // sky
-    const sg = c.createLinearGradient(0, -400, 0, 520);
-    sg.addColorStop(0, '#3d9ee0'); sg.addColorStop(0.45, '#7ec8f4'); sg.addColorStop(1, '#e7f7ff');
-    c.fillStyle = sg; c.fillRect(-2000, -2000, W + 4000, 520 + 2000);
-    sun(c, 980, 95, 48, t);
-    for (const [x, y, s, v, a] of [[80, 90, 130, 6, .9], [620, 70, 150, 4, .85], [1180, 80, 120, 7, .88], [1500, 55, 110, 5, .8], [1780, 90, 100, 8, .82]]) {
-      bigCloud(c, mod(x + t * v + 300, W + 600) - 300, y, s, a);
+    /* A plain, calm nature backdrop. NOTHING word-specific is baked in: the vocabulary pictures only appear as pop-ups.
+       Layers, back to front: sky + sun + drifting clouds / far hazy ranges / snowy mountain / hills / meadow /
+       lake + flowing river / coast, beach and ocean. */
+    // ---- sky, sun, clouds (two drift speeds for depth)
+    const sg = c.createLinearGradient(0, -400, 0, 600);
+    sg.addColorStop(0, '#3d9ee0'); sg.addColorStop(0.5, '#86cdf5'); sg.addColorStop(1, '#eaf8ff');
+    c.fillStyle = sg; c.fillRect(-2000, -2000, W + 4000, 600 + 2000);
+    sun(c, 1000, 95, 48, t);
+    for (const [x, y, s, v, a] of [[300, 215, 60, 3, .5], [900, 250, 70, 2.5, .45], [1500, 230, 64, 3.5, .5], [1820, 270, 54, 2, .4]]) bigCloud(c, mod(x + t * v + 300, W + 600) - 300, y, s, a);
+    for (const [x, y, s, v, a] of [[80, 90, 130, 6, .92], [640, 70, 150, 4, .88], [1250, 84, 120, 7, .9], [1560, 55, 110, 5, .82], [1800, 100, 100, 8, .85]]) bigCloud(c, mod(x + t * v + 300, W + 600) - 300, y, s, a);
+
+    // ---- far ranges (hazy, low contrast)
+    c.fillStyle = '#cddff0'; c.beginPath();
+    c.moveTo(500, 560); c.lineTo(700, 400); c.lineTo(820, 440); c.lineTo(1010, 340); c.lineTo(1190, 440); c.lineTo(1380, 360); c.lineTo(1560, 450); c.lineTo(1760, 380); c.lineTo(1960, 470); c.lineTo(1960, 580); c.lineTo(500, 580); c.fill();
+    c.fillStyle = '#b3cae2'; c.beginPath();
+    c.moveTo(520, 580); c.lineTo(640, 440); c.lineTo(760, 300); c.lineTo(860, 410); c.lineTo(940, 380); c.lineTo(1080, 500);
+    c.lineTo(1260, 410); c.lineTo(1330, 380); c.lineTo(1480, 500); c.lineTo(1620, 430); c.lineTo(1700, 420); c.lineTo(1820, 520); c.lineTo(1960, 470); c.lineTo(1960, 600); c.lineTo(520, 600); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.95)';
+    for (const [px, py, w] of [[760, 300, 52], [1330, 380, 46], [1700, 420, 44], [1010, 340, 38]]) {
+      c.beginPath(); c.moveTo(px, py); c.lineTo(px - w * 0.8, py + w * 1.0); c.lineTo(px - w * 0.3, py + w * 0.82); c.lineTo(px, py + w * 1.15); c.lineTo(px + w * 0.35, py + w * 0.84); c.lineTo(px + w * 0.85, py + w * 1.0); c.closePath(); c.fill();
     }
 
-    // far mountains — only down to the horizon, not through the whole scene
-    c.fillStyle = '#9db8d6'; c.beginPath();
-    c.moveTo(-200, 500); c.lineTo(200, 500); c.lineTo(340, 280); c.lineTo(480, 400); c.lineTo(620, 250);
-    c.lineTo(780, 420); c.lineTo(960, 300); c.lineTo(1140, 430); c.lineTo(1320, 340); c.lineTo(1480, 500);
-    c.lineTo(1480, 560); c.lineTo(-200, 560); c.closePath(); c.fill();
-    c.fillStyle = '#fff';
-    c.beginPath(); c.moveTo(340, 280); c.lineTo(290, 350); c.lineTo(325, 340); c.lineTo(350, 370); c.lineTo(390, 330); c.lineTo(360, 300); c.fill();
-    c.beginPath(); c.moveTo(620, 250); c.lineTo(580, 320); c.lineTo(610, 310); c.lineTo(635, 340); c.lineTo(670, 300); c.lineTo(640, 270); c.fill();
-    c.beginPath(); c.moveTo(960, 300); c.lineTo(920, 360); c.lineTo(950, 350); c.lineTo(975, 375); c.lineTo(1010, 340); c.lineTo(980, 315); c.fill();
-
-    // big glacier mountain (left)
-    const mg = c.createLinearGradient(0, 40, 0, 620); mg.addColorStop(0, '#8e9bb0'); mg.addColorStop(1, '#5d6c82');
+    // ---- the big snowy mountain on the left
+    const mg = c.createLinearGradient(0, 80, 0, 680); mg.addColorStop(0, '#8e9db8'); mg.addColorStop(1, '#62748f');
     c.fillStyle = mg; c.beginPath();
-    c.moveTo(-200, 680); c.lineTo(-80, 680); c.lineTo(80, 360); c.lineTo(180, 220); c.lineTo(260, 80);
-    c.lineTo(350, 210); c.lineTo(440, 300); c.lineTo(560, 480); c.lineTo(680, 640); c.lineTo(-80, 680); c.fill();
-    const gg = c.createLinearGradient(0, 80, 0, 420); gg.addColorStop(0, '#f6fdff'); gg.addColorStop(0.45, '#d5f0fb'); gg.addColorStop(1, '#8fd0f2');
-    c.fillStyle = gg; c.beginPath();
-    c.moveTo(260, 80); c.lineTo(180, 220); c.lineTo(210, 230); c.lineTo(230, 280); c.lineTo(280, 240); c.lineTo(330, 300); c.lineTo(350, 210); c.fill();
-    c.fillStyle = gg; c.beginPath();
-    c.moveTo(200, 250); c.lineTo(310, 270); c.lineTo(380, 360); c.lineTo(420, 400); c.lineTo(360, 430); c.lineTo(280, 390); c.lineTo(210, 340); c.fill();
-    c.strokeStyle = 'rgba(90,160,210,.5)'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(250, 200); c.lineTo(280, 300); c.moveTo(310, 220); c.lineTo(340, 340); c.stroke();
-    c.fillStyle = 'rgba(20,40,70,.2)'; c.beginPath();
-    c.moveTo(260, 80); c.lineTo(350, 210); c.lineTo(440, 300); c.lineTo(560, 480); c.lineTo(680, 640); c.lineTo(500, 640); c.lineTo(360, 360); c.fill();
-    // meltwater starting the river
-    c.strokeStyle = '#5ab9f6'; c.lineWidth = 10; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(300, 260); c.lineTo(340, 325); c.stroke();
+    c.moveTo(-200, 720); c.lineTo(-100, 640); c.lineTo(60, 400); c.lineTo(170, 240); c.lineTo(260, 90);
+    c.lineTo(340, 200); c.lineTo(440, 300); c.lineTo(550, 430); c.lineTo(680, 590); c.lineTo(820, 680); c.lineTo(-200, 760); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(25,40,75,.22)'; c.beginPath();
+    c.moveTo(260, 90); c.lineTo(340, 200); c.lineTo(440, 300); c.lineTo(550, 430); c.lineTo(680, 590); c.lineTo(820, 680); c.lineTo(520, 680); c.lineTo(400, 470); c.lineTo(300, 330); c.closePath(); c.fill();
+    // snow cap with a ragged lower edge and a few snowy gullies
+    c.fillStyle = '#f7fcff'; c.beginPath();
+    c.moveTo(260, 90); c.lineTo(190, 190); c.lineTo(214, 200); c.lineTo(176, 262); c.lineTo(232, 244); c.lineTo(250, 292); c.lineTo(286, 246);
+    c.lineTo(318, 290); c.lineTo(334, 232); c.lineTo(372, 250); c.lineTo(352, 214); c.lineTo(340, 200); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(160,200,235,.45)'; c.beginPath(); c.moveTo(260, 90); c.lineTo(340, 200); c.lineTo(372, 250); c.lineTo(334, 232); c.lineTo(318, 290); c.lineTo(286, 246); c.lineTo(270, 180); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(245,250,255,.55)'; c.lineWidth = 7; c.lineCap = 'round';
+    for (const [x1, y1, x2, y2] of [[214, 278, 190, 330], [300, 296, 306, 372], [380, 290, 420, 350], [150, 300, 120, 362]]) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
 
-    // rolling hills behind the town (reservoir sits in a bowl here)
-    c.fillStyle = '#7bb86d'; c.beginPath();
-    c.moveTo(740, 560); c.bezierCurveTo(820, 400, 960, 360, 1100, 400);
-    c.bezierCurveTo(1220, 430, 1340, 400, 1500, 470); c.lineTo(1500, 590); c.lineTo(740, 590); c.fill();
-    c.fillStyle = '#8fcf6b'; c.beginPath();
-    c.moveTo(880, 540); c.bezierCurveTo(1020, 440, 1180, 455, 1320, 510); c.lineTo(1320, 590); c.lineTo(880, 590); c.fill();
+    // ---- hills (three soft layers), calm greens so the pop-ups stand out
+    const hill = (col, pts) => { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k += 3) c.bezierCurveTo(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], pts[k + 2][0], pts[k + 2][1]); c.lineTo(pts[pts.length - 1][0], 700); c.lineTo(pts[0][0], 700); c.closePath(); c.fill(); };
+    hill('#a6cfa0', [[520, 600], [640, 500], [820, 470], [980, 540], [1100, 590], [1260, 490], [1440, 520], [1560, 540], [1700, 480], [1960, 520]]);
+    hill('#8cc383', [[560, 650], [700, 560], [860, 540], [1000, 600], [1140, 640], [1300, 560], [1470, 590], [1580, 600], [1760, 560], [1960, 600]]);
 
-    // MAIN GROUND — covers the whole valley down to the coast / cutaway, no holes
-    const gr = c.createLinearGradient(0, 420, 0, H);
-    gr.addColorStop(0, '#8fd16a'); gr.addColorStop(0.55, '#5eaf4c'); gr.addColorStop(1, '#4a9440');
+    // ---- meadow: one big calm ground shape, no gaps below the hills
+    const gr = c.createLinearGradient(0, 540, 0, H);
+    gr.addColorStop(0, '#9bd873'); gr.addColorStop(0.5, '#72bb58'); gr.addColorStop(1, '#5aa347');
     c.fillStyle = gr; c.beginPath();
-    c.moveTo(-200, 520);
-    c.bezierCurveTo(200, 470, 500, 500, 800, 540);
-    c.bezierCurveTo(1100, 575, 1300, 555, 1520, 590);
-    c.lineTo(1580, 640); c.lineTo(1580, H + 40); c.lineTo(-200, H + 40);
-    c.closePath(); c.fill();
+    c.moveTo(-200, 548); c.bezierCurveTo(100, 510, 420, 556, 700, 600);
+    c.bezierCurveTo(1000, 640, 1300, 606, 1560, 618); c.bezierCurveTo(1700, 622, 1840, 604, 2100, 596);
+    c.lineTo(2100, H + 40); c.lineTo(-200, H + 40); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.06)';
+    for (const [x, y, rx, ry] of [[300, 760, 360, 70], [1050, 900, 420, 80], [1500, 1000, 360, 60], [600, 1000, 340, 60]]) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
 
-    // coastal fields to the right of town (irrigation + drought live here, above the sea)
-    c.fillStyle = '#7ec45e'; c.beginPath();
-    c.moveTo(1470, 540); c.bezierCurveTo(1580, 500, 1720, 515, 1960, 560);
-    c.lineTo(1960, 700); c.lineTo(1560, 740); c.lineTo(1470, 680); c.closePath(); c.fill();
-    // irrigation rows (green field next to town)
-    c.strokeStyle = 'rgba(70,120,40,.45)'; c.lineWidth = 5; c.lineCap = 'round';
-    for (let i = 0; i < 7; i++) {
-      c.beginPath(); c.moveTo(1510 + i * 26, 610); c.lineTo(1500 + i * 30, 720); c.stroke();
-    }
-    // drought patch — dry corner of the same field, not on the houses
-    c.fillStyle = '#d9a768'; c.beginPath(); c.ellipse(1720, 640, 95, 50, 0.15, 0, TAU); c.fill();
-    c.strokeStyle = '#8a5a2c'; c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(1660, 620); c.lineTo(1688, 650); c.lineTo(1678, 670);
-    c.moveTo(1710, 615); c.lineTo(1738, 655);
-    c.moveTo(1755, 625); c.lineTo(1780, 658);
-    c.stroke();
-
-    // dam wall first, then the reservoir water laps against its left face
-    c.fillStyle = '#c5cad2'; c.beginPath();
-    c.moveTo(1110, 428); c.lineTo(1178, 428); c.lineTo(1188, 548); c.lineTo(1100, 548); c.closePath(); c.fill();
-    c.strokeStyle = '#6f7a8a'; c.lineWidth = 2;
-    for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(1116, 448 + i * 18); c.lineTo(1180, 448 + i * 18); c.stroke(); }
-    waterBody(c, t, 1010, 438, 128, 52, -0.1);
-    // spillway into the river
-    c.fillStyle = 'rgba(86,176,248,.9)';
-    for (let i = 0; i < 3; i++) c.fillRect(1124 + i * 16, 548, 9, 28 + Math.sin(t * 4 + i) * 5);
-    c.strokeStyle = '#5ab9f6'; c.lineWidth = 7; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(1148, 582); c.quadraticCurveTo(1155, 640, 1140, 722); c.stroke();
-
-    // town terrace above the river, left of the fields
-    c.fillStyle = '#c9c2b2'; c.fillRect(1188, 575, 300, 16);
-    const homes = [[1264, 68, '#f2c46d', '#c9543f'], [1338, 78, '#f5e4b8', '#4a6fa5'], [1422, 68, '#e9a07a', '#7a4b3a'], [1496, 72, '#d8e8f4', '#c9543f']];
-    for (const [x, wdt, wall, roof] of homes) house(c, x, 575, wdt, wall, roof);
-    // water tower behind the town, clear of the houses and the dam
-    c.fillStyle = '#aeb7c3'; c.fillRect(1334, 455, 8, 80); c.fillRect(1362, 455, 8, 80);
-    c.strokeStyle = '#6f7a8a'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(1338, 490); c.lineTo(1366, 520); c.moveTo(1366, 490); c.lineTo(1338, 520); c.stroke();
-    c.fillStyle = '#cfe0f2'; c.beginPath(); c.ellipse(1352, 442, 26, 20, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#4a5a70'; c.lineWidth = 2.5; c.stroke();
-    c.fillStyle = '#6f8fb0'; c.beginPath(); c.moveTo(1324, 432); c.lineTo(1352, 412); c.lineTo(1380, 432); c.fill();
-    // treatment plant between the dam and the first house, its own building
-    c.fillStyle = '#cfd6df'; c.fillRect(1192, 528, 68, 47);
-    c.fillStyle = '#8a96a6'; c.fillRect(1208, 516, 32, 14);
-    c.fillStyle = '#5ab4f4'; c.fillRect(1198, 542, 24, 24);
-    c.fillStyle = '#9a8a5a'; c.fillRect(1228, 542, 24, 24);
-    c.fillStyle = '#6aaad8'; c.beginPath(); c.arc(1204, 522, 9, 0, TAU); c.fill();
-
-    // valley / hillside trees — none through the houses or fields
-    for (const [x, y, s] of [[80, 620, 110], [170, 655, 90], [70, 740, 95], [600, 515, 78], [730, 530, 90], [880, 545, 70], [1080, 555, 68]]) pine(c, x, y, s);
-    tree(c, 980, 600, 68);
-    tree(c, 1548, 600, 58); // one shade tree at the field edge, past the last house
-
-    // freshwater lake sitting BESIDE the river (below it, with a grass gap), not under it
-    waterBody(c, t, 780, 800, 115, 46, 0.04);
-
-    // wetland / marsh between the river and the canal, not under the river
-    c.fillStyle = '#5eaf4c'; c.beginPath(); c.ellipse(1080, 800, 130, 40, 0, 0, TAU); c.fill();
-    c.fillStyle = '#58a8d8'; c.beginPath(); c.ellipse(1080, 808, 100, 26, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#3f7a30'; c.lineWidth = 3;
-    for (const [x, h] of [[1000, 48], [1024, 60], [1048, 44], [1072, 68], [1096, 52], [1120, 62], [1144, 46]]) {
-      const sw = Math.sin(t * 1.5 + x) * 3;
-      c.beginPath(); c.moveTo(x, 808); c.quadraticCurveTo(x + sw, 808 - h * 0.5, x + sw, 808 - h); c.stroke();
-    }
-
-    // canal: a man-made channel below the town, opening into the ocean — the river does not cross it
-    c.fillStyle = '#b9ae98'; c.fillRect(1188, 790, 360, 10); c.fillRect(1188, 868, 360, 10);
-    c.fillStyle = '#b9ae98'; c.fillRect(1188, 790, 10, 88); // closed left end
-    const cg = c.createLinearGradient(0, 800, 0, 868);
-    cg.addColorStop(0, '#4aaaf0'); cg.addColorStop(1, '#2670c0');
-    c.fillStyle = cg; c.fillRect(1198, 800, 400, 68);
-    c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2.5;
-    for (let k = 0; k < 2; k++) {
-      c.beginPath();
-      for (let x = 1200; x <= 1600; x += 8) {
-        const y = 816 + k * 22 + Math.sin(x / 36 + t * 2 + k) * 3;
-        x === 1200 ? c.moveTo(x, y) : c.lineTo(x, y);
-      }
-      c.stroke();
-    }
-    c.save(); c.translate(1360 + Math.sin(t) * 8, 834);
-    c.fillStyle = '#c05a4a'; c.beginPath(); c.moveTo(-22, 0); c.lineTo(22, 0); c.lineTo(16, 10); c.lineTo(-16, 10); c.fill();
-    c.restore();
-
-    // RIVER from the glacier, through the valley, ending at a mouth on the coast
-    const R = RIVER, n = R.length;
-    for (let i = 0; i < n; i++) { const r = 11 + (i / n) * 22; c.fillStyle = '#5b8d42'; c.beginPath(); c.arc(R[i][0], R[i][1], r + 7, 0, TAU); c.fill(); }
-    for (let i = 0; i < n; i++) {
-      const g = i / n;
-      c.fillStyle = `rgb(${72 - g * 12},${170 - g * 20},${240 - g * 10})`;
-      c.beginPath(); c.arc(R[i][0], R[i][1], 11 + g * 22, 0, TAU); c.fill();
-    }
-    for (let i = 0; i < n; i++) {
-      const r = 11 + (i / n) * 22, a = Math.max(0, Math.sin(i * 0.42 - t * 3.2));
-      if (a > 0.5) { c.fillStyle = `rgba(255,255,255,${(a - 0.5) * 0.7})`; c.beginPath(); c.ellipse(R[i][0], R[i][1], r * 0.55, r * 0.28, 0.5, 0, TAU); c.fill(); }
-    }
-    // OCEAN — right side, smooth coast the river and canal empty into, horizon at sea level
+    // ---- ocean, beach (right) — drawn before the river so the river flows over the beach into the sea
     c.save();
     c.beginPath();
-    c.moveTo(1540, 728);
-    c.bezierCurveTo(1510, 780, 1495, 860, 1500, H + 20);
-    c.lineTo(4000, H + 20); c.lineTo(4000, 640);
-    c.lineTo(1900, 640); c.bezierCurveTo(1720, 655, 1580, 700, 1540, 728);
+    c.moveTo(1560, 736); c.bezierCurveTo(1528, 790, 1512, 870, 1520, H + 20);
+    c.lineTo(4000, H + 20); c.lineTo(4000, 662);
+    c.lineTo(1960, 662); c.bezierCurveTo(1780, 676, 1620, 700, 1560, 736);
     c.closePath(); c.clip();
-    const og = c.createLinearGradient(0, 560, 0, H);
-    og.addColorStop(0, '#3fa6ea'); og.addColorStop(1, '#14518f');
-    c.fillStyle = og; c.fillRect(1400, 540, 3000, 1400);
-    c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 3;
+    const og = c.createLinearGradient(0, 650, 0, H); og.addColorStop(0, '#5cb8f0'); og.addColorStop(0.5, '#2f8fdc'); og.addColorStop(1, '#17588f');
+    c.fillStyle = og; c.fillRect(1400, 600, 3000, 1400);
+    c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 3; c.lineCap = 'round';
     for (let k = 0; k < 7; k++) {
       c.beginPath();
-      for (let x = 1500; x <= 2000; x += 8) {
-        const y = 620 + k * 52 + Math.sin(x / (46 + k * 6) + t * (1.4 + k * 0.1) + k) * (3 + k * 0.4);
-        x === 1500 ? c.moveTo(x, y) : c.lineTo(x, y);
-      }
+      for (let x = 1520; x <= 2000; x += 8) { const y = 700 + k * 54 + Math.sin(x / (46 + k * 6) + t * (1.2 + k * 0.1) + k) * (2.5 + k * 0.5); x === 1520 ? c.moveTo(x, y) : c.lineTo(x, y); }
       c.stroke();
     }
-    c.fillStyle = 'rgba(255,255,255,.3)';
-    for (let i = 0; i < 14; i++) {
-      const x = 1680 + Math.sin(i * 7.1 + t * 1.2) * 50, y = 770 + i * 12;
-      c.fillRect(x - 10, y, 22 - i * 0.6, 3);
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    for (let k = 0; k < 26; k++) {   // glints on the water
+      const gx = 1560 + ((k * 137) % 360), gy = 690 + ((k * 61) % 360), a = Math.max(0, Math.sin(t * 1.6 + k * 1.7));
+      if (a > 0.2) { c.globalAlpha = a * 0.7; c.fillRect(gx, gy, 14 + (k % 4) * 4, 2.5); }
     }
+    c.globalAlpha = 1;
     c.restore();
-    // sandy beach along the coast (a thin strand, not a wall in the water)
-    c.fillStyle = '#e8d5a3'; c.beginPath();
-    c.moveTo(1538, 726); c.bezierCurveTo(1510, 780, 1515, 900, 1560, H);
-    c.lineTo(1608, H); c.bezierCurveTo(1558, 900, 1548, 780, 1574, 734); c.closePath(); c.fill();
-    // river mouth opening into the sea
-    c.fillStyle = '#4eb0ee'; c.beginPath();
-    c.moveTo(1510, 730); c.quadraticCurveTo(1570, 748, 1600, 768); c.quadraticCurveTo(1560, 780, 1508, 770); c.closePath(); c.fill();
+    const bg = c.createLinearGradient(0, 740, 0, H); bg.addColorStop(0, '#f1e4bb'); bg.addColorStop(1, '#dccb98');
+    c.fillStyle = bg; c.beginPath();
+    c.moveTo(1556, 732); c.bezierCurveTo(1516, 790, 1536, 900, 1572, H); c.lineTo(1640, H); c.bezierCurveTo(1590, 900, 1570, 790, 1600, 744); c.closePath(); c.fill();
+    c.strokeStyle = `rgba(255,255,255,${0.55 + 0.25 * Math.sin(t * 1.4)})`; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(1598, 746); c.bezierCurveTo(1568, 790, 1588, 900, 1638, H); c.stroke();
 
-    // sailboat out on the water, not under the river
-    c.save(); c.translate(1680, 820 + Math.sin(t * 1.5) * 3); c.rotate(Math.sin(t * 1.1) * 0.04);
-    c.fillStyle = '#b4503f'; c.beginPath(); c.moveTo(-36, 0); c.lineTo(36, 0); c.lineTo(24, 18); c.lineTo(-24, 18); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(2, -4); c.lineTo(2, -58); c.lineTo(30, -4); c.fill();
-    c.fillStyle = '#ffe9a8'; c.beginPath(); c.moveTo(-3, -4); c.lineTo(-3, -46); c.lineTo(-24, -4); c.fill();
+    // ---- a natural lake in a lowland basin (with a gentle shore)
+    c.fillStyle = 'rgba(232,222,180,.75)'; c.beginPath(); c.ellipse(780, 836, 168, 64, 0.03, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(210,228,170,.6)'; c.beginPath(); c.ellipse(780, 836, 190, 76, 0.03, 0, TAU); c.fill();
+    c.save(); c.beginPath(); c.ellipse(780, 832, 150, 54, 0.03, 0, TAU); c.clip();
+    const lg = c.createLinearGradient(0, 780, 0, 886); lg.addColorStop(0, '#7fd0fb'); lg.addColorStop(1, '#2f86d4');
+    c.fillStyle = lg; c.fillRect(600, 770, 360, 130);
+    c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 2.5; c.lineCap = 'round';
+    for (let k = 0; k < 4; k++) { c.beginPath(); for (let x = 620; x <= 940; x += 8) { const y = 806 + k * 17 + Math.sin(x / 30 + t * 1.8 + k * 1.3) * 2.5; x === 620 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
     c.restore();
+    c.strokeStyle = 'rgba(20,80,130,.25)'; c.lineWidth = 3; c.beginPath(); c.ellipse(780, 832, 150, 54, 0.03, 0, TAU); c.stroke();
 
-    // ice cap / ice shelf at the far right of the ocean
-    c.fillStyle = '#1a5aa8'; c.beginPath(); c.ellipse(1860, 1000, 180, 50, 0, 0, TAU); c.fill();
-    const ig = c.createLinearGradient(0, 840, 0, 1040); ig.addColorStop(0, '#fff'); ig.addColorStop(0.7, '#d4f0fb'); ig.addColorStop(1, '#8ec8e8');
-    c.fillStyle = ig; c.beginPath();
-    c.moveTo(1740, 1040); c.bezierCurveTo(1760, 880, 1860, 830, 1980, 860);
-    c.lineTo(2000, 1040); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(60,140,200,.45)'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(1820, 900); c.lineTo(1840, 1000); c.moveTo(1900, 880); c.lineTo(1910, 980); c.stroke();
+    // ---- the river (animated): flows from the snow down through the valley, widening toward the viewer, into the sea
+    drawRiver(c, t);
+    { const eg = c.createRadialGradient(1650, 792, 4, 1650, 792, 78); eg.addColorStop(0, 'rgba(70,160,228,.95)'); eg.addColorStop(0.55, 'rgba(70,160,228,.7)'); eg.addColorStop(1, 'rgba(70,160,228,0)'); c.fillStyle = eg; c.beginPath(); c.arc(1650, 792, 78, 0, TAU); c.fill(); }
 
-    // soft vapor over the ocean
-    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 9; c.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      c.beginPath();
-      for (let y = 0; y < 110; y += 6) {
-        const x = 1640 + i * 70 + Math.sin(y * 0.06 + t * 1.4 + i) * 9;
-        y === 0 ? c.moveTo(x, 750) : c.lineTo(x, 750 - y);
-      }
-      c.stroke();
+    // ---- trees and greenery: small natural groves (mixed pines and round trees), kept off the water
+    const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    const grove = (cx, cy, n, spread, seed, pineShare) => {
+      const out = [];
+      for (let k = 0; k < n; k++) out.push([cx + (hash(seed + k) - 0.5) * 2 * spread, cy + (hash(seed + k + 50) - 0.5) * spread * 0.45, 38 + hash(seed + k + 90) * 30, hash(seed + k + 130) < pineShare]);
+      return out;
+    };
+    const trees = [].concat(
+      [[70, 640, 120, true], [150, 668, 96, true], [40, 742, 102, true], [236, 706, 86, true], [310, 690, 76, true]],
+      grove(1040, 600, 3, 40, 1, 0.6), grove(1210, 600, 4, 50, 11, 0.2), grove(1390, 594, 5, 70, 21, 0.4),
+      grove(1620, 616, 3, 40, 31, 0.3), grove(1770, 606, 4, 60, 41, 0.3),
+      grove(520, 820, 3, 40, 51, 0.2), grove(1030, 826, 3, 50, 61, 0.1), grove(1220, 880, 4, 70, 71, 0.2), grove(380, 905, 3, 50, 81, 0.5), grove(600, 650, 2, 20, 91, 0.0)
+    ).sort((u, v) => u[1] - v[1]);
+    for (const [x, y, sz, isPine] of trees) isPine ? pine(c, x, y, sz) : tree(c, x, y, sz);
+    // soft meadow flowers (tiny, low contrast)
+    for (let k = 0; k < 60; k++) {
+      const fx = 80 + ((k * 211) % 1400), fy = 700 + ((k * 97) % 330);
+      if (fx > 600 && fx < 960 && fy > 770 && fy < 900) continue;
+      c.fillStyle = k % 3 ? 'rgba(255,255,255,.55)' : 'rgba(255,226,120,.6)'; c.beginPath(); c.arc(fx, fy, 3, 0, TAU); c.fill();
     }
-
-    // underground cutaway (bottom left) — a clean window into soil / groundwater / aquifer
-    c.save();
-    c.beginPath();
-    c.moveTo(-200, H + 200); c.lineTo(-200, 890); c.lineTo(0, 875);
-    c.bezierCurveTo(260, 850, 500, 895, 700, 960); c.lineTo(700, H + 200);
-    c.closePath(); c.clip();
-    c.fillStyle = '#9a6a3c'; c.fillRect(-200, 850, 1200, 400);
-    c.fillStyle = '#7a5230'; c.fillRect(-200, 960, 1200, 80);
-    c.fillStyle = '#5a3a20'; c.fillRect(-200, 1020, 1200, 200);
-    c.fillStyle = 'rgba(64,160,240,.45)'; c.beginPath();
-    c.moveTo(-200, 980);
-    for (let x = -200; x <= 720; x += 10) c.lineTo(x, 970 + Math.sin(x / 40 + t) * 3);
-    c.lineTo(720, H + 200); c.lineTo(-200, H + 200); c.fill();
-    c.fillStyle = '#7e8b9e';
-    for (const [x, y, r] of [[80, 1040, 14], [160, 1055, 18], [250, 1035, 12], [340, 1050, 16], [430, 1040, 14], [520, 1058, 15], [600, 1045, 13], [200, 1000, 10], [480, 1008, 11]]) {
-      c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, TAU); c.fill();
-    }
-    c.fillStyle = '#5eaf4c'; c.fillRect(-200, 850, 1200, 18);
-    c.restore();
-    // lip of the cutaway so it reads as a slice, not a missing panel
-    c.strokeStyle = 'rgba(80,50,20,.65)'; c.lineWidth = 4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(0, 875); c.bezierCurveTo(260, 850, 500, 895, 700, 960); c.stroke();
-    c.fillStyle = '#6bb04e'; c.beginPath();
-    c.moveTo(0, 875); c.bezierCurveTo(260, 850, 500, 895, 700, 960);
-    c.lineTo(690, 948); c.bezierCurveTo(500, 884, 260, 840, 0, 864); c.closePath(); c.fill();
   }
 
   /* ========================= WEATHER (too loud) ========================= */
@@ -417,7 +340,7 @@
     const k = Math.min(1, Math.max(0, (p.ft || 0) / dur));
     const dist = W + 400;
     const dir = p.dir || 1;
-    const x = p.x + dir * (120 + k * dist), y = p.y - Math.sin(k * Math.PI) * 70;
+    const x = p.x + dir * (k * (dist + 120)), y = p.y - Math.sin(k * Math.PI) * 70;
     return { x, y, k, alpha: 1, onscreen: x > -140 && x < W + 140 && y > -140 && y < H + 140 };
   }
   function drawPos(p, now, animT, frozen) {
@@ -449,5 +372,8 @@
     c.restore();
   }
 
-  window.Scenes = { W, H, ART, ART_PACKED, draw: drawLand, weather, drawTerm, drawPos, fleePos, label, termRect, pack, placeOne, placeAll, artSizeFor, overlapsOf };
+  const SCENES = { water: drawLand };   // chapter scene id -> draw(ctx, t) on the 1920x1080 stage
+  function drawScene(c, t) { const id = window.Chapters ? window.Chapters.current().scene : 'water'; (SCENES[id] || drawLand)(c, t); }
+  function register(id, fn) { SCENES[id] = fn; }
+  window.Scenes = { W, H, ART, ART_PACKED, draw: drawScene, register, weather, drawTerm, drawPos, fleePos, label, termRect, pack, placeOne, placeAll, artSizeFor, overlapsOf };
 })();
