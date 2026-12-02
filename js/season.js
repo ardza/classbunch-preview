@@ -424,12 +424,18 @@
       c.vx += (ax - c.vx) * Math.min(1, dt * 2.2);
       c.vy += (ay - c.vy) * Math.min(1, dt * 2.2);
       if (c.kind === 'bee') {
-        c.vx += Math.sin(tsec * 24 + c.ph) * 18;
-        c.vy += Math.cos(tsec * 21 + c.ph) * 14;
+        c.vx += Math.sin(tsec * 1.9 + c.ph) * 55 * dt;   // slow, smooth weave (scaled by dt, so no jitter)
+        c.vy += Math.cos(tsec * 1.5 + c.ph * 1.3) * 55 * dt;
       }
       c.x += c.vx * dt;
       c.y += c.vy * dt;
-      c.ang = Math.atan2(c.vy, c.vx);
+      if (c.kind === 'bee') {
+        if (Math.sqrt(c.vx * c.vx + c.vy * c.vy) > 14) {   // turn gently toward the direction of travel
+          var da = Math.atan2(c.vy, c.vx) - c.ang;
+          da = Math.atan2(Math.sin(da), Math.cos(da));
+          c.ang += da * Math.min(1, dt * 5);
+        }
+      } else c.ang = Math.atan2(c.vy, c.vx);
       if (c.kind === 'bee') {
         c.trail.push({ x: c.x, y: c.y });
         if (c.trail.length > 10) c.trail.shift();
@@ -470,7 +476,7 @@
     ctx.restore();
   }
   function drawBee(c, tsec) {
-    var flap = staticOnly() ? 0.7 : (0.55 + 0.45 * Math.abs(Math.sin(tsec * 28 + c.ph)));
+    var flap = staticOnly() ? 0.7 : (0.55 + 0.45 * Math.abs(Math.sin(tsec * 15 + c.ph)));
     ctx.save();
     if (c.trail && c.trail.length > 1 && !staticOnly()) {
       for (var i = 0; i < c.trail.length; i++) {
