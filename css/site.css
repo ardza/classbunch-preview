@@ -403,8 +403,12 @@ body.present #seasonFx,body.present #snowFx{z-index:40}
 :root[data-theme=winter] .site-footer{color:#B4C3D8}
 :root[data-theme=winter] .site-footer a{color:#9EC9F0}
 :root[data-theme=winter] .site-header{border-bottom-color:#3D5678}
+:root[data-theme=winter] .nav-actions .btn.ghost{color:#fff;border-color:#fff}
+:root[data-theme=winter] .nav-actions .btn.ghost:hover{background:#ffffff26}
 :root[data-theme=winter] .site-footer{border-top-color:#3D5678}
 .tp-winter.theme-opt{color:#E8F2FF}
 .tp-winter .theme-blurb{color:#C5D4E8}
 .tp-winter .snow-toggle,.tp-winter .fx-toggle{color:#14233A}
 .tp-winter .snow-toggle .hint,.tp-winter .fx-toggle .hint{color:#4A5C73}
+
+.lib-on{display:inline-block;margin-left:.4rem;color:var(--teal-d);font-weight:800}

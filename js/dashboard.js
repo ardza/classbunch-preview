@@ -30,12 +30,12 @@
   var NOTE_COLORS = ['yellow', 'mint', 'pink', 'blue'];
   var TYPES = {
     header: { title: 'Date & clock', icon: '🕘', desc: 'Big live date, 12-hour clock and a greeting.', single: true, sizes: ['l'], size: 'l', editable: false, init: function () { return {}; } },
-    focus: { title: "Today's focus", icon: '🎯', desc: 'One big sentence: what we are learning or doing today.', size: 'm', editable: true, init: function () { return { text: '' }; } },
-    agenda: { title: "Today's schedule", icon: '📋', desc: 'An editable list of the day, with checkboxes.', size: 's', editable: true, init: function () { return { items: [] }; }, item: { agenda: { id: '', time: '', text: '', done: false } } },
-    timer: { title: 'Timer', icon: '⏱️', desc: 'Countdown timer with presets and a chime. Add one per station if you like.', size: 's', editable: false, init: function () { return { mins: 5, sound: true, endAt: 0, rem: 300000, running: false, done: false }; } },
-    countdown: { title: 'Countdown', icon: '🎒', desc: 'Pick which countdowns to show: last day of school, next break, any break or day off, or your own dates. Add several if you like.', size: 'm', editable: true, init: function () { return { items: ['last', 'next'] }; } },
+    focus: { title: "Today's focus", icon: '🎯', desc: 'One big sentence: what we are learning or doing today.', single: true, size: 'm', editable: true, init: function () { return { text: '' }; } },
+    agenda: { title: "Today's schedule", icon: '📋', desc: 'An editable list of the day, with checkboxes.', single: true, size: 's', editable: true, init: function () { return { items: [] }; }, item: { agenda: { id: '', time: '', text: '', done: false } } },
+    timer: { title: 'Timer', icon: '⏱️', desc: 'Countdown timer with presets and a chime.', single: true, size: 's', editable: false, init: function () { return { mins: 5, sound: true, endAt: 0, rem: 300000, running: false, done: false }; } },
+    countdown: { title: 'Countdown', icon: '🎒', desc: 'Pick which countdowns to show: last day of school, next break, any break or day off, or your own dates.', single: true, size: 'm', editable: true, init: function () { return { items: ['last', 'next'] }; } },
     weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
-    notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
+    notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', single: true, size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
     picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. Names stay on this device only.', single: true, size: 's', editable: true, init: function () { return {}; } },
     jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
     quiet: { title: 'Quiet Time', icon: '🤫', desc: 'Link card to the Quiet Time noise monitor.', single: true, size: 's', editable: false, init: function () { return {}; } },
@@ -624,7 +624,7 @@
     LIB_ORDER.forEach(function (type) {
       var T = TYPES[type], count = state.layout.filter(function (x) { return x.type === type; }).length, blocked = T.single && count > 0;
       var add = h('button', { type: 'button', class: 'btn small lib-add' + (blocked ? '' : ' primary'), 'aria-label': blocked ? null : 'Add ' + T.title, disabled: blocked, text: blocked ? 'On dashboard ✓' : '+ Add', onclick: function () { addType(type); } });
-      list.appendChild(h('li', { class: 'lib-item', 'data-type': type }, h('span', { class: 'lib-ic', 'aria-hidden': 'true', text: T.icon }), h('div', { class: 'lib-txt' }, h('strong', { text: T.title }), h('span', { text: T.desc + (!T.single && count ? ' (' + count + ' on the dashboard)' : '') })), add));
+      list.appendChild(h('li', { class: 'lib-item', 'data-type': type }, h('span', { class: 'lib-ic', 'aria-hidden': 'true', text: T.icon }), h('div', { class: 'lib-txt' }, h('strong', { text: T.title }), h('span', { text: T.desc })), add));
     });
   }
   var resetArmed = false;
