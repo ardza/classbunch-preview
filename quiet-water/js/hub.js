@@ -12,7 +12,7 @@
     backChoose: 'Back to choose', chooseShort: 'Choose', pickOne: 'Pick one', lavaName: 'Lava Lamp',
     lavaBlurb: 'A glowing lamp that floats while it is quiet and settles when it is loud.',
     lavaSub: 'The wax starts cold at the bottom. After about 40 seconds of quiet it warms up and the blobs float up. Get loud and it cools and settles again.',
-    lampColors: 'Lamp colors', waterName: 'Water', waterBlurb: 'Chapter 1: 36 water words with big definitions.'
+    lampColors: 'Lamp colors', waterName: 'Book', waterBlurb: 'Chapter 1 of the book: 36 vocabulary words with big definitions.'
   });
   Object.assign(I18N.dicts.es, { catUnits: 'Unidades', catFun: 'Diversión', backChoose: 'Volver a elegir', chooseTitle: '¿Qué quieres hacer?', chooseShort: 'Elegir' });
   Object.assign(I18N.dicts.fr, { catUnits: 'Unités', catFun: 'Amusement', backChoose: 'Retour au choix', chooseTitle: 'Que voulez-vous faire ?', chooseShort: 'Choisir' });

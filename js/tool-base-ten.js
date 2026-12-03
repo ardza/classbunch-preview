@@ -1,7 +1,7 @@
 /* Base-ten blocks: ones, tens and hundreds you can drag, stack, trade and break apart. Mouse, pen and touch (pointer events). */
 (function () {
   'use strict';
-  var $ = MATools.$, mat = $('#mat'), tray = $('#tray'), pieces = [], sel = null, MAX = 220, U = 20, toastT = 0, nextId = 1, zTop = 1;
+  var $ = MATools.$, mat = $('#mat'), tray = $('#tray'), pieces = [], sel = null, MAX = 400, U = 20, SCALE = 0.65, toastT = 0, nextId = 1, zTop = 1;
   var VAL = { one: 1, ten: 10, hundred: 100 }, ORDER = ['hundred', 'ten', 'one'];
   var NAME = { one: ['one', 'ones'], ten: ['ten', 'tens'], hundred: ['hundred', 'hundreds'] };
 
@@ -13,9 +13,11 @@
   /* the mat sets the block size: two columns of hundreds must fit in their zone and two rows must fit the height */
   function fit() {
     var r = matRect(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    var nu = Math.floor(Math.max(8, Math.min((r.height - 3.2 * rem - 10) / 21.8, r.width * ZONE.hundred[1] / 21.8, 40)));
+    var full = Math.floor(Math.max(8, Math.min((r.height - 3.2 * rem - 10) / 21.8, r.width * ZONE.hundred[1] / 21.8, 40)));
+    /* blocks on the mat are about two thirds of the size that just fits; the tray buttons keep the full-size look (--T) so they stay easy to hit */
+    var nu = Math.max(6, Math.floor(full * SCALE));
     if (nu === U && bt.style.getPropertyValue('--U')) return;
-    U = nu; bt.style.setProperty('--U', U + 'px');
+    U = nu; bt.style.setProperty('--U', U + 'px'); bt.style.setProperty('--T', full + 'px');
     pieces.forEach(function (p) { p.x = p.ux * U; p.y = p.uy * U; p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px'; });
   }
   function counts() { var c = { one: 0, ten: 0, hundred: 0 }; pieces.forEach(function (p) { c[p.k]++; }); return c; }

@@ -57,21 +57,22 @@
   /* ---------- Mat view ---------- */
   var mode = 'bars';
   var MatView = (function () {
-    var pal = $('#fmPal'), mat = $('#fmMat'), pcs = [], sel = null, zTop = 1, id = 1, L = 600, built = false, empty = null;
+    var SCALE = 0.65;   /* mat pieces are about two thirds of their old size so many more fit */
+    var pal = $('#fmPal'), mat = $('#fmMat'), pcs = [], sel = null, zTop = 1, id = 1, L = 400, built = false, empty = null;
     var DEN = ROWS.map(function (r) { return r[0]; }), COL = {}, NAMES = {}; ROWS.forEach(function (r) { COL[r[0]] = r[2]; NAMES[r[0]] = r[1]; });
     function gcd(a, b) { return b ? gcd(b, a % b) : a; }
-    function hp() { return Math.max(44, L * 0.075); }
+    function hp() { return Math.max(30, L * 0.075); }
     function wOf(n) { return L / n; }
     function lab(n) { return n === 1 ? '1' : '1/' + n; }
     function fit() {
       var r = mat.getBoundingClientRect(); if (!r.width) return;
-      var nl = Math.max(300, Math.min(r.width * 0.82, 1100));
+      var nl = Math.max(220, Math.min(r.width * 0.82 * SCALE, 1100 * SCALE));
       if (Math.abs(nl - L) < 1 && built) return; L = nl; mat.style.setProperty('--rh', hp() + 'px');
       pcs.forEach(function (p) { apply(p); });
     }
     function apply(p) {
       p.x = p.ux * L; p.y = p.uy * L; var e = p.el; e.style.width = wOf(p.n) + 'px'; e.style.height = hp() + 'px'; e.style.left = p.x + 'px'; e.style.top = p.y + 'px';
-      e.style.fontSize = Math.max(14, Math.min(hp() * .42, wOf(p.n) * .32)) + 'px'; e.textContent = lab(p.n);
+      e.style.fontSize = Math.max(15, Math.min(hp() * .5, wOf(p.n) * .34)) + 'px'; e.textContent = lab(p.n);
     }
     function put(p, x, y) {
       var r = mat.getBoundingClientRect(), w = wOf(p.n), h = hp();
@@ -111,7 +112,7 @@
       return [Math.random() * 30, Math.random() * 30];
     }
     function make(n, x, y) {
-      if (pcs.length >= 120) return null;
+      if (pcs.length >= 200) return null;
       var e = document.createElement('div'); e.className = 'fm-piece'; e.style.setProperty('--tc', COL[n]); e.style.zIndex = ++zTop;
       e.setAttribute('role', 'img'); e.setAttribute('aria-label', (n === 1 ? 'Whole' : 'One ' + NAMES[n].toLowerCase().replace(/s$/, '')) + ' piece');
       var p = { id: id++, n: n, el: e, x: 0, y: 0, ux: 0, uy: 0 }; mat.appendChild(e); pcs.push(p); apply(p); put(p, x, y); wire(p); return p;
