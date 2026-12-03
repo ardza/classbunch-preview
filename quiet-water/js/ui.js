@@ -59,7 +59,7 @@
       b('⏱️', 'timer', () => UI.toggleTimer()),
       b('✏️', 'addText', () => UI.notesMode(true), { id: 'tbText' }),
       b('🖼️', 'addPicture', () => Pics.pick(), { id: 'tbPic' }),
-      fun ? b('🎨', 'lampColors', () => Lava.openPanel(), { id: 'tbColors' }) : null,
+      fun ? (A.funId === 'states' ? b('🗺️', 'mapOptions', () => States.openOptions(), { id: 'tbMap' }) : b('🎨', 'lampColors', () => Lava.openPanel(), { id: 'tbColors' })) : null,
       b(A.paused ? '▶️' : '⏸️', A.paused ? 'resume' : 'pause', () => { A.paused = !A.paused; UI.syncOverlays(); UI.renderTopbar(); }, { title: t('pauseHint') }),
       fun ? null : b('↺', 'reset', () => UI.confirm(t('reset'), t('resetQuestion'), t('resetYes'), () => { A.engine.resetScene(); A.engine.resetLoud(); UI.hideCard(true); UI.syncCounter(); UI.toast(t('sceneEmptied')); })),
       b('⚙️', 'settings', () => UI.settings()),

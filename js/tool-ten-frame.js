@@ -1,13 +1,13 @@
 /* Ten-frame with red and yellow counters. Drag a counter from a bin into a box, drag counters between boxes, or tap a box. */
 (function () {
   'use strict';
-  var $ = MATools.$, host = $('#frames'), two = false, color = 'red', cells = [];   // cells[i] = null | 'red' | 'yellow'
-  var N = 20;
+  var $ = MATools.$, host = $('#frames'), nf = 1, color = 'red', cells = [];   // cells[i] = null | 'red' | 'yellow'
+  var N = 40, MAXF = 4;
   for (var i = 0; i < N; i++) cells.push(null);
 
   function build() {
-    host.replaceChildren(); host.classList.toggle('two', two);
-    var nf = two ? 2 : 1;
+    host.replaceChildren(); host.dataset.n = nf;
+    $('#fOut').textContent = nf + (nf === 1 ? ' frame' : ' frames'); $('#fDown').disabled = nf <= 1; $('#fUp').disabled = nf >= MAXF;
     for (var f = 0; f < nf; f++) {
       var fr = document.createElement('div'); fr.className = 'tf-frame'; fr.setAttribute('role', 'group'); fr.setAttribute('aria-label', 'Frame ' + (f + 1));
       for (var j = 0; j < 10; j++) {
@@ -18,7 +18,7 @@
     render();
   }
   function render() {
-    var nf = two ? 2 : 1, lim = nf * 10;
+    var lim = nf * 10;
     host.querySelectorAll('.tf-cell').forEach(function (c) {
       var i = +c.dataset.i, v = cells[i]; c.replaceChildren();
       if (v) { var k = document.createElement('div'); k.className = 'tf-counter ' + v; k.dataset.i = i; c.appendChild(k); }
@@ -68,19 +68,21 @@
       function done() { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', done); if (g) g.remove(); }
       function up(ev) {
         done();
-        if (!moved) { var lim = two ? 20 : 10, k = -1; for (var i = 0; i < lim; i++) if (!cells[i]) { k = i; break; } if (k >= 0) { cells[k] = c; render(); } return; }
+        if (!moved) { var lim = nf * 10, k = -1; for (var i = 0; i < lim; i++) if (!cells[i]) { k = i; break; } if (k >= 0) { cells[k] = c; render(); } return; }
         var t = cellAt(ev.clientX, ev.clientY); if (t && !cells[+t.dataset.i]) { cells[+t.dataset.i] = c; render(); }
       }
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', done);
     });
-    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(b.dataset.c); var lim = two ? 20 : 10; for (var i = 0; i < lim; i++) if (!cells[i]) { cells[i] = b.dataset.c; render(); break; } } });
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(b.dataset.c); var lim = nf * 10; for (var i = 0; i < lim; i++) if (!cells[i]) { cells[i] = b.dataset.c; render(); break; } } });
   });
-  $('#framesBtn').addEventListener('click', function () {
-    two = !two; this.setAttribute('aria-pressed', two); this.textContent = two ? 'One frame' : 'Two frames';
-    if (!two) for (var i = 10; i < 20; i++) cells[i] = null;
-    build();
-  });
+  function setFrames(n) {
+    n = Math.max(1, Math.min(MAXF, n)); if (n === nf) return;
+    if (n < nf) for (var i = n * 10; i < N; i++) cells[i] = null;
+    nf = n; build(); MATools.announce(nf + (nf === 1 ? ' frame' : ' frames'));
+  }
+  $('#fUp').addEventListener('click', function () { setFrames(nf + 1); });
+  $('#fDown').addEventListener('click', function () { setFrames(nf - 1); });
   $('#clearBtn').addEventListener('click', function () { for (var i = 0; i < N; i++) cells[i] = null; render(); });
-  window.MATenFrame = { get cells() { return cells.slice(); } };
+  window.MATenFrame = { get cells() { return cells.slice(); }, get frames() { return nf; } };
   build();
 })();

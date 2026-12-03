@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spinning wheel · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A spinning wheel for picking names or incentives: add entries, spin, and remove each winner so names do not repeat.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/classroom-tools/spinner/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Spinning wheel · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="A spinning wheel for picking names or incentives: add entries, spin, and remove each winner so names do not repeat.">
+<meta property="og:url" content="https://mrsardagna.com/classroom-tools/spinner/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=19"></script>
+<link rel="stylesheet" href="../../css/site.css?v=19">
+<link rel="stylesheet" href="../../css/tools.css?v=19">
+</head>
+<body class="page-tool">
+<a class="skip" href="#main">Skip to the wheel</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/" aria-current="page">Tools</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=19"></script>
+
+<main id="main" class="tools-main">
+  <div class="tool-head compact">
+    <div>
+      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <h1>Spinning wheel</h1>
+    </div>
+    <div class="tool-actions">
+      <button type="button" class="tbtn" id="restoreBtn" disabled>Put winners back</button>
+    </div>
+  </div>
+  <section class="stage sp-stage" aria-label="Spinning wheel">
+    <div class="sp-main">
+      <div class="sp-banner" id="banner" role="status" aria-live="polite">Tap the wheel or press SPIN</div>
+      <div class="sp-wheelbox" id="wheelBox">
+        <div class="sp-pointer" aria-hidden="true"></div>
+        <canvas class="sp-canvas" id="wheel" aria-label="Spinning wheel"></canvas>
+        <button type="button" class="sp-spin" id="spinBtn">SPIN</button>
+      </div>
+    </div>
+    <div class="sp-panel">
+      <form class="sp-add" id="addForm" autocomplete="off">
+        <input id="addIn" type="text" maxlength="40" placeholder="Type a name, press Enter" aria-label="New entry">
+        <button type="submit" class="tbtn primary" id="addBtn">Add</button>
+      </form>
+      <div class="sp-row">
+        <button type="button" class="tbtn" id="manyBtn" aria-expanded="false" aria-controls="manyBox">Paste a list</button>
+        <span class="sp-count" id="count" aria-live="polite">0 entries</span>
+        <button type="button" class="tbtn warn" id="clearAll">Clear all</button>
+      </div>
+      <div class="sp-many" id="manyBox" hidden>
+        <textarea id="manyIn" rows="5" placeholder="One name per line" aria-label="Paste a list, one entry per line"></textarea>
+        <button type="button" class="tbtn primary" id="manyAdd">Add all</button>
+      </div>
+      <ul class="sp-list" id="list" aria-label="Entries"></ul>
+      <div class="sp-opts" role="group" aria-label="Options">
+        <button type="button" class="tbtn" id="removeOpt" aria-pressed="false">Remove winner after spin</button>
+        <button type="button" class="tbtn" id="soundOpt" aria-pressed="false">Tick sound: off</button>
+      </div>
+      <div class="sp-quick" role="group" aria-label="Quick lists">
+        <span class="sp-lab">Quick lists:</span>
+        <button type="button" class="tbtn" data-list="incentives">Incentives</button>
+        <button type="button" class="tbtn" data-list="names">Class names</button>
+        <button type="button" class="tbtn" data-list="yesno">Yes / No</button>
+      </div>
+    </div>
+  </section>
+  <div class="sb-modal" id="modal" hidden>
+    <div class="sb-dialog" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
+      <h2 id="modalTitle">Replace the entries?</h2>
+      <p id="modalText"></p>
+      <div class="sb-dialog-btns"><button type="button" class="tbtn warn" id="modalYes">Yes, replace</button><button type="button" class="tbtn" id="modalNo">Cancel</button></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · Your entries stay in this browser only; nothing is sent anywhere.</p>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=19"></script>
+<script src="../../js/tool-spinner.js?v=19"></script>
+</body>
+</html>

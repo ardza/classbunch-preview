@@ -1,11 +1,11 @@
 /* Offline support for the dashboard and countdown (scope = this folder). Quiet Time has its own service worker in /quiet-water/. */
-const CACHE = 'ma-site-v18';
+const CACHE = 'ma-site-v19';
 const ASSET_V = '6';
-const FILES = ['./', 'index.html', 'countdown/', 'settings/', 'classroom-tools/', 'classroom-tools/base-ten/', 'classroom-tools/fractions/', 'classroom-tools/number-line/', 'classroom-tools/ten-frame/', 'classroom-tools/hundred-chart/', 'classroom-tools/scoreboard/',
-  'css/site.css?v=18', 'css/tools.css?v=18', 'js/teacher-name.js?v=18', 'js/tools-common.js?v=18', 'js/tool-base-ten.js?v=18', 'js/tool-fractions.js?v=18', 'js/tool-number-line.js?v=18', 'js/tool-ten-frame.js?v=18', 'js/tool-hundred-chart.js?v=18', 'js/tool-scoreboard.js?v=18',
-  'js/theme.js?v=18', 'js/settings-page.js?v=18', 'js/season.js?v=18',
-  'js/calendar-data.js?v=18', 'js/countdown-core.js?v=18', 'js/countdown-view.js?v=18',
-  'js/countdown-page.js?v=18', 'js/weather.js?v=18', 'js/dashboard.js?v=18',
+const FILES = ['./', 'index.html', 'countdown/', 'settings/', 'classroom-tools/', 'classroom-tools/base-ten/', 'classroom-tools/fractions/', 'classroom-tools/number-line/', 'classroom-tools/ten-frame/', 'classroom-tools/hundred-chart/', 'classroom-tools/scoreboard/', 'classroom-tools/xy-axis/', 'classroom-tools/spinner/', 'classroom-tools/dice/', 'classroom-tools/manipulatives/',
+  'css/site.css?v=19', 'css/tools.css?v=19', 'js/teacher-name.js?v=19', 'js/tools-common.js?v=19', 'js/tool-base-ten.js?v=19', 'js/tool-fractions.js?v=19', 'js/tool-number-line.js?v=19', 'js/tool-ten-frame.js?v=19', 'js/tool-hundred-chart.js?v=19', 'js/tool-scoreboard.js?v=19', 'js/tool-xy-axis.js?v=19', 'js/tool-spinner.js?v=19', 'js/tool-dice.js?v=19', 'js/tool-icons.js?v=19',
+  'js/theme.js?v=19', 'js/settings-page.js?v=19', 'js/season.js?v=19',
+  'js/calendar-data.js?v=19', 'js/countdown-core.js?v=19', 'js/countdown-view.js?v=19',
+  'js/countdown-page.js?v=19', 'js/weather.js?v=19', 'js/dashboard.js?v=19',
   'icon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'site.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ma-site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

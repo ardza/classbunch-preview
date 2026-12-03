@@ -20,9 +20,9 @@
 <link rel="shortcut icon" href="../../favicon.ico">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
-<script src="../../js/theme.js?v=18"></script>
-<link rel="stylesheet" href="../../css/site.css?v=18">
-<link rel="stylesheet" href="../../css/tools.css?v=18">
+<script src="../../js/theme.js?v=19"></script>
+<link rel="stylesheet" href="../../css/site.css?v=19">
+<link rel="stylesheet" href="../../css/tools.css?v=19">
 </head>
 <body class="page-tool">
 <a class="skip" href="#main">Skip to the fraction bars</a>
@@ -39,23 +39,34 @@
     </ul>
   </nav>
 </header>
-<script src="../../js/teacher-name.js?v=18"></script>
+<script src="../../js/teacher-name.js?v=19"></script>
 
 <main id="main" class="tools-main">
-  <div class="tool-head">
+  <div class="tool-head compact">
     <div>
-      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <p class="tool-crumb"><a href="../manipulatives/">← Digital manipulatives</a></p>
       <h1>Fraction bars</h1>
-      <p class="tool-sub">Tap a piece to color it. Compare the rows.</p>
     </div>
     <div class="tool-actions">
+      <span class="fr-mode" role="group" aria-label="View">
+        <button type="button" class="tbtn" id="modeBars" aria-pressed="true">Bars</button>
+        <button type="button" class="tbtn" id="modeMat" aria-pressed="false">Mat</button>
+      </span>
       <button type="button" class="tbtn" id="labelsBtn" aria-pressed="false">Show labels</button>
       <button type="button" class="tbtn" id="lineBtn" aria-pressed="false">Compare line</button>
+      <button type="button" class="tbtn" id="removeBtn" hidden disabled>Remove piece</button>
       <button type="button" class="tbtn warn" id="clearBtn">Clear</button>
     </div>
   </div>
-  <section class="stage" aria-label="Fraction bars">
+  <section class="stage fr-stage" aria-label="Fraction bars">
     <div class="fr touch-none" id="fr"></div>
+    <div class="fm" id="fm" hidden>
+      <div class="fm-total" aria-live="polite"><span class="big" id="fmTotal">0</span><span class="words" id="fmWords">Add some pieces to the mat</span></div>
+      <div class="fm-body">
+        <div class="fm-pal" id="fmPal" role="group" aria-label="Fraction pieces. Drag one onto the mat, or tap to add it."></div>
+        <div class="fm-mat touch-none" id="fmMat" aria-label="Mat. Drag fraction pieces here."></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -64,7 +75,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../../js/tools-common.js?v=18"></script>
-<script src="../../js/tool-fractions.js?v=18"></script>
+<script src="../../js/tools-common.js?v=19"></script>
+<script src="../../js/tool-fractions.js?v=19"></script>
 </body>
 </html>

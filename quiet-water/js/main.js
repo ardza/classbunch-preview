@@ -10,6 +10,7 @@
     engine: new Engine(), speed: 1, paused: false, running: false, lastBlock: null,
     mode: 'choose', funId: null,          // which screen family: 'choose' (Units/Fun chooser), 'units' (water words), 'fun' (lava lamp)
     get isFun() { return this.mode === 'fun'; },
+    get scene() { return this.funId === 'states' && window.States ? window.States : window.Lava; },   // which Fun/Unit scene is on screen: the lava lamp or States & Capitals
     showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); Lava.closePanel(); UI.renderTopbar(); UI.syncOverlays(); },
     openUnit() { if (this.running) this.leave(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); },
     openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); },
@@ -94,7 +95,7 @@
     view = { k, ox: (w - Scenes.W * k) / 2, oy: (h - Scenes.H * k) / 2, _paint: nowMs, _vdt: Math.max(0, vdt) };
     const c = canvas.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
-    if (App.isFun) { c.setTransform(dpr, 0, 0, dpr, 0, 0); Lava.draw(c, performance.now() / 1000, w, h); return; }   // the lamp is laid out for the real window size (landscape or portrait)
+    if (App.isFun) { c.setTransform(dpr, 0, 0, dpr, 0, 0); App.scene.draw(c, performance.now() / 1000, w, h); return; }   // the lamp is laid out for the real window size (landscape or portrait)
     c.setTransform(k * dpr, 0, 0, k * dpr, view.ox * dpr, view.oy * dpr);
     const E = App.engine, now = performance.now() / 1000;
     App._advanceFleeVisual(view._vdt || 1/60);
@@ -121,7 +122,7 @@
       const E = App.engine, live = App.running && !App.paused;
       if (live) { if (dt > 0.12) { for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.funCfg(), false); } else E.tick(dt * App.speed, decideLevel, App.funCfg(), false); }
       else E.animT += dt;
-      Lava.update(dt, live && E.tooLoud, App.speed, App.running ? (App.paused ? 'paused' : 'listening') : 'idle');
+      App.scene.update(dt, live && E.tooLoud, App.speed, App.running ? (App.paused ? 'paused' : 'listening') : 'idle');
     }
     else if (App.running && App.S.showAll) App.engine.animT += dt;
     else if (App.running) { const E = App.engine; if (dt > 0.12) { /* background tab: advance in small chunks */ for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.cfg(), App.paused); } else E.tick(dt * App.speed, decideLevel, App.cfg(), App.paused); }
@@ -146,6 +147,7 @@
        (with neither, ?demo=1 / ?mic=1 start the water unit like before). No shortcut = the Units / Fun chooser. */
     const wantFun = params.get('fun'), auto = params.get('demo') === '1' ? 'sim' : params.get('mic') === '1' ? 'mic' : null;
     if (wantFun && Hub.has('fun', wantFun)) App.openFun(wantFun);
+    else if (params.get('unit') === 'states' && Hub.has('units', 'states')) App.openFun('states');
     else if (auto || params.get('unit')) App.openUnit();
     else App.showChooser();
     if (auto) App.start(auto);

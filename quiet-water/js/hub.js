@@ -52,12 +52,12 @@
     const s = $('#funstart'); s.textContent = '';
     s.append(el('div', { class: 'fs-card' },
       el('button', { class: 'sec back', id: 'backChoose2', onclick: () => App.showChooser() }, '← ' + t('backChoose')),
-      el('h1', { text: t('lavaName') }),
-      el('p', { class: 'sub', text: t('lavaSub') }),
+      el('h1', { text: App.funId === 'states' ? t('stName') : t('lavaName') }),
+      el('p', { class: 'sub', text: App.funId === 'states' ? t('stSub') : t('lavaSub') }),
       el('button', { class: 'big', id: 'funStartBtn', onclick: () => App.start('mic') }, '▶ ' + t('start')),
       el('p', { class: 'micnote', text: t('micNote') }),
       el('button', { class: 'sec', id: 'funDemoBtn', onclick: () => App.start('sim') }, t('tryNoMic')),
-      el('button', { class: 'sec colors', id: 'funColorsBtn', onclick: () => Lava.openPanel() }, '🎨 ' + t('lampColors')),
+      App.funId === 'states' ? el('button', { class: 'sec colors', id: 'funColorsBtn', onclick: () => States.openOptions() }, '🗺️ ' + t('mapOptions')) : el('button', { class: 'sec colors', id: 'funColorsBtn', onclick: () => Lava.openPanel() }, '🎨 ' + t('lampColors')),
       el('div', { class: 'start-links' }, el('button', { onclick: () => UI.settings() }, t('settings')))));
   };
   const _ra = UI.renderAll;

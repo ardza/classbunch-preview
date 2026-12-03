@@ -20,9 +20,9 @@
 <link rel="shortcut icon" href="../../favicon.ico">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
-<script src="../../js/theme.js?v=18"></script>
-<link rel="stylesheet" href="../../css/site.css?v=18">
-<link rel="stylesheet" href="../../css/tools.css?v=18">
+<script src="../../js/theme.js?v=19"></script>
+<link rel="stylesheet" href="../../css/site.css?v=19">
+<link rel="stylesheet" href="../../css/tools.css?v=19">
 </head>
 <body class="page-tool">
 <a class="skip" href="#main">Skip to the number line</a>
@@ -39,28 +39,45 @@
     </ul>
   </nav>
 </header>
-<script src="../../js/teacher-name.js?v=18"></script>
+<script src="../../js/teacher-name.js?v=19"></script>
 
 <main id="main" class="tools-main">
-  <div class="tool-head">
+  <div class="tool-head compact">
     <div>
-      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <p class="tool-crumb"><a href="../manipulatives/">← Digital manipulatives</a></p>
       <h1>Number line</h1>
-      <p class="tool-sub">Drag the dot, or tap a hop button.</p>
     </div>
     <div class="tool-actions">
       <button type="button" class="tbtn" id="undoBtn" disabled>Undo hop</button>
       <button type="button" class="tbtn warn" id="clearBtn">Clear</button>
     </div>
   </div>
-  <section class="stage" aria-label="Number line">
+  <section class="stage nl-stage" aria-label="Number line">
     <div class="readout">
       <div class="big" id="pos" aria-live="polite">0</div>
       <div class="words" id="eq">Start at 0</div>
-      <div class="side nl-range" role="group" aria-label="Number line size">Line:
+      <div class="side nl-range" role="group" aria-label="Number line size">
         <button type="button" class="tbtn" data-max="10" aria-pressed="false">0 to 10</button>
         <button type="button" class="tbtn" data-max="20" aria-pressed="true">0 to 20</button>
         <button type="button" class="tbtn" data-max="100" aria-pressed="false">0 to 100</button>
+        <button type="button" class="tbtn" id="fracBtn" aria-pressed="false">Fractions</button>
+        <button type="button" class="tbtn" id="customBtn" aria-expanded="false" aria-controls="custom">Custom</button>
+      </div>
+    </div>
+    <div class="nl-custom" id="custom" hidden>
+      <label class="nl-f"><span>Start</span><input id="cStart" type="number" step="1" value="0" inputmode="decimal"></label>
+      <label class="nl-f"><span>End</span><input id="cEnd" type="number" step="1" value="20" inputmode="decimal"></label>
+      <div class="nl-f" role="group" aria-label="Kind of numbers"><span>Numbers</span>
+        <button type="button" class="tbtn" id="kWhole" aria-pressed="true">Whole / decimals</button>
+        <button type="button" class="tbtn" id="kFrac" aria-pressed="false">Fractions</button>
+      </div>
+      <label class="nl-f" id="stepWrap"><span>Count by</span><input id="cStep" type="number" min="0.01" step="any" value="1" inputmode="decimal"></label>
+      <label class="nl-f" id="denWrap" hidden><span>Equal parts</span>
+        <select id="cDen"><option value="2">2 halves</option><option value="3">3 thirds</option><option value="4" selected>4 fourths</option><option value="5">5 fifths</option><option value="6">6 sixths</option><option value="8">8 eighths</option><option value="10">10 tenths</option><option value="12">12 twelfths</option></select></label>
+      <div class="nl-f" id="labWrap" role="group" aria-label="How to label fractions" hidden><span>Labels</span>
+        <button type="button" class="tbtn" id="lFrac" aria-pressed="false">Fractions</button>
+        <button type="button" class="tbtn" id="lMixed" aria-pressed="true">Mixed numbers</button>
+        <button type="button" class="tbtn" id="lDec" aria-pressed="false">Decimals</button>
       </div>
     </div>
     <svg class="nl-svg touch-none" id="nl" role="img" aria-label="Number line"></svg>
@@ -73,7 +90,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../../js/tools-common.js?v=18"></script>
-<script src="../../js/tool-number-line.js?v=18"></script>
+<script src="../../js/tools-common.js?v=19"></script>
+<script src="../../js/tool-number-line.js?v=19"></script>
 </body>
 </html>

@@ -41,8 +41,15 @@
     quiet: { title: 'Quiet Time', icon: '🤫', desc: 'Link card to the Quiet Time noise monitor.', single: true, size: 's', editable: false, init: function () { return {}; } },
     pages: { title: 'My pages', icon: '🔗', desc: 'Links to the pages on this site.', single: true, size: 's', editable: false, init: function () { return {}; } }
   };
+  /* shortcut widgets for the classroom tools: a big tile that opens the tool page (they hold no content) */
+  var TOOL_WIDGETS = [['tool-base-ten', 'base-ten', '🧱'], ['tool-fractions', 'fractions', '🍰'], ['tool-number-line', 'number-line', '📏'], ['tool-ten-frame', 'ten-frame', '🔴'], ['tool-hundred-chart', 'hundred-chart', '💯'], ['tool-scoreboard', 'scoreboard', '🏆'], ['tool-xy-axis', 'xy-axis', '📈'], ['tool-dice', 'dice', '🎲'], ['tool-spinner', 'spinner', '🎡']];
+  var TI = window.MAToolIcons || {};
+  TOOL_WIDGETS.forEach(function (w) {
+    var t = TI[w[1]] || { title: w[1], href: 'classroom-tools/' + w[1] + '/', desc: '' };
+    TYPES[w[0]] = { title: t.title, icon: w[2], desc: 'Shortcut tile that opens the ' + t.title + ' tool.', single: true, size: 's', editable: false, init: function () { return {}; } };
+  });
   function defaultJobs() { return [{ id: 'helper-day', name: 'Helper of the day', who: '' }]; }
-  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'notes', 'picker', 'jobs', 'quiet', 'pages'];
+  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'notes', 'picker', 'jobs', 'quiet', 'pages'].concat(TOOL_WIDGETS.map(function (w) { return w[0]; }));
   var DEFAULT_LAYOUT = [['header'], ['focus', 'm'], ['agenda', 's'], ['weather', 's'], ['timer', 's'], ['countdown', 's']];
   var MAXW = 4, MAXH = 8;   // widest card = 4 columns (the board has 1 to 4), tallest = 8 row units
   var SIZE_NAMES = { s: 'Small', m: 'Medium', l: 'Large' };
@@ -557,9 +564,18 @@
     return card(it, h('div', { class: 'body' }, h('ul', { class: 'links' },
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
       h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
-      h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart' })),
+      h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart, scoreboard, x-y grid, spinning wheel' })),
       h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })))));
   };
+
+  TOOL_WIDGETS.forEach(function (w) {
+    BUILD[w[0]] = function (it) {
+      var t = TI[w[1]] || { title: TYPES[w[0]].title, href: 'classroom-tools/' + w[1] + '/', svg: '' }, ico = h('span', { class: 'tool-ico', 'aria-hidden': 'true' });
+      ico.innerHTML = t.svg || '';
+      var a = h('a', { class: 'tool-tile', href: t.href, 'aria-label': 'Open ' + t.title }, ico, h('strong', { text: t.title }), h('span', { class: 'go', 'aria-hidden': 'true', text: 'Open →' }));
+      return card(it, h('div', { class: 'body' }, a));
+    };
+  });
 
   /* weather (the one outside request) */
   BUILD.weather = function (it) {

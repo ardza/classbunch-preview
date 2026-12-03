@@ -20,9 +20,9 @@
 <link rel="shortcut icon" href="../../favicon.ico">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
-<script src="../../js/theme.js?v=18"></script>
-<link rel="stylesheet" href="../../css/site.css?v=18">
-<link rel="stylesheet" href="../../css/tools.css?v=18">
+<script src="../../js/theme.js?v=19"></script>
+<link rel="stylesheet" href="../../css/site.css?v=19">
+<link rel="stylesheet" href="../../css/tools.css?v=19">
 </head>
 <body class="page-tool">
 <a class="skip" href="#main">Skip to the ten-frame</a>
@@ -39,21 +39,24 @@
     </ul>
   </nav>
 </header>
-<script src="../../js/teacher-name.js?v=18"></script>
+<script src="../../js/teacher-name.js?v=19"></script>
 
 <main id="main" class="tools-main">
-  <div class="tool-head">
+  <div class="tool-head compact">
     <div>
-      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <p class="tool-crumb"><a href="../manipulatives/">← Digital manipulatives</a></p>
       <h1>Ten-frame</h1>
-      <p class="tool-sub">Drag counters into the frame, or tap a box.</p>
     </div>
     <div class="tool-actions">
-      <button type="button" class="tbtn" id="framesBtn" aria-pressed="false">Two frames</button>
+      <span class="tf-count" role="group" aria-label="Number of frames">
+        <button type="button" class="tbtn sb-round" id="fDown" aria-label="Fewer frames" disabled>−</button>
+        <output class="tf-n" id="fOut" aria-label="Frames">1 frame</output>
+        <button type="button" class="tbtn sb-round" id="fUp" aria-label="More frames">+</button>
+      </span>
       <button type="button" class="tbtn warn" id="clearBtn">Clear</button>
     </div>
   </div>
-  <section class="stage" aria-label="Ten-frame">
+  <section class="stage tf-stage" aria-label="Ten-frame">
     <div class="readout">
       <div class="big" id="count" aria-live="polite">0</div>
       <div class="words" id="words">Place some counters</div>
@@ -76,7 +79,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../../js/tools-common.js?v=18"></script>
-<script src="../../js/tool-ten-frame.js?v=18"></script>
+<script src="../../js/tools-common.js?v=19"></script>
+<script src="../../js/tool-ten-frame.js?v=19"></script>
 </body>
 </html>

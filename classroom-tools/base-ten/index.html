@@ -20,9 +20,9 @@
 <link rel="shortcut icon" href="../../favicon.ico">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
-<script src="../../js/theme.js?v=18"></script>
-<link rel="stylesheet" href="../../css/site.css?v=18">
-<link rel="stylesheet" href="../../css/tools.css?v=18">
+<script src="../../js/theme.js?v=19"></script>
+<link rel="stylesheet" href="../../css/site.css?v=19">
+<link rel="stylesheet" href="../../css/tools.css?v=19">
 </head>
 <body class="page-tool">
 <a class="skip" href="#main">Skip to the blocks</a>
@@ -39,21 +39,20 @@
     </ul>
   </nav>
 </header>
-<script src="../../js/teacher-name.js?v=18"></script>
+<script src="../../js/teacher-name.js?v=19"></script>
 
 <main id="main" class="tools-main">
-  <div class="tool-head">
+  <div class="tool-head compact">
     <div>
-      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <p class="tool-crumb"><a href="../manipulatives/">← Digital manipulatives</a></p>
       <h1>Base-ten blocks</h1>
-      <p class="tool-sub">Drag blocks onto the mat. Tap a block to pick it.</p>
     </div>
     <div class="tool-actions">
       <button type="button" class="tbtn" id="tidyBtn">Tidy up</button>
       <button type="button" class="tbtn warn" id="clearBtn">Clear</button>
     </div>
   </div>
-  <section class="stage" aria-label="Base-ten blocks mat">
+  <section class="stage bt-stage" aria-label="Base-ten blocks mat">
     <div class="readout">
       <div class="big" id="total" aria-live="polite">0</div>
       <div class="words" id="words">Add some blocks</div>
@@ -64,16 +63,19 @@
         <button type="button" class="tbtn" id="removeBtn" disabled>Remove</button>
       </div>
     </div>
-    <p class="status" id="status" role="status"></p>
     <div class="bt" id="bt">
-      <span class="bt-piece bt-probe" data-k="one" id="probe" aria-hidden="true"></span>
       <div class="bt-tray" id="tray">
         <button type="button" class="bt-src" data-k="hundred" aria-label="Add a hundred flat"><span class="bt-piece" data-k="hundred"></span>Hundred</button>
         <button type="button" class="bt-src" data-k="ten" aria-label="Add a ten rod"><span class="bt-piece" data-k="ten"></span>Ten</button>
         <button type="button" class="bt-src" data-k="one" aria-label="Add a one cube"><span class="bt-piece" data-k="one"></span>One</button>
       </div>
-      <div class="bt-mat touch-none" id="mat" aria-label="Mat. Drag blocks here."></div>
+      <div class="bt-mat touch-none" id="mat" aria-label="Mat. Drag blocks here.">
+        <div class="bt-zone" data-k="hundred" aria-hidden="true"><span>Hundreds</span></div>
+        <div class="bt-zone" data-k="ten" aria-hidden="true"><span>Tens</span></div>
+        <div class="bt-zone" data-k="one" aria-hidden="true"><span>Ones</span></div>
+      </div>
     </div>
+    <p class="status bt-toast" id="status" role="status"></p>
   </section>
 </main>
 
@@ -82,7 +84,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../../js/tools-common.js?v=18"></script>
-<script src="../../js/tool-base-ten.js?v=18"></script>
+<script src="../../js/tools-common.js?v=19"></script>
+<script src="../../js/tool-base-ten.js?v=19"></script>
 </body>
 </html>
