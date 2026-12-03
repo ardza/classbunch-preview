@@ -491,3 +491,37 @@ body.present #seasonFx,body.present #snowFx{z-index:40}
 .name-preview{font-size:1.2rem;margin:.2rem 0 .6rem}
 .name-preview strong{color:var(--teal-d)}
 .card[data-type^=tool-] .card-head{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0;margin:0;border:0}
+
+/* ---------- Settings page layout (v28): numbered sections, theme cards in two columns, name field and button on one row ---------- */
+.settings{max-width:72rem;counter-reset:setsec}
+.settings .cdp-hero h1{font-size:clamp(2.4rem,5vw,3.6rem)}
+.settings .cdp-sub{font-size:1.3rem}
+.settings .set-sec{position:relative;border-left:.7rem solid var(--teal-d);padding:1.2rem 1.5rem 1.4rem;counter-increment:setsec}
+.settings .set-sec h2{display:flex;align-items:center;gap:.7rem;font-size:1.8rem;margin:0 0 .4rem;line-height:1.15}
+.settings .set-sec h2::before{content:counter(setsec);flex:none;display:inline-grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:50%;border:.2rem solid var(--teal-d);font-size:1.3rem;font-weight:900;line-height:1}
+.settings .set-sec > .hint{font-size:1.2rem;line-height:1.45;margin:.2rem 0 1rem;color:var(--ink)}
+.settings .panel-note{font-size:1.1rem;margin:.7rem 0 0}.settings .panel-note:empty{display:none}
+.settings .theme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}
+.settings .theme-opt{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"sw name" "sw blurb" "strip strip" "fx fx";column-gap:1rem;align-content:start;padding:1rem 1.1rem}
+.settings .theme-opt > .theme-name{grid-area:name;font-size:1.4rem}
+.settings .theme-opt > .theme-blurb{grid-area:blurb;font-size:1.1rem;line-height:1.4;margin:.2rem 0 0}
+.settings .theme-opt > .theme-swatch{grid-area:sw;display:grid;grid-template-columns:repeat(2,2.1rem);gap:.35rem;align-self:start}
+.settings .theme-swatch i{width:2.1rem;height:2.1rem}
+.settings .theme-opt > .theme-strip{grid-area:strip;height:1.2rem;margin-top:.8rem}
+.settings .theme-opt > .fx-toggle{grid-area:fx;margin-top:.8rem;padding:.6rem .75rem;font-size:1.15rem;gap:.2rem .6rem}
+.settings .theme-opt > .fx-toggle input[type=checkbox]{width:1.6rem;height:1.6rem}
+.settings .fx-toggle .hint{font-size:1rem;line-height:1.4}
+.settings .theme-check{font-size:1rem;padding:.1rem .7rem;white-space:nowrap;background:var(--teal-d)}
+.settings .name-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1rem}
+.settings .name-row .name-field{flex:1 1 18rem;display:grid;gap:.3rem;margin:0}
+.settings .name-row .name-field span{font-size:1.2rem;font-weight:800}
+.settings .name-row .name-field input{max-width:none;width:100%}
+.settings .name-preview{font-size:1.3rem;margin:1rem 0 0}
+.settings #moreSettings .hint{margin-bottom:0}
+@media (max-width:30rem){
+  .settings{padding-left:.8rem;padding-right:.8rem}
+  .settings .set-sec{border-left-width:.5rem;padding:1rem .9rem 1.1rem}
+  .settings .set-sec h2{font-size:1.6rem}
+  .settings .theme-opt{grid-template-columns:1fr;grid-template-areas:"name" "blurb" "sw" "strip" "fx"}
+  .settings .theme-opt > .theme-swatch{display:flex;margin-top:.6rem}
+}

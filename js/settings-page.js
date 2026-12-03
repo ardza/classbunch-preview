@@ -1,15 +1,15 @@
-/* Settings page: theme picker. Themes are CSS variables (css/site.css); js/theme.js saves and applies the choice. */
+/* Settings page: theme picker, teacher name, lava lamp options. Themes are CSS variables (css/site.css); js/theme.js saves and applies the choice. */
 (function () {
   'use strict';
   var T = window.MATheme, grid = document.getElementById('themeGrid'), note = document.getElementById('themeNote');
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var HINTS = {
-    fall: 'Gentle falling leaves, and a little leaf drift on top of the widgets. Off if you prefer less motion.',
-    winter: 'Gentle falling snow, and a little snow on top of the widgets. Off if you prefer less motion.',
-    spring: 'A few butterflies and bees wander the page and sometimes land on a widget. Off if you prefer less motion.',
-    ocean: 'Gentle waves along the bottom, a few seagulls, bubbles and a little crab. Off if you prefer less motion.',
-    western: 'A tumbleweed rolls slowly along the bottom and a little dust drifts by. Off if you prefer less motion.',
-    lava: 'A bubbling lava-lamp background. Turn this off for a still page — your colors stay. Off if you prefer less motion.'
+    fall: 'Leaves fall slowly, with a few drifting over the boxes. Turn off for a calmer page.',
+    winter: 'Snow falls slowly, with a little snow on top of the boxes. Turn off for a calmer page.',
+    spring: 'A few butterflies and bees wander around and sometimes land on a box. Turn off for a calmer page.',
+    ocean: 'Waves, seagulls, bubbles and a little crab move along the bottom. Turn off for a calmer page.',
+    western: 'A tumbleweed rolls along the bottom and a little dust drifts by. Turn off for a calmer page.',
+    lava: 'Lava lamp blobs move in the background. Turn off for a still page; your colors stay.'
   };
   function syncToggles() {
     var on = T.fxOn();
@@ -19,7 +19,7 @@
   T.THEMES.forEach(function (t) {
     var lab = el('label', 'theme-opt tp-' + t.id), inp = el('input'); inp.type = 'radio'; inp.name = 'theme'; inp.value = t.id; inp.checked = t.id === cur;
     inp.setAttribute('aria-describedby', 'tb-' + t.id);
-    var name = el('span', 'theme-name'); name.append(el('span', null, t.name), el('span', 'theme-check', 'In use'));
+    var name = el('span', 'theme-name'); name.append(el('span', null, t.name), el('span', 'theme-check', '✓ Selected'));
     var sw = el('span', 'theme-swatch'); sw.setAttribute('aria-hidden', 'true'); ['s1', 's2', 's3', 's4'].forEach(function (c) { sw.appendChild(el('i', c)); });
     var bl = el('span', 'theme-blurb', t.blurb); bl.id = 'tb-' + t.id; bl.style.display = 'block';
     lab.append(inp, name, bl, sw);
@@ -29,8 +29,8 @@
       lab.appendChild(strip);
     }
     inp.addEventListener('change', function () {
-      if (!inp.checked) return; T.set(t.id); note.textContent = t.name + ' theme is on.'; if (window.renderLavaThemePanel) window.renderLavaThemePanel();
-      var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = t.name + ' theme is on'; }, 30);
+      if (!inp.checked) return; T.set(t.id); note.textContent = 'Theme changed to ' + t.name + '.'; if (window.renderLavaThemePanel) window.renderLavaThemePanel();
+      var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = 'Theme changed to ' + t.name; }, 30);
     });
     if (HINTS[t.id]) {
       var wrap = el('span', 'fx-toggle snow-toggle');
@@ -60,9 +60,9 @@
     inp.value = N.isDefault() ? '' : N.get(); show();
     inp.addEventListener('input', function () {
       var used = N.set(inp.value); show();
-      nn.textContent = inp.value.trim() ? 'Saved. The header now says “' + N.school() + '”.' : 'Empty, so the default name is used.';
+      nn.textContent = inp.value.trim() ? 'Saved. The top bar now reads “' + N.school() + '”.' : 'Blank, so the default name is used.';
     });
-    document.getElementById('nameReset').addEventListener('click', function () { inp.value = ''; N.set(''); show(); nn.textContent = 'Back to the default name.'; inp.focus(); });
+    document.getElementById('nameReset').addEventListener('click', function () { inp.value = ''; N.set(''); show(); nn.textContent = 'Using the default name again.'; inp.focus(); });
     window.addEventListener('storage', function (e) { if (e.key === T.KEY) { inp.value = N.isDefault() ? '' : N.get(); show(); } });
   })();
   window.addEventListener('storage', function (e) {

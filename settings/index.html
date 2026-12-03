@@ -20,8 +20,8 @@
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../js/theme.js?v=27"></script>
-<link rel="stylesheet" href="../css/site.css?v=27">
+<script src="../js/theme.js?v=28"></script>
+<link rel="stylesheet" href="../css/site.css?v=28">
 </head>
 <body class="page-settings">
 <a class="skip" href="#main">Skip to the settings</a>
@@ -39,34 +39,36 @@
     </ul>
   </nav>
 </header>
-<script src="../js/teacher-name.js?v=27"></script>
+<script src="../js/teacher-name.js?v=28"></script>
 
 <main id="main" class="cdp settings">
   <div class="cdp-hero">
     <h1>Settings</h1>
-    <p class="cdp-sub">Your choices are saved in this browser, on this device only.</p>
+    <p class="cdp-sub">Changes save by themselves. They stay on this computer only.</p>
   </div>
   <noscript><p class="noscript">Settings need JavaScript turned on.</p></noscript>
 
-  <section class="cdp-card" aria-labelledby="h-name">
-    <h2 id="h-name">Teacher name</h2>
-    <p class="hint">This name shows in the header, the page titles and the footer on every page. Leave it empty to use “Mrs. Ardagna”.</p>
-    <label class="field name-field"><span>Teacher name</span><input type="text" id="teacherName" maxlength="40" autocomplete="off" placeholder="Mrs. Ardagna"></label>
-    <p class="name-preview">The header will say: <strong id="namePreview"></strong></p>
-    <div class="panel-row"><button type="button" class="btn big" id="nameReset">Use the default name</button></div>
-    <p class="panel-note" id="nameNote" role="status"></p>
-  </section>
-
-  <section class="cdp-card" aria-labelledby="h-theme">
-    <h2 id="h-theme">Theme</h2>
-    <p class="hint">Pick a look for the whole site. It changes right away and is remembered next time. It also works in Present mode. (Quiet Time keeps its own look.)</p>
+  <section class="cdp-card set-sec" aria-labelledby="h-theme">
+    <h2 id="h-theme">Choose a theme</h2>
+    <p class="hint">Tap a card. The whole site changes right away, and Present mode uses it too. Quiet Time keeps its own look.</p>
     <fieldset class="theme-grid" id="themeGrid"><legend class="sr">Theme</legend></fieldset>
     <p class="panel-note" id="themeNote" role="status"></p>
   </section>
 
-  <section class="cdp-card" id="moreSettings" aria-labelledby="h-more">
-    <h2 id="h-more">More options</h2>
-    <p class="hint">There is nothing else to set yet. New options will be added here as the site grows.</p>
+  <section class="cdp-card set-sec" aria-labelledby="h-name">
+    <h2 id="h-name">Your name on the site</h2>
+    <p class="hint">It shows in the top bar, the page titles and the footer. Leave it blank to use “Mrs. Ardagna”.</p>
+    <div class="name-row">
+      <label class="field name-field"><span>Name to show</span><input type="text" id="teacherName" maxlength="40" autocomplete="off" placeholder="Mrs. Ardagna"></label>
+      <button type="button" class="btn big" id="nameReset">Use the default name</button>
+    </div>
+    <p class="name-preview">The top bar will read: <strong id="namePreview"></strong></p>
+    <p class="panel-note" id="nameNote" role="status"></p>
+  </section>
+
+  <section class="cdp-card set-sec" id="moreSettings" aria-labelledby="h-more">
+    <h2 id="h-more">Other settings</h2>
+    <p class="hint">Nothing else to change for now. New settings will show up here.</p>
   </section>
 </main>
 
@@ -75,7 +77,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../js/settings-page.js?v=27"></script>
-<script src="../js/season.js?v=27"></script>
+<script src="../js/settings-page.js?v=28"></script>
+<script src="../js/season.js?v=28"></script>
 </body>
 </html>
