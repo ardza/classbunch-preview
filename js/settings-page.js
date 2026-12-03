@@ -8,7 +8,8 @@
     winter: 'Gentle falling snow, and a little snow on top of the widgets. Off if you prefer less motion.',
     spring: 'A few butterflies and bees wander the page and sometimes land on a widget. Off if you prefer less motion.',
     ocean: 'Gentle waves along the bottom, a few seagulls, bubbles and a little crab. Off if you prefer less motion.',
-    western: 'A tumbleweed rolls slowly along the bottom and a little dust drifts by. Off if you prefer less motion.'
+    western: 'A tumbleweed rolls slowly along the bottom and a little dust drifts by. Off if you prefer less motion.',
+    lava: 'A bubbling lava-lamp background. Turn this off for a still page — your colors stay. Off if you prefer less motion.'
   };
   function syncToggles() {
     var on = T.fxOn();
@@ -24,7 +25,7 @@
     var bl = el('span', 'theme-blurb', t.blurb); bl.id = 'tb-' + t.id; bl.style.display = 'block';
     lab.append(inp, name, bl, sw, strip);
     inp.addEventListener('change', function () {
-      if (!inp.checked) return; T.set(t.id); note.textContent = t.name + ' theme is on.';
+      if (!inp.checked) return; T.set(t.id); note.textContent = t.name + ' theme is on.'; if (window.renderLavaThemePanel) window.renderLavaThemePanel();
       var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = t.name + ' theme is on'; }, 30);
     });
     if (HINTS[t.id]) {
@@ -65,6 +66,67 @@
     var c = T.get(); Array.prototype.forEach.call(grid.querySelectorAll('input[name=theme]'), function (i) { i.checked = i.value === c; });
     syncToggles();
   });
+  function el2(tag, attrs) {
+    var e = document.createElement(tag); attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k]; if (v == null || v === false) return;
+      if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
+    return e;
+  }
+  var lavaBox = el2('div', { class: 'lava-theme-panel', id: 'lavaThemePanel', hidden: true });
+  grid.parentNode.insertBefore(lavaBox, note);
+  function swatchBg(p) {
+    if (p.rainbow) return 'linear-gradient(135deg,#ff4e50,#ffd000,#2cdc7c,#4facfe,#a45cff)';
+    return 'radial-gradient(circle at 32% 74%,' + p.wax1 + ' 0 18%,transparent 20%),radial-gradient(circle at 66% 42%,' + p.wax2 + ' 0 15%,transparent 17%),linear-gradient(180deg,' + p.glow + '55,' + p.liquid + ')';
+  }
+  function renderLavaThemePanel() {
+    var show = T.get() === 'lava';
+    lavaBox.hidden = !show;
+    if (!show) return;
+    var Bg = window.MALavaBg;
+    if (!Bg) { lavaBox.textContent = 'Loading lava lamp settings…'; setTimeout(renderLavaThemePanel, 50); return; }
+    var L = Bg.settings();
+    lavaBox.textContent = '';
+    lavaBox.append(el2('h3', { id: 'lavaTuneH', text: 'Lava lamp colors and intensity' }),
+      el2('p', { class: 'panel-note', text: 'These are the same looks and sliders as the Quiet Time lava lamp. They are saved in this browser with your theme (they do not change the Quiet Time lamp).' }));
+    var sw = el2('div', { class: 'slt-swatches', role: 'group', 'aria-label': 'Lamp looks' });
+    Bg.PRESETS.forEach(function (p) {
+      sw.append(el2('button', { type: 'button', class: 'slt-swatch' + (L.preset === p.id ? ' on' : ''), 'data-preset': p.id, 'aria-pressed': String(L.preset === p.id), onclick: function () { Bg.setPreset(p.id); renderLavaThemePanel(); } },
+        el2('span', { class: 'slt-art' }), el2('span', { class: 'slt-name', text: (L.preset === p.id ? '✓ ' : '') + p.name })));
+      sw.lastChild.querySelector('.slt-art').style.background = swatchBg(p);
+    });
+    lavaBox.append(el2('h4', { text: 'Pick a look' }), sw);
+    function colorRow(k, label) {
+      var inp = el2('input', { type: 'color', id: 'slt_' + k, value: L.rainbow ? Bg.colors()[{ wax1: 'w1', wax2: 'w2', liquid: 'liq', glow: 'glow' }[k]] : L[k], 'aria-label': label, oninput: function (e) { Bg.set(k, e.target.value); renderLavaThemePanel(); } });
+      return el2('label', { class: 'slt-color' }, el2('span', { text: label }), inp);
+    }
+    lavaBox.append(el2('h4', { text: 'Make your own' }),
+      colorRow('wax1', 'Wax color 1'), colorRow('wax2', 'Wax color 2'), colorRow('liquid', 'Liquid color'), colorRow('glow', 'Room glow'));
+    if (L.rainbow) lavaBox.append(el2('p', { class: 'panel-note', text: 'Rainbow is on. Pick a color to switch it off.' }));
+    function slider(k, label, min, max, fmt) {
+      var out = el2('output', { id: 'slt_' + k + 'Out', text: fmt(L[k]) });
+      var r = el2('input', { type: 'range', id: 'slt_' + k, min: String(min), max: String(max), step: '1', value: String(L[k]), 'aria-label': label, oninput: function (e) { Bg.set(k, +e.target.value); out.textContent = fmt(+e.target.value); } });
+      return el2('div', { class: 'slt-slide' }, el2('span', { text: label }), r, out);
+    }
+    var spark = el2('label', { class: 'slt-switch', id: 'sltSparkleLab' }, el2('input', { type: 'checkbox', id: 'slt_sparkle' }), el2('span', { text: '✨ Sparkle' }));
+    spark.querySelector('input').checked = !!L.sparkle;
+    spark.querySelector('input').addEventListener('change', function (e) { Bg.set('sparkle', e.target.checked); });
+    lavaBox.append(el2('h4', { text: 'Fine tune' }), spark,
+      slider('glowStr', 'Glow', 0, 100, function (v) { return v + '%'; }),
+      slider('size', 'Blob size', 0, 100, function (v) { return v + '%'; }),
+      slider('count', 'Blobs', 4, 14, function (v) { return String(v); }),
+      slider('speed', 'Speed', 0, 100, function (v) { return v + '%'; }),
+      slider('heat', 'Heat', 0, 100, function (v) { return v + '%'; }),
+      el2('button', { type: 'button', class: 'tbtn', id: 'sltReset', text: 'Reset to Sunset', onclick: function () { Bg.reset(); renderLavaThemePanel(); } }));
+  }
+  window.renderLavaThemePanel = renderLavaThemePanel;
+  renderLavaThemePanel();
+  document.addEventListener('ma:theme', renderLavaThemePanel);
+
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) {
     navigator.serviceWorker.register('../sw.js').then(function (r) { r.update(); }).catch(function () {});
   }

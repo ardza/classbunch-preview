@@ -480,6 +480,7 @@
       const el = UI.el, t = (k, v) => I18N.t(k, v);
       const root = document.getElementById('app');
       panel = el('aside', { id: 'monkeyPanel', role: 'dialog', 'aria-label': t('mkSettings') });
+      let confirmBest = false;
       root.append(panel); draw();
       function draw() {
         const st = panel.querySelector('.lp-body') ? panel.querySelector('.lp-body').scrollTop : 0;
@@ -488,12 +489,20 @@
           el('span', { text: 'Add a monkey every' }),
           el('input', { type: 'range', id: 'mk_interval', min: String(MIN_I), max: String(MAX_I), step: '5', value: String(L.interval), oninput: e => Monkeys.set('interval', e.target.value) }),
           el('output', { id: 'mk_intervalOut', text: fmtSec(L.interval) }));
+        const bestNote = el('p', { class: 'lp-note', id: 'mk_bestNote', text: L.best ? ('Best chain so far: ' + L.best + (L.best === 1 ? ' monkey' : ' monkeys') + '.') : 'No best chain yet — it is saved in this browser.' });
+        const resetBest = confirmBest
+          ? el('div', { class: 'lp-confirm', id: 'mkBestConfirm', role: 'group', 'aria-label': 'Reset the best chain?' },
+              el('p', { class: 'lp-note', text: 'Reset the best chain to zero? This cannot be undone.' }),
+              el('button', { type: 'button', class: 'lp-reset', id: 'mkBestYes', onclick: function () { L.best = 0; save(); confirmBest = false; draw(); } }, 'Yes, reset best'),
+              el('button', { type: 'button', class: 'lp-reset', id: 'mkBestNo', onclick: function () { confirmBest = false; draw(); } }, 'Keep it'))
+          : el('button', { type: 'button', class: 'lp-reset', id: 'mkBestReset', onclick: function () { confirmBest = true; draw(); } }, 'Reset best');
         panel.append(
           el('div', { class: 'lp-head' }, el('h2', { text: '🐒 ' + t('mkSettings') }), el('button', { class: 'lp-x', 'aria-label': t('close'), onclick: () => Monkeys.closePanel() }, '×')),
           el('div', { class: 'lp-body' },
             el('p', { class: 'lp-note', text: 'While the room stays under the noise limit, a new monkey links onto the chain on this timer. There is no limit — the tree grows and the view zooms out so you can still see all of them. If the meter goes over, they all fall and it starts with one again.' }),
             slider,
-            el('p', { class: 'lp-note', text: L.best ? ('Best chain so far: ' + L.best + (L.best === 1 ? ' monkey' : ' monkeys') + '.') : 'No best chain yet — it is saved in this browser.' }),
+            bestNote,
+            resetBest,
             el('button', { class: 'lp-reset', onclick: () => { L.interval = DEFAULTS.interval; save(); draw(); } }, 'Back to 1 minute')));
         panel.querySelector('.lp-body').scrollTop = st;
       }

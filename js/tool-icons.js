@@ -57,7 +57,7 @@ window.MAToolIcons = {
  "games": {
   "title": "Games",
   "href": "games/",
-  "desc": "Matching: a memory game that uses your unit vocabulary.",
+  "desc": "Matching, Password, Hangman, Word Scramble and Bingo, using your unit vocabulary.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"10\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#0E6F78\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"31\" y=\"52\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"900\" fill=\"#fff\" font-family=\"sans-serif\">?</text><rect x=\"58\" y=\"22\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"79\" y=\"58\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">sum</text><rect x=\"106\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"127\" y=\"50\" text-anchor=\"middle\" font-size=\"26\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">+</text><path d=\"M20 88h120\" stroke=\"#B83A25\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 12\"/></svg>"
  },
  "document": {

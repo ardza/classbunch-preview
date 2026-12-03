@@ -565,7 +565,7 @@
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
       h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
       h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart, scoreboard, x-y grid, spinning wheel, dice, document' })),
-      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: 'Matching: a memory game with your unit vocabulary' })),
+      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: 'Matching, Password, Hangman, Word Scramble and Bingo' })),
       h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })))));
   };
 

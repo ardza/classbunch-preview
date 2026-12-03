@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Scramble · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="Unscramble unit vocabulary words. The meaning is shown as a hint. Play as a class or in teams.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/games/scramble/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Word Scramble · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="Unscramble unit vocabulary words. The meaning is shown as a hint. Play as a class or in teams.">
+<meta property="og:url" content="https://mrsardagna.com/games/scramble/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=24"></script>
+<link rel="stylesheet" href="../../css/site.css?v=24">
+<link rel="stylesheet" href="../../css/tools.css?v=24">
+<link rel="stylesheet" href="../../css/games.css?v=24">
+</head>
+<body class="page-tool page-games page-scramble ">
+<a class="skip" href="#main">Skip to the game</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/">Tools</a></li>
+      <li><a href="../../games/" aria-current="page">Games</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=24"></script>
+
+<main id="main" class="tools-main mt-main">
+  <section id="vPick" aria-labelledby="pickH">
+    <div class="tool-head">
+      <div>
+        <p class="tool-crumb"><a href="../">← Games</a></p>
+        <h1 id="pickH">Word Scramble</h1>
+        <p class="tool-sub">Unscramble the unit word. The meaning is shown as a hint. Tap letters to build your answer.</p>
+      </div>
+      <div class="tool-actions"><button type="button" class="tbtn" id="editBtn">✎ Edit units and words</button></div>
+    </div>
+    <div class="mt-opts">
+      <div class="mt-optrow"><span class="mt-lab" id="playLab">Who is playing?</span><span class="mt-grp" id="playerBtns" role="group" aria-labelledby="playLab"></span><span class="mt-grp" id="teamCountBtns" role="group" aria-label="How many teams" hidden></span></div>
+    </div>
+    <h2 class="mt-h2" id="unitsH">Pick a unit</h2>
+    <div class="mt-units" id="unitGrid" role="group" aria-labelledby="unitsH"></div>
+  </section>
+
+  <section id="vPlay" aria-label="Word Scramble game" hidden>
+    <div class="mt-hud">
+      <button type="button" class="tbtn" id="unitsBtn">← Units</button>
+      <h1 class="mt-name" id="hudName"></h1>
+    </div>
+    <div class="mt-teams" id="teamBar" hidden role="group" aria-label="Teams"></div>
+    <div class="sc-stage">
+      <p class="hg-hint" id="scHint"></p>
+      <div class="sc-answer" id="scAnswer" aria-label="Your answer"></div>
+      <p class="hg-status" id="scMsg"></p>
+      <div class="sc-pool" id="scPool" role="group" aria-label="Scrambled letters"></div>
+      <div class="pw-actions">
+        <button type="button" class="tbtn primary lg" id="scCheck">Check</button>
+        <button type="button" class="tbtn lg" id="scClear">Clear</button>
+        <button type="button" class="tbtn lg" id="scReveal">Reveal</button>
+        <button type="button" class="tbtn lg" id="scSkip">Skip</button>
+        <button type="button" class="tbtn primary lg" id="scNext" hidden>Next word</button>
+      </div>
+    </div>
+    <div class="mt-win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="mt-wincard">
+        <h2 id="winTitle"></h2>
+        <p id="winSub"></p>
+        <div class="mt-winbtns">
+          <button type="button" class="tbtn primary" id="winAgain">▶ Play again</button>
+          <button type="button" class="tbtn" id="winUnits">Pick a unit</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="vEdit" aria-labelledby="edH" hidden></section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom games · Your units and words stay on this computer.</p>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=24"></script>
+<script src="../../js/games-data.js?v=24"></script>
+<script src="../../js/games-common.js?v=24"></script>
+<script src="../../js/game-scramble.js?v=24"></script>
+</body>
+</html>

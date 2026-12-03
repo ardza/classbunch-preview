@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bingo · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="Bingo cards from your unit vocabulary. The teacher calls the meanings; students mark the matching words. Print or play on the projector.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/games/bingo/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Bingo · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="Bingo cards from your unit vocabulary. The teacher calls the meanings; students mark the matching words. Print or play on the projector.">
+<meta property="og:url" content="https://mrsardagna.com/games/bingo/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=24"></script>
+<link rel="stylesheet" href="../../css/site.css?v=24">
+<link rel="stylesheet" href="../../css/tools.css?v=24">
+<link rel="stylesheet" href="../../css/games.css?v=24">
+</head>
+<body class="page-tool page-games page-bingo ">
+<a class="skip" href="#main">Skip to the game</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/">Tools</a></li>
+      <li><a href="../../games/" aria-current="page">Games</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=24"></script>
+
+<main id="main" class="tools-main mt-main">
+  <section id="vPick" aria-labelledby="pickH">
+    <div class="tool-head">
+      <div>
+        <p class="tool-crumb"><a href="../">← Games</a></p>
+        <h1 id="pickH">Bingo</h1>
+        <p class="tool-sub">Make bingo cards from a unit. You call the meanings; students mark the matching word. Print the cards, or play one on the projector.</p>
+      </div>
+      <div class="tool-actions"><button type="button" class="tbtn" id="editBtn">✎ Edit units and words</button></div>
+    </div>
+    <div class="mt-opts">
+      <div class="mt-optrow"><span class="mt-lab" id="cardLab">How many cards?</span><span class="mt-grp" id="cardCountBtns" role="group" aria-labelledby="cardLab"></span></div>
+    </div>
+    <h2 class="mt-h2" id="unitsH">Pick a unit</h2>
+    <div class="mt-units" id="unitGrid" role="group" aria-labelledby="unitsH"></div>
+  </section>
+
+  <section id="vPlay" aria-label="Bingo game" hidden>
+    <div class="mt-hud">
+      <button type="button" class="tbtn" id="unitsBtn">← Units</button>
+      <h1 class="mt-name" id="hudName"></h1>
+      <div class="mt-stats" role="group" aria-label="Status">
+        <span class="mt-stat"><small>Call</small><b><span id="bgCallN">0</span>/<span id="bgCallTotal">0</span></b></span>
+      </div>
+      <button type="button" class="tbtn" id="bgPrintBtn">🖨 Print cards</button>
+    </div>
+    <div class="bg-stage">
+      <div class="bg-caller">
+        <p class="bg-def" id="bgDef"></p>
+        <p class="bg-ans" id="bgAns"></p>
+        <div class="pw-actions">
+          <button type="button" class="tbtn primary lg" id="bgNext">Next call</button>
+        </div>
+      </div>
+      <div class="bg-live">
+        <div class="bg-nav">
+          <button type="button" class="tbtn" id="bgPrevCard">← Prev card</button>
+          <button type="button" class="tbtn" id="bgNextCard">Next card →</button>
+        </div>
+        <div id="bgCardWrap"></div>
+      </div>
+    </div>
+    <div class="bg-print-sheet" id="bgPrint"></div>
+    <div class="bg-call-list" id="bgCallList"></div>
+  </section>
+
+  <section id="vEdit" aria-labelledby="edH" hidden></section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom games · Your units and words stay on this computer.</p>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=24"></script>
+<script src="../../js/games-data.js?v=24"></script>
+<script src="../../js/games-common.js?v=24"></script>
+<script src="../../js/game-bingo.js?v=24"></script>
+</body>
+</html>

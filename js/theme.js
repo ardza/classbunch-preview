@@ -10,7 +10,8 @@
     { id: 'spring', name: 'Spring', blurb: 'Fresh green, pink blossoms, butterflies and bees.', color: '#2C7A43' },
     { id: 'summer', name: 'Summer', blurb: 'Sunny yellow and sky blue.', color: '#00708F' },
     { id: 'ocean', name: 'Ocean', blurb: 'Sandy sun and sea blue, with waves, shells, starfish, seagulls and a little crab.', color: '#0A7C94' },
-    { id: 'western', name: 'Western', blurb: 'Leather, wood and desert tones under a dusty sunset, with hats, boots, horseshoes, stars and cacti.', color: '#8A4B1F' }
+    { id: 'western', name: 'Western', blurb: 'Leather, wood and desert tones under a dusty sunset, with hats, boots, horseshoes, stars and cacti.', color: '#8A4B1F' },
+    { id: 'lava', name: 'Lava Lamp', blurb: 'A bubbling lava-lamp background you can color and tune, with the same looks as the Quiet Time lamp.', color: '#5B2A7A' }
   ];
   function valid(id) { return THEMES.some(function (t) { return t.id === id; }); }
   function readAll() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }
@@ -44,4 +45,14 @@
   document.addEventListener('DOMContentLoaded', function () { paint(get()); });
   window.addEventListener('storage', function (e) { if (e.key === KEY) paint(get()); });   // another tab changed it
   root.MATheme = { THEMES: THEMES, KEY: KEY, valid: valid, get: get, set: set, readAll: readAll, fxOn: fxOn, setFx: setFx, snowOn: snowOn, setSnow: setSnow };
+  /* Load the Lava Lamp background on every page that already loads theme.js. */
+  (function () {
+    if (root.MALavaBg) return;
+    var tag = document.currentScript || document.querySelector('script[src*="theme.js"]');
+    if (!tag || !tag.src) return;
+    var s = document.createElement('script');
+    var q = tag.src.indexOf('?');
+    s.src = tag.src.replace(/theme\.js[^/]*$/, 'lava-bg.js' + (q >= 0 ? tag.src.slice(q) : ''));
+    tag.parentNode.insertBefore(s, tag.nextSibling);
+  })();
 })(window);
