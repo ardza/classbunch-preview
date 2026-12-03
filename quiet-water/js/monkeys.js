@@ -9,8 +9,12 @@
   const KEY = 'qw:monkeys';
   const DEFAULTS = { interval: 60 };
   const MIN_I = 15, MAX_I = 300;
-  const UNIT = 100;                 // world length of one hanging monkey (hands to feet)
+  const UNIT = 100;                 // world length of one hanging monkey (hands at 0, feet at UNIT)
   const TOP_UI = 86, BOT_UI = 78;   // screen margins so the chain sits below the top bar and above the count
+  /* Canvas rotate(ang) maps local (0, len) — +y down — to (-sin(ang)*len, cos(ang)*len).
+     Every pose, visibility, and stroke must use this so hands stay pinned to the feet above. */
+  function along(ang, len) { return { x: -Math.sin(ang) * len, y: Math.cos(ang) * len }; }
+  function footOf(p, len) { const d = along(p.ang, len == null ? UNIT : len); return { x: p.x + d.x, y: p.y + d.y }; }
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   Object.assign(I18N.dicts.en, {
@@ -103,18 +107,20 @@
 
   function poses(t) {
     const n = hanging.length, W = worldOf(Math.max(n, 1));
-    let x = W.hookX, y = W.hookY, ang = 0;
+    const tt = t || tAbs;
+    /* A light pendulum at the hook plus a tiny per-joint wave. Joints stay pinned: each monkey's
+       hands sit exactly on the previous monkey's feet (or the hook). Hang mostly straight. */
+    let ang = reduceMotion ? 0 : Math.sin(tt * 1.15) * 0.045;
+    const amp = reduceMotion ? 0 : 0.016 / Math.sqrt(1 + n / 40);
+    let x = W.hookX, y = W.hookY;
     return hanging.map((m, i) => {
       const age = Math.max(0, tAbs - (m.born || 0));
-      /* Intro is only a visual swing for a newly added monkey — it is not inherited by the rest of the chain
-         (that would curl a setCount() stack into a spiral). */
-      const intro = reduceMotion ? 0 : (1 - Math.min(1, age / 0.7)) * 0.45;
-      const amp = 0.085 / Math.sqrt(1 + n / 25);
-      const sway = reduceMotion ? 0 : Math.sin((t || tAbs) * 1.35 - i * 0.5) * amp;
-      ang += sway;
-      const p = { x, y, ang: ang + intro, pal: m.pal, id: m.id, unit: UNIT };
-      x += Math.sin(ang) * UNIT;
-      y += Math.cos(ang) * UNIT;
+      const intro = reduceMotion ? 0 : (1 - Math.min(1, age / 0.7)) * 0.28;
+      ang += Math.sin(tt * 1.3 - i * 0.45) * amp;
+      const drawAng = ang + intro;
+      const p = { x, y, ang: drawAng, pal: m.pal, id: m.id, unit: UNIT };
+      const f = footOf(p);
+      x = f.x; y = f.y;
       return p;
     });
   }
@@ -317,8 +323,8 @@
     const vw = lastVw, vh = lastVh, ps = poses(tAbs), px = UNIT * cam.scale;
     const boxes = ps.map(p => {
       const s = toScreen(p.x, p.y);
-      const ca = Math.cos(p.ang), sa = Math.sin(p.ang);
-      const feet = toScreen(p.x + sa * UNIT, p.y + ca * UNIT);
+      const fw = footOf(p);
+      const feet = toScreen(fw.x, fw.y);
       const pad = px * 0.25;
       const top = Math.min(s.y, feet.y) - pad, bot = Math.max(s.y, feet.y) + pad;
       const left = Math.min(s.x, feet.x) - pad, right = Math.max(s.x, feet.x) + pad;
@@ -334,6 +340,28 @@
       return { count: hanging.length, falling: falling.length, isFalling: falling.length > 0, best: L.best, interval: L.interval, addT, mode: lastMode, scale: cam.scale, px: vis.px, allVisible: vis.all };
     },
     visibility,
+    /* Geometric hand-to-foot gaps for tests. World units use the same along()/footOf() as drawing. */
+    links() {
+      const W = worldOf(Math.max(hanging.length, 1));
+      const ps = poses(tAbs);
+      const hook = toScreen(W.hookX, W.hookY);
+      const items = ps.map(p => {
+        const hands = toScreen(p.x, p.y);
+        const fw = footOf(p);
+        return { hands, feet: toScreen(fw.x, fw.y), handsW: { x: p.x, y: p.y }, feetW: fw, ang: p.ang };
+      });
+      const gaps = [];
+      for (let i = 0; i < items.length; i++) {
+        const prev = i === 0 ? { x: hook.x, y: hook.y } : items[i - 1].feet;
+        const prevW = i === 0 ? { x: W.hookX, y: W.hookY } : items[i - 1].feetW;
+        const dx = items[i].hands.x - prev.x, dy = items[i].hands.y - prev.y;
+        const dwx = items[i].handsW.x - prevW.x, dwy = items[i].handsW.y - prevW.y;
+        gaps.push({ i, px: Math.hypot(dx, dy), world: Math.hypot(dwx, dwy) });
+      }
+      let maxPx = 0, maxWorld = 0;
+      for (const g of gaps) { if (g.px > maxPx) maxPx = g.px; if (g.world > maxWorld) maxWorld = g.world; }
+      return { count: ps.length, scale: cam.scale, px: UNIT * cam.scale, gaps, maxPx, maxWorld };
+    },
     reset() { resetChain(1); lastMode = 'idle'; previewed = false; snapCam(lastVw, lastVh, 1); },
     setCount(n) {
       n = Math.max(1, Math.round(+n || 1));
@@ -421,8 +449,8 @@
             const s = toScreen(ps[k].x, ps[k].y);
             if (k === i) c.moveTo(s.x, s.y); else c.lineTo(s.x, s.y);
             if (k === j - 1) {
-              const ca = Math.cos(ps[k].ang), sa = Math.sin(ps[k].ang);
-              const f = toScreen(ps[k].x + sa * UNIT, ps[k].y + ca * UNIT);
+              const fw = footOf(ps[k]);
+              const f = toScreen(fw.x, fw.y);
               c.lineTo(f.x, f.y);
             }
           }
