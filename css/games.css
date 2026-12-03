@@ -17,6 +17,7 @@
 .mt-unit .un{font-size:1.6rem;font-weight:900;line-height:1.15}
 .mt-unit .uc{grid-column:2;font-size:1.2rem;font-weight:800;color:var(--muted)}
 .mt-empty{font-size:1.3rem;font-weight:700;color:var(--muted)}
+.mt-unit.mt-new{--uc:#5B3FA8;border-style:dashed;background:#f4eefc}
 
 /* playing */
 #vPlay{position:relative;display:flex;flex-direction:column;gap:.6rem;height:calc(100vh - var(--hdrh,64px) - 1.6rem);height:calc(100dvh - var(--hdrh,64px) - 1.6rem);min-height:26rem}

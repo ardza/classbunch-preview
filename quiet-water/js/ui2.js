@@ -28,8 +28,9 @@
     const again = () => { A.save(); UI.refreshSettings(true); UI.syncOverlays(); };
 
     const fun = A.isFun;
-    body.append(el('p', { class: 'chapter-line', id: 'chapterSettings', text: fun ? (A.funId === 'states' ? t('stName') : t('lavaName')) : t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }));
-    if (fun) body.append(el('div', { class: 'set-sec' }, A.funId === 'states' ? el('button', { class: 'btn pri', id: 'setMapOptions', onclick: () => { UI.closeAll(); States.openOptions(); } }, '🗺️ ' + t('mapOptions')) : el('button', { class: 'btn pri', id: 'setLampColors', onclick: () => { UI.closeAll(); Lava.openPanel(); } }, '🎨 ' + t('lampColors'))));
+    const fm = fun ? A.funMeta() : null;
+    body.append(el('p', { class: 'chapter-line', id: 'chapterSettings', text: fun ? fm.name : t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }));
+    if (fun) body.append(el('div', { class: 'set-sec' }, el('button', { class: 'btn pri', id: fm.setBtnId, onclick: () => { UI.closeAll(); fm.options(); } }, fm.optionsIcon + ' ' + fm.optionsLabel)));
     /* microphone */
     const devSel = el('select', { id: 'micSel', 'aria-label': t('microphone'), onchange: async e => { const ok = await A.connectMic(e.target.value); UI.toast(ok ? t('micConnected') : t('blockedDenied')); UI.refreshSettings(true); } }, el('option', { value: '', text: t('micDefault') }));
     QAudio.listDevices().then(ds => { ds.forEach((d, i) => devSel.append(el('option', { value: d.deviceId, text: d.label || t('micNumbered', { n: i + 1 }), selected: S.deviceId === d.deviceId ? 'selected' : null }))); });

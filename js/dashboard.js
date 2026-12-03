@@ -558,7 +558,7 @@
   BUILD.quiet = function (it) {
     var art = h('div', { class: 'wave', 'aria-hidden': 'true' });
     art.innerHTML = '<svg viewBox="0 0 200 70" preserveAspectRatio="none" focusable="false"><path d="M0 30 Q25 10 50 30 T100 30 T150 30 T200 30 V70 H0Z" fill="#ffffff" opacity=".35"/><path d="M0 42 Q25 24 50 42 T100 42 T150 42 T200 42 V70 H0Z" fill="#ffffff" opacity=".55"/><path d="M0 54 Q25 38 50 54 T100 54 T150 54 T200 54 V70 H0Z" fill="#ffffff"/></svg>';
-    return card(it, h('div', { class: 'body' }, art, h('p', { class: 'quiet-text', text: 'Noise-level monitor with two parts. Units: shy vocabulary words come out while the room is quiet (Chapter 1 is Water). Fun: a glowing lava lamp that floats when it is quiet and settles when it is loud.' }), h('a', { class: 'btn primary', href: 'quiet-water/', text: 'Open Quiet Time' })));
+    return card(it, h('div', { class: 'body' }, art, h('p', { class: 'quiet-text', text: 'Noise-level monitor with two parts. Units: shy vocabulary words come out while the room is quiet (Chapter 1 is Water). Fun: a glowing lava lamp that floats when it is quiet, and a monkey chain that grows while it is quiet and falls when it is loud.' }), h('a', { class: 'btn primary', href: 'quiet-water/', text: 'Open Quiet Time' })));
   };
   BUILD.pages = function (it) {
     return card(it, h('div', { class: 'body' }, h('ul', { class: 'links' },

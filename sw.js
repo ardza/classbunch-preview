@@ -1,11 +1,11 @@
 /* Offline support for the dashboard and countdown (scope = this folder). Quiet Time has its own service worker in /quiet-water/. */
-const CACHE = 'ma-site-v20';
+const CACHE = 'ma-site-v21';
 const ASSET_V = '6';
 const FILES = ['./', 'index.html', 'countdown/', 'settings/', 'classroom-tools/', 'classroom-tools/base-ten/', 'classroom-tools/fractions/', 'classroom-tools/number-line/', 'classroom-tools/ten-frame/', 'classroom-tools/hundred-chart/', 'classroom-tools/scoreboard/', 'classroom-tools/xy-axis/', 'classroom-tools/spinner/', 'classroom-tools/dice/', 'classroom-tools/manipulatives/', 'classroom-tools/document/', 'games/', 'games/matching/',
-  'css/site.css?v=20', 'css/tools.css?v=20', 'css/games.css?v=20', 'js/games-data.js?v=20', 'js/game-matching.js?v=20', 'js/teacher-name.js?v=20', 'js/tools-common.js?v=20', 'js/tool-base-ten.js?v=20', 'js/tool-fractions.js?v=20', 'js/tool-number-line.js?v=20', 'js/tool-ten-frame.js?v=20', 'js/tool-hundred-chart.js?v=20', 'js/tool-scoreboard.js?v=20', 'js/tool-xy-axis.js?v=20', 'js/tool-spinner.js?v=20', 'js/tool-dice.js?v=20', 'js/tool-icons.js?v=20', 'js/tool-document.js?v=20',
-  'js/theme.js?v=20', 'js/settings-page.js?v=20', 'js/season.js?v=20',
-  'js/calendar-data.js?v=20', 'js/countdown-core.js?v=20', 'js/countdown-view.js?v=20',
-  'js/countdown-page.js?v=20', 'js/weather.js?v=20', 'js/dashboard.js?v=20',
+  'css/site.css?v=21', 'css/tools.css?v=21', 'css/games.css?v=21', 'js/games-data.js?v=21', 'js/game-matching.js?v=21', 'js/teacher-name.js?v=21', 'js/tools-common.js?v=21', 'js/tool-base-ten.js?v=21', 'js/tool-fractions.js?v=21', 'js/tool-number-line.js?v=21', 'js/tool-ten-frame.js?v=21', 'js/tool-hundred-chart.js?v=21', 'js/tool-scoreboard.js?v=21', 'js/tool-xy-axis.js?v=21', 'js/tool-spinner.js?v=21', 'js/tool-dice.js?v=21', 'js/tool-icons.js?v=21', 'js/tool-document.js?v=21',
+  'js/theme.js?v=21', 'js/settings-page.js?v=21', 'js/season.js?v=21',
+  'js/calendar-data.js?v=21', 'js/countdown-core.js?v=21', 'js/countdown-view.js?v=21',
+  'js/countdown-page.js?v=21', 'js/weather.js?v=21', 'js/dashboard.js?v=21',
   'icon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'site.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ma-site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

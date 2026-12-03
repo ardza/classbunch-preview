@@ -8,10 +8,17 @@
   const App = window.App = {
     S: Store.settings(), data: Store.data(), classes: Store.classes(),
     engine: new Engine(), speed: 1, paused: false, running: false, lastBlock: null,
-    mode: 'choose', funId: null,          // which screen family: 'choose' (Units/Fun chooser), 'units' (water words), 'fun' (lava lamp)
+    mode: 'choose', funId: null,          // which screen family: 'choose' (Units/Fun chooser), 'units' (water words), 'fun' (lava lamp, monkey chain, …)
     get isFun() { return this.mode === 'fun'; },
-    get scene() { return this.funId === 'states' && window.States ? window.States : window.Lava; },   // which Fun/Unit scene is on screen: the lava lamp or States & Capitals
-    showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); Lava.closePanel(); UI.renderTopbar(); UI.syncOverlays(); },
+    get scene() { if (this.funId === 'states' && window.States) return window.States; if (this.funId === 'monkeys' && window.Monkeys) return window.Monkeys; return window.Lava; },
+    funMeta() {
+      const t = (k) => I18N.t(k);
+      if (this.funId === 'states') return { name: t('stName'), sub: t('stSub'), options: () => States.openOptions(), optionsLabel: t('mapOptions'), optionsIcon: '🗺️', setBtnId: 'setMapOptions', tbId: 'tbMap', tbKey: 'mapOptions' };
+      if (this.funId === 'monkeys') return { name: t('mkName'), sub: t('mkSub'), options: () => Monkeys.openPanel(), optionsLabel: t('mkSettings'), optionsIcon: '🐒', setBtnId: 'setMonkeySettings', tbId: 'tbMonkeys', tbKey: 'mkSettings' };
+      return { name: t('lavaName'), sub: t('lavaSub'), options: () => Lava.openPanel(), optionsLabel: t('lampColors'), optionsIcon: '🎨', setBtnId: 'setLampColors', tbId: 'tbColors', tbKey: 'lampColors' };
+    },
+    closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); },
+    showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); },
     openUnit() { if (this.running) this.leave(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); },
     openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); },
     funCfg() { return { goal: this.S.goal, mode: 'pause', paceMin: 60, chances: { common: 1, uncommon: 0, rare: 0 }, words: [], place() { return { x: 0, y: 0 }; }, seen: () => false }; },
@@ -118,7 +125,7 @@
   function step() {
     const n = performance.now(); let dt = (n - last) / 1000; last = n; if (dt <= 0) return; dt = Math.min(dt, 1.0);
     const level = QAudio.sample(dt), decideLevel = QAudio.fastLevel;   // meter shows `level`; the too-loud decision uses the quick one
-    if (App.isFun) {   // lava lamp: same listening engine (short noises ignored, latched "too loud"), no words
+    if (App.isFun) {   // Fun scenes: same listening engine (short noises ignored, latched "too loud"), no words
       const E = App.engine, live = App.running && !App.paused;
       if (live) { if (dt > 0.12) { for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.funCfg(), false); } else E.tick(dt * App.speed, decideLevel, App.funCfg(), false); }
       else E.animT += dt;
@@ -143,7 +150,7 @@
       if (best && App.engine.cloud < 0.5 && !App.S.showAll) UI.showCard(best.word, true);
     });
     if (params.get('speed')) App.speed = clamp(+params.get('speed') || 1, 1, 200);
-    /* URL shortcuts: ?fun=lava opens the lava lamp, ?unit=water the water unit; ?demo=1 / ?mic=1 start right away
+    /* URL shortcuts: ?fun=lava or ?fun=monkeys opens that Fun scene, ?unit=water the water unit; ?demo=1 / ?mic=1 start right away
        (with neither, ?demo=1 / ?mic=1 start the water unit like before). No shortcut = the Units / Fun chooser. */
     const wantFun = params.get('fun'), auto = params.get('demo') === '1' ? 'sim' : params.get('mic') === '1' ? 'mic' : null;
     if (wantFun && Hub.has('fun', wantFun)) App.openFun(wantFun);

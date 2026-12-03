@@ -25,6 +25,8 @@
 
   /* ---------- saved data ---------- */
   var DEFAULTS = (window.MAGamesData || []).map(function (u) { return { id: u.id, name: u.name, icon: u.icon || '📚', pairs: u.pairs.map(function (p) { return [p[0], p[1]]; }), builtin: true }; });
+  var RETIRED = {}; (window.MAGamesRetired || []).forEach(function (id) { RETIRED[id] = 1; });
+  var OLD_NAMES = { 'states-all': ['States & Capitals: all 50'] };
   var MAXU = 40, MAXP = 200;
   function cleanPairs(ps) {
     var out = []; (Array.isArray(ps) ? ps : []).forEach(function (p) {
@@ -32,16 +34,22 @@
       var a = String(p[0] == null ? '' : p[0]).trim().slice(0, 80), b = String(p[1] == null ? '' : p[1]).trim().slice(0, 160); if (a && b) out.push([a, b]);
     }); return out;
   }
+  function migrateName(u) {
+    var d = DEFAULTS.filter(function (x) { return x.id === u.id; })[0], old = OLD_NAMES[u.id];
+    if (u.builtin && d && old && old.indexOf(u.name) >= 0) u.name = d.name;
+    return u;
+  }
   function load() {
     var raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     var S = { v: 1, units: [], deleted: [], size: 16, teams: 0 };
     if (raw && typeof raw === 'object') {
       if ([12, 16, 20].indexOf(raw.size) >= 0) S.size = raw.size;
       if ([0, 2, 3, 4].indexOf(raw.teams) >= 0) S.teams = raw.teams;
-      if (Array.isArray(raw.deleted)) S.deleted = raw.deleted.filter(function (x) { return typeof x === 'string'; });
+      if (Array.isArray(raw.deleted)) S.deleted = raw.deleted.filter(function (x) { return typeof x === 'string' && !RETIRED[x]; });
       (Array.isArray(raw.units) ? raw.units : []).slice(0, MAXU).forEach(function (u) {
         if (!u || typeof u.id !== 'string' || typeof u.name !== 'string') return;
-        S.units.push({ id: u.id.slice(0, 40), name: u.name.trim().slice(0, 60) || 'My unit', icon: typeof u.icon === 'string' ? u.icon.slice(0, 8) : '📚', pairs: cleanPairs(u.pairs), builtin: !!u.builtin && DEFAULTS.some(function (d) { return d.id === u.id; }) });
+        if (RETIRED[u.id]) return;
+        S.units.push(migrateName({ id: u.id.slice(0, 40), name: u.name.trim().slice(0, 60) || 'My unit', icon: typeof u.icon === 'string' ? u.icon.slice(0, 8) : '📚', pairs: cleanPairs(u.pairs), builtin: !!u.builtin && DEFAULTS.some(function (d) { return d.id === u.id; }) }));
       });
     }
     // starter units that are not saved yet (and not deleted by the teacher) are added in their usual order
@@ -80,7 +88,9 @@
       g.append(h('button', { type: 'button', class: 'mt-unit', 'data-unit': u.id, style: '--uc:' + UC[i % UC.length], disabled: !ok, onclick: function () { startGame(u.id); } },
         h('span', { class: 'ui', 'aria-hidden': 'true', text: u.icon || '📚' }), h('span', { class: 'un', text: u.name }), h('span', { class: 'uc', text: ok ? u.pairs.length + ' pairs' : 'Add at least 2 pairs to play' })));
     });
-    if (!S.units.length) g.append(h('p', { class: 'mt-empty', text: 'No units yet. Choose “Edit units and words” to make one, or reset to the starter units.' }));
+    g.append(h('button', { type: 'button', class: 'mt-unit mt-new', id: 'createUnit', onclick: function () { startCustom(); } },
+      h('span', { class: 'ui', 'aria-hidden': 'true', text: '✏️' }), h('span', { class: 'un', text: 'Create your own' }), h('span', { class: 'uc', text: 'Make a custom unit' })));
+    if (!S.units.length) g.append(h('p', { class: 'mt-empty', text: 'No built-in units are left. Choose “Create your own” or reset to the starter units.' }));
   }
   var UC = ['#0E6F78', '#B83A25', '#5B3FA8', '#2E7D32', '#1E5BC6', '#A15C00'];
 
@@ -220,10 +230,11 @@
   function flushSave() { if (saveT) { clearTimeout(saveT); doSave(); } }
   function queueSave() { showStats(parseLines($('#edText').value), false); clearTimeout(saveT); saveT = setTimeout(doSave, 350); }
   $('#edText').addEventListener('input', queueSave); $('#edName').addEventListener('input', queueSave);
-  $('#edNew').addEventListener('click', function () {
+  function startCustom() {
     flushSave(); if (S.units.length >= MAXU) { announce('That is the most units this page keeps.'); return; }
-    var u = { id: newId(), name: 'My new unit', icon: '📝', pairs: [], builtin: false }; S.units.push(u); save(); editId = u.id; renderEdit(); $('#edName').focus(); $('#edName').select();
-  });
+    var u = { id: newId(), name: 'My new unit', icon: '📝', pairs: [], builtin: false }; S.units.push(u); save(); editId = u.id; show('edit'); $('#edName').focus(); $('#edName').select();
+  }
+  $('#edNew').addEventListener('click', startCustom);
   $('#edDel').addEventListener('click', function () { $('#edDel').hidden = true; $('#edDelPanel').hidden = false; $('#edDelYes').focus(); });
   $('#edDelNo').addEventListener('click', function () { $('#edDelPanel').hidden = true; $('#edDel').hidden = false; });
   $('#edDelYes').addEventListener('click', function () {
