@@ -1,10 +1,10 @@
 /* Mrs. Ardagna's classroom dashboard: a customizable widget board.
    Plain JavaScript, no libraries. Everything typed is saved in this browser only (localStorage).
-   The only network request is the optional weather widget (see js/weather.js). */
+   Optional network requests: the weather widget (js/weather.js) and the school lunch widget (js/lunch.js). */
 (function () {
   'use strict';
   var KEY = 'ma:dashboard:v2', OLD_KEY = 'ma:dashboard:v1';
-  var C = window.MACount, W = window.MAWeather, CV = window.MACountView;
+  var C = window.MACount, W = window.MAWeather, L = window.MALunch, CV = window.MACountView;
 
   /* ---------- tiny helpers ---------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -35,6 +35,7 @@
     timer: { title: 'Timer', icon: '⏱️', desc: 'Countdown timer with presets and a chime.', single: true, size: 's', editable: false, init: function () { return { mins: 5, sound: true, endAt: 0, rem: 300000, running: false, done: false }; } },
     countdown: { title: 'Countdown', icon: '🎒', desc: 'Pick which countdowns to show: last day of school, next break, any break or day off, or your own dates.', single: true, size: 'm', editable: true, init: function () { return { items: ['last', 'next'] }; } },
     weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
+    lunch: { title: 'School lunch', icon: '🍽️', desc: 'Today’s elementary school lunch menu from Cajon Valley Child Nutrition.', single: true, size: 's', editable: false, init: function () { return {}; } },
     notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', single: true, size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
     picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. Names stay on this device only.', single: true, size: 's', editable: true, init: function () { return {}; } },
     jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
@@ -49,7 +50,7 @@
     TYPES[w[0]] = { title: t.title, icon: w[2], desc: 'Shortcut tile that opens the ' + t.title + (w[1] === 'games' ? ' page.' : ' tool.'), single: true, size: 's', editable: false, init: function () { return {}; } };
   });
   function defaultJobs() { return [{ id: 'helper-day', name: 'Helper of the day', who: '' }]; }
-  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'notes', 'picker', 'jobs', 'quiet', 'pages'].concat(TOOL_WIDGETS.map(function (w) { return w[0]; }));
+  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'lunch', 'notes', 'picker', 'jobs', 'quiet', 'pages'].concat(TOOL_WIDGETS.map(function (w) { return w[0]; }));
   var DEFAULT_LAYOUT = [['header'], ['focus', 'm'], ['agenda', 's'], ['weather', 's'], ['timer', 's'], ['countdown', 's']];
   var MAXW = 4, MAXH = 8;   // widest card = 4 columns (the board has 1 to 4), tallest = 8 row units
   var SIZE_NAMES = { s: 'Small', m: 'Medium', l: 'Large' };
@@ -181,7 +182,7 @@
     if (mi !== lastMinute) {
       lastMinute = mi;
       document.title = h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'AM' : 'PM') + ' · ' + (window.MATeacher ? MATeacher.school() : "Mrs. Ardagna's Classroom");
-      updateCountdowns(); maybeRefreshWeather();
+      updateCountdowns(); maybeRefreshWeather(); maybeRefreshLunch();
     }
     updateTimers();
   }
@@ -578,7 +579,66 @@
     };
   });
 
-  /* weather (the one outside request) */
+  /* school lunch (MealViewer; same add/remove/size/present chrome as the other cards) */
+  BUILD.lunch = function (it) {
+    var body = h('div', { class: 'body lunch' }, h('p', { class: 'hint lunch-loading', text: 'Loading today’s lunch…' }));
+    var c = card(it, body); setTimeout(function () { loadLunch(false); }, 0); return c;
+  };
+  function lunchList(items) {
+    var g = L && L.groups ? L.groups(items) : null;
+    function ul(names) {
+      var e = h('ul', { class: 'lunch-list' });
+      names.forEach(function (n) { e.appendChild(h('li', { class: 'lunch-item', text: n })); });
+      return e;
+    }
+    if (!g) return ul(items.map(function (i) { return i.name || i; }));
+    var wrap = h('div', { class: 'lunch-groups' });
+    [{ t: 'Mains', a: g.mains }, { t: 'Sides', a: g.sides }].forEach(function (s) {
+      if (!s.a.length) return;
+      wrap.appendChild(h('div', { class: 'lunch-group' }, h('h3', { text: s.t }), ul(s.a)));
+    });
+    return wrap;
+  }
+  function lunchCredit() {
+    return h('p', { class: 'lunch-credit' }, h('a', { href: L.PAGE, target: '_blank', rel: 'noopener noreferrer', text: L.CREDIT }));
+  }
+  function paintLunch(res) {
+    $$('.card-lunch .body', grid).forEach(function (body) {
+      body.textContent = '';
+      if (!res || !res.ok) {
+        body.append(
+          h('p', { class: 'lunch-fail', role: 'status', text: 'Can’t load the lunch menu right now.' }),
+          h('p', { class: 'hint', text: 'Check the connection and try again.' }),
+          h('button', { type: 'button', class: 'btn small', text: 'Try again', onclick: function () { loadLunch(true); } }),
+          lunchCredit()
+        );
+        return;
+      }
+      if (res.lunch && res.lunch.items.length) {
+        body.append(h('p', { class: 'lunch-status', text: 'Today’s lunch' }));
+        body.append(lunchList(res.lunch.items));
+      } else {
+        body.append(h('p', { class: 'lunch-status', role: 'status', text: 'No school lunch today' }));
+        if (res.next && res.next.items.length) {
+          body.append(h('p', { class: 'lunch-date', text: L.prettyDate(res.next.date, res.next.weekday) }));
+          body.append(lunchList(res.next.items));
+        }
+      }
+      if (res.stale) body.append(h('p', { class: 'lunch-stale hint', text: 'Showing the last menu we saved' + (res.at ? ' · ' + wxTime(res.at) : '.') }));
+      body.append(lunchCredit());
+    });
+  }
+  var lunchBusy = false;
+  function loadLunch(force) {
+    if (!$('.card-lunch', grid) || lunchBusy || !L) return; lunchBusy = true;
+    L.get({ force: force }).then(function (r) { lunchBusy = false; paintLunch(r); });
+  }
+  function maybeRefreshLunch() {
+    if (!$('.card-lunch', grid) || !L) return;
+    if (L.cachedAge() >= L.TTL || (L.cachedDate() && L.cachedDate() !== L.todayISO())) loadLunch(false);
+  }
+
+  /* weather (optional outside request) */
   BUILD.weather = function (it) {
     var body = h('div', { class: 'body weather' }, h('p', { class: 'hint wx-loading', text: 'Loading weather…' }));
     var c = card(it, body); setTimeout(function () { loadWeather(false); }, 0); return c;

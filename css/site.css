@@ -239,6 +239,23 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .wx-meta{margin:0;color:var(--muted);font-size:.82rem;display:flex;align-items:center;flex-wrap:wrap;gap:.2rem}
 .wx-fail{margin:.2rem 0;font-weight:900;font-size:1.3rem}
 
+/* school lunch */
+.card-lunch{border-top-color:#C45C1A}
+.lunch-status{margin:0 0 .35rem;font-weight:900;font-size:1.3rem;line-height:1.2}
+.lunch-date{margin:0 0 .4rem;font-weight:800;font-size:1.15rem;color:var(--muted)}
+.lunch-groups{display:grid;gap:.45rem}
+.lunch-group h3{margin:0 0 .1rem;font-size:1.05rem;font-weight:900;color:var(--teal-d)}
+.lunch-list{list-style:none;margin:0;padding:0}
+.lunch-item{font-size:1.25rem;font-weight:800;line-height:1.3;padding:.12rem 0;overflow-wrap:anywhere}
+.card.size-m .lunch-status{font-size:1.45rem}
+.card.size-m .lunch-item{font-size:1.4rem}
+.card.size-l .lunch-status{font-size:1.65rem}
+.card.size-l .lunch-item{font-size:1.65rem}
+.card.size-l .lunch-date,.card.size-l .lunch-group h3{font-size:1.25rem}
+.lunch-fail{margin:.2rem 0;font-weight:900;font-size:1.3rem}
+.lunch-credit{margin:.7rem 0 0;font-size:.95rem;font-weight:700;color:var(--muted);line-height:1.3}
+.lunch-credit a{color:var(--teal-d);font-weight:800}
+
 /* countdown blocks (dashboard widget + page) */
 .cd-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}
 .cd-block{text-align:center;background:var(--wash);border-radius:1rem;padding:.7rem .6rem;border:.1rem solid var(--line)}
@@ -475,6 +492,7 @@ body.present #seasonFx,body.present #snowFx{z-index:40}
 
 .lib-on{display:inline-block;margin-left:.4rem;color:var(--teal-d);font-weight:800}
 .present .weather .wx-main{flex-wrap:wrap}.present .wx-text{min-width:0}
+.present .card-lunch .lunch-item{overflow-wrap:anywhere}
 
 /* erase content: confirm dialog (big, readable) */
 .erase-btn{border-color:var(--coral,#d9534f)}
