@@ -8,16 +8,17 @@
   const App = window.App = {
     S: Store.settings(), data: Store.data(), classes: Store.classes(),
     engine: new Engine(), speed: 1, paused: false, running: false, lastBlock: null,
-    mode: 'choose', funId: null,          // which screen family: 'choose' (Units/Fun chooser), 'units' (water words), 'fun' (lava lamp, monkey chain, …)
+    mode: 'choose', funId: null,          // which screen family: 'choose' (Units/Fun chooser), 'units' (water words), 'fun' (lava lamp, monkey chain, balloon house, …)
     get isFun() { return this.mode === 'fun'; },
-    get scene() { if (this.funId === 'states' && window.States) return window.States; if (this.funId === 'monkeys' && window.Monkeys) return window.Monkeys; return window.Lava; },
+    get scene() { if (this.funId === 'states' && window.States) return window.States; if (this.funId === 'monkeys' && window.Monkeys) return window.Monkeys; if (this.funId === 'balloons' && window.Balloons) return window.Balloons; return window.Lava; },
     funMeta() {
       const t = (k) => I18N.t(k);
       if (this.funId === 'states') return { name: t('stName'), sub: t('stSub'), options: () => States.openOptions(), optionsLabel: t('mapOptions'), optionsIcon: '🗺️', setBtnId: 'setMapOptions', tbId: 'tbMap', tbKey: 'mapOptions' };
       if (this.funId === 'monkeys') return { name: t('mkName'), sub: t('mkSub'), options: () => Monkeys.openPanel(), optionsLabel: t('mkSettings'), optionsIcon: '🐒', setBtnId: 'setMonkeySettings', tbId: 'tbMonkeys', tbKey: 'mkSettings' };
+      if (this.funId === 'balloons') return { name: t('bhName'), sub: t('bhSub'), options: () => Balloons.openPanel(), optionsLabel: t('bhSettings'), optionsIcon: '🎈', setBtnId: 'setBalloonSettings', tbId: 'tbBalloons', tbKey: 'bhSettings' };
       return { name: t('lavaName'), sub: t('lavaSub'), options: () => Lava.openPanel(), optionsLabel: t('lampColors'), optionsIcon: '🎨', setBtnId: 'setLampColors', tbId: 'tbColors', tbKey: 'lampColors' };
     },
-    closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); },
+    closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); if (window.Balloons) Balloons.closePanel(); },
     showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); },
     openUnit() { if (this.running) this.leave(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); },
     openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); },

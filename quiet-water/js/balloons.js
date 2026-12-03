@@ -1,0 +1,721 @@
+/* Fun scene: Balloon House. A cute house sits on the ground. Every minute of sustained
+   quiet (the teacher can change this) a balloon is tied on. As the cluster grows the
+   house lifts off: grass, then sky and birds, then the sun, then dusk, then space.
+   There is no cap — the camera zooms out so the whole cluster stays in view.
+   If the room goes over the noise limit, balloons pop one at a time and the house
+   sinks back. Quiet again adds balloons from whatever is left.
+   Birds, the banner plane and other mid-air touches are drawn ONLY in the mid-sky
+   band — never at ground level, and never in space (space has a shooting star, an
+   alien and a UFO only). Settings are saved in this browser (localStorage key qw:balloons). */
+(function () {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const TAU = Math.PI * 2;
+  const KEY = 'qw:balloons';
+  const DEFAULTS = { interval: 60 };
+  const MIN_I = 15, MAX_I = 300;
+  const TOP_UI = 86, BOT_UI = 78;
+  const HOUSE_W = 120, HOUSE_H = 88, ROOF = 46;
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Altitude bands (world units). Mid-air creatures fade in only after leaving the ground
+     and fade out before space, so a house on the ground never shows birds or a plane. */
+  /* World units. The house is ~134 tall, so lift has to be hundreds of units
+     or it still looks like it is sitting on the grass. */
+  const GROUND_MAX = 90;
+  const SKY_IN0 = 160, SKY_IN1 = 350, SKY_OUT0 = 2400, SKY_OUT1 = 3400;
+  const SPACE_IN0 = 4000, SPACE_IN1 = 5200;
+
+  Object.assign(I18N.dicts.en, {
+    bhName: 'Balloon House',
+    bhBlurb: 'Balloons tie on to a little house while the room is quiet. Get loud and they pop, one at a time.',
+    bhSub: 'The house starts on the ground. Every minute of quiet (you can change this) a balloon is tied on and the house lifts — through the sky, past the sun, and out into space. If the noise goes over the limit the balloons pop one by one and the house sinks back. There is no limit: the view zooms out so you can still see the whole bunch.',
+    bhSettings: 'House settings'
+  });
+  Object.assign(I18N.dicts.es, { bhName: 'Casa de globos', bhBlurb: 'Se atan globos a una casita si el aula está en silencio. Si hay ruido, estallan uno a uno.', bhSettings: 'Ajustes de la casa' });
+  Object.assign(I18N.dicts.fr, { bhName: 'Maison à ballons', bhBlurb: 'Des ballons s’accrochent à une petite maison tant que la classe est calme. Trop de bruit, et ils éclatent un par un.', bhSettings: 'Réglages de la maison' });
+
+  function load() {
+    let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+    return { interval: clamp(Math.round(+o.interval || DEFAULTS.interval), MIN_I, MAX_I), best: Math.max(0, Math.round(+o.best || 0)) };
+  }
+  const L = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ interval: L.interval, best: L.best })); } catch (e) {} }
+
+  const COLORS = [
+    { fill: '#ff5b6b', dark: '#c6283a', shine: '#ffd4d8' },
+    { fill: '#ffb703', dark: '#d48a00', shine: '#ffe9a8' },
+    { fill: '#3d9ef5', dark: '#1b6fc0', shine: '#cfe7ff' },
+    { fill: '#7ad16a', dark: '#3e9a3a', shine: '#d9f5d2' },
+    { fill: '#c77dff', dark: '#8a3fd0', shine: '#edd9ff' },
+    { fill: '#ff8a4c', dark: '#d45a18', shine: '#ffd4bc' },
+    { fill: '#ff6fb5', dark: '#c2307a', shine: '#ffd0e8' },
+    { fill: '#2ec4b6', dark: '#148f86', shine: '#c8f4ef' }
+  ];
+
+  /* Deterministic RNG so ?seed= makes the same colors and flight paths. */
+  function mulberry(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const params = new URLSearchParams(location.search);
+  let seedVal = Math.max(0, Math.round(+params.get('seed') || 1));
+  let rng = mulberry(seedVal + 1);
+  function reseed(s) { seedVal = Math.max(0, Math.round(+s || 1)); rng = mulberry(seedVal + 1); }
+
+  let balloons = [], puffs = [], popping = null, popWait = 0, addT = 0, lastMode = 'idle';
+  let needQuiet = false, tAbs = 0, nextId = 1, previewed = false;
+  let lastVw = 1920, lastVh = 1080, lastDrawT = 0;
+  let alt = 0, cam = { scale: 1, ox: 0, oy: 0, snapped: false };
+  let lastDrawn = { birds: false, plane: false, shootingStar: false, alien: false, ufo: false };
+
+  function fade01(x, a, b) { if (b <= a) return x >= b ? 1 : 0; return clamp((x - a) / (b - a), 0, 1); }
+
+  function altitudeOf(n) {
+    n = Math.max(0, n);
+    const keys = [
+      [0, 0], [1, 0], [2, 30], [3, 100], [4, 280], [5, 520],
+      [8, 1100], [12, 2000], [16, 3200], [20, 4500], [25, 6000], [40, 8500], [80, 12000]
+    ];
+    if (n >= 80) return 12000 + 1500 * Math.log(n / 80);
+    for (let i = 1; i < keys.length; i++) {
+      if (n <= keys[i][0]) {
+        const t = (n - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]);
+        return lerp(keys[i - 1][1], keys[i][1], t);
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+
+  function computeBands(a) {
+    a = a == null ? alt : a;
+    const skyCreatures = fade01(a, SKY_IN0, SKY_IN1) * (1 - fade01(a, SKY_OUT0, SKY_OUT1));
+    const spaceCritters = fade01(a, SPACE_IN0, SPACE_IN1);
+    const stars = fade01(a, 3500, 4800);
+    const sun = fade01(a, 1400, 1900) * (1 - fade01(a, 2700, 3600));
+    let stage = 'space';
+    if (a <= GROUND_MAX) stage = 'ground';
+    else if (a < 1600) stage = 'sky';
+    else if (a < 2800) stage = 'sun';
+    else if (a < SPACE_IN0) stage = 'dusk';
+    return {
+      altitude: a, target: altitudeOf(balloons.length), stage,
+      ground: a <= GROUND_MAX + 0.05,
+      skyCreatures, spaceCritters, stars, sun,
+      drawn: lastDrawn
+    };
+  }
+
+  function noteBest(n) { if (n > L.best) { L.best = n; save(); } }
+
+  function fresh(i) {
+    const col = COLORS[(nextId + seedVal + i) % COLORS.length];
+    const jitter = (rng() - 0.5) * 6;
+    return { id: nextId++, col, jitter, born: tAbs, r: 19 + (nextId % 3) };
+  }
+
+  function resetHouse(n) {
+    balloons = []; puffs = []; popping = null; popWait = 0; addT = 0; needQuiet = false;
+    n = Math.max(0, Math.round(n || 0));
+    for (let i = 0; i < n; i++) balloons.push(fresh(i));
+    noteBest(balloons.length);
+    alt = altitudeOf(balloons.length);
+  }
+
+  function fmtSec(s) {
+    s = Math.round(s);
+    if (s < 60) return s + (s === 1 ? ' second' : ' seconds');
+    const m = Math.floor(s / 60), r = s % 60;
+    if (!r) return m + (m === 1 ? ' minute' : ' minutes');
+    return m + (m === 1 ? ' minute ' : ' minutes ') + r + (r === 1 ? ' second' : ' seconds');
+  }
+
+  /* ---------- layout: balloons in a growing bouquet above the roof ---------- */
+  function bouquet(i, t) {
+    const g = Math.PI * (3 - Math.sqrt(5));
+    const rad = 26 * Math.sqrt(i + 0.4);
+    const ang = i * g + 0.15;
+    let x = Math.cos(ang) * rad + (balloons[i] && balloons[i].jitter || 0);
+    let y = -(HOUSE_H + ROOF) - 24 - rad * 0.9;
+    if (!reduceMotion) {
+      y += Math.sin((t || tAbs) * 1.35 + i * 0.7) * 3.2;
+      x += Math.sin((t || tAbs) * 0.9 + i * 1.1) * 1.6;
+    }
+    return { x, y, r: (balloons[i] && balloons[i].r) || 20 };
+  }
+
+  function clusterBox(n, t) {
+    n = Math.max(0, n);
+    let minX = -HOUSE_W / 2, maxX = HOUSE_W / 2, minY = -(HOUSE_H + ROOF), maxY = 8;
+    for (let i = 0; i < n; i++) {
+      const p = bouquet(i, t);
+      const r = p.r + 4;
+      if (p.x - r < minX) minX = p.x - r;
+      if (p.x + r > maxX) maxX = p.x + r;
+      if (p.y - r < minY) minY = p.y - r;
+      if (p.y + r > maxY) maxY = p.y + r;
+    }
+    return { minX, maxX, minY, maxY };
+  }
+
+  /* House lives at world (0, -alt). +y is down. Ground surface is y = 0. */
+  function houseY() { return -alt; }
+
+  function targetCam(vw, vh, n) {
+    n = n == null ? balloons.length : n;
+    const box = clusterBox(n, tAbs);
+    const hy = -altitudeOf(n);
+    const padX = 50, padTop = 40, padBot = n <= 2 ? 90 : 50;
+    const worldW = (box.maxX - box.minX) + padX * 2;
+    const worldH = (box.maxY - box.minY) + padTop + padBot;
+    const viewH = Math.max(120, vh - TOP_UI - BOT_UI);
+    const viewW = Math.max(120, vw);
+    const scale = Math.min(viewW / Math.max(140, worldW), viewH / Math.max(140, worldH));
+    const midX = (box.minX + box.maxX) / 2;
+    const midY = hy + (box.minY + box.maxY) / 2;
+    const ox = vw * 0.5 - midX * scale;
+    const oy = TOP_UI + viewH * 0.5 - midY * scale;
+    return { scale, ox, oy };
+  }
+
+  function snapCam(vw, vh, n) {
+    const t = targetCam(vw || lastVw, vh || lastVh, n);
+    cam.scale = t.scale; cam.ox = t.ox; cam.oy = t.oy; cam.snapped = true;
+    return t;
+  }
+
+  function tickCam(dt, vw, vh) {
+    const t = targetCam(vw, vh);
+    if (cam.snapped || reduceMotion) { cam.scale = t.scale; cam.ox = t.ox; cam.oy = t.oy; cam.snapped = false; return t; }
+    const zoomingOut = t.scale < cam.scale * 0.998;
+    const tau = zoomingOut ? 0.08 : 0.45;
+    const k = 1 - Math.exp(-Math.max(0, dt) / tau);
+    cam.scale += (t.scale - cam.scale) * k;
+    cam.ox += (t.ox - cam.ox) * k;
+    cam.oy += (t.oy - cam.oy) * k;
+    return t;
+  }
+
+  function toScreen(wx, wy) { return { x: wx * cam.scale + cam.ox, y: wy * cam.scale + cam.oy }; }
+
+  /* ---------- scenery helpers ---------- */
+  function skyColors(a) {
+    /* [top, mid, horizon] */
+    const stops = [
+      { a: 0, t: '#8ec8e8', m: '#d7eef7', h: '#f7e7b8' },
+      { a: 520, t: '#6eb4e8', m: '#bfe4f8', h: '#e8f4ff' },
+      { a: 2000, t: '#87c6ff', m: '#ffe08a', h: '#ffc14d' },
+      { a: 3200, t: '#3a2a6a', m: '#c45c8a', h: '#ff8a4c' },
+      { a: 6000, t: '#070716', m: '#0c1230', h: '#15102a' }
+    ];
+    let i = 1;
+    while (i < stops.length && a > stops[i].a) i++;
+    const A = stops[i - 1], B = stops[Math.min(i, stops.length - 1)];
+    const t = B.a === A.a ? 1 : clamp((a - A.a) / (B.a - A.a), 0, 1);
+    const mix = (ca, cb) => {
+      const pa = [1, 3, 5].map(k => parseInt(ca.slice(k, k + 2), 16));
+      const pb = [1, 3, 5].map(k => parseInt(cb.slice(k, k + 2), 16));
+      return 'rgb(' + pa.map((v, j) => Math.round(lerp(v, pb[j], t))).join(',') + ')';
+    };
+    return { top: mix(A.t, B.t), mid: mix(A.m, B.m), hor: mix(A.h, B.h) };
+  }
+
+  function drawSky(c, vw, vh, a, t) {
+    const col = skyColors(a);
+    const g = c.createLinearGradient(0, 0, 0, vh);
+    g.addColorStop(0, col.top); g.addColorStop(0.55, col.mid); g.addColorStop(1, col.hor);
+    c.fillStyle = g; c.fillRect(-20, -20, vw + 40, vh + 40);
+
+    const starA = computeBands(a).stars;
+    if (starA > 0.02) {
+      c.globalAlpha = starA;
+      c.fillStyle = '#fff';
+      const N = 80;
+      const starRng = mulberry(seedVal + 99);
+      for (let i = 0; i < N; i++) {
+        const x = starRng() * vw, y = starRng() * vh * 0.85, r = 0.6 + starRng() * 1.6;
+        c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      }
+      /* a simple moon once we are well into dusk/space */
+      if (a > 3800) {
+        const mx = vw * 0.82, my = Math.max(70, vh * 0.16), mr = Math.min(vw, vh) * 0.06;
+        c.fillStyle = '#f3f0d8'; c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill();
+        c.fillStyle = col.top;
+        c.beginPath(); c.arc(mx + mr * 0.45, my - mr * 0.15, mr * 0.85, 0, TAU); c.fill();
+        /* a small planet */
+        c.fillStyle = '#c9845a'; c.beginPath(); c.arc(vw * 0.14, vh * 0.22, mr * 0.45, 0, TAU); c.fill();
+        c.strokeStyle = 'rgba(230,200,140,0.7)'; c.lineWidth = 2;
+        c.beginPath(); c.ellipse(vw * 0.14, vh * 0.22, mr * 0.75, mr * 0.18, -0.3, 0, TAU); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+
+    const sunA = computeBands(a).sun;
+    if (sunA > 0.02) {
+      c.globalAlpha = sunA;
+      const sx = vw * 0.72, sy = Math.max(80, vh * 0.28), sr = Math.min(vw, vh) * (0.1 + 0.04 * sunA);
+      const sg = c.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 1.8);
+      sg.addColorStop(0, 'rgba(255,230,90,0.95)'); sg.addColorStop(0.5, 'rgba(255,180,40,0.4)'); sg.addColorStop(1, 'rgba(255,180,40,0)');
+      c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, sr * 1.8, 0, TAU); c.fill();
+      c.fillStyle = '#ffe566'; c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
+      c.globalAlpha = 1;
+    }
+
+    /* Distant soft clouds are fine in any sky below space; flying creatures are gated separately. */
+    if (a < SPACE_IN0) {
+      const ca = 1 - fade01(a, 2800, SPACE_IN0);
+      c.globalAlpha = 0.85 * ca;
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      const cloud = (x, y, s) => {
+        if (s < 4) return;
+        c.beginPath(); c.arc(x, y, s, 0, TAU); c.arc(x + s * 0.9, y + s * 0.1, s * 0.8, 0, TAU); c.arc(x - s * 0.8, y + s * 0.15, s * 0.7, 0, TAU); c.fill();
+      };
+      const drift = reduceMotion ? 0 : t * 8;
+      cloud((vw * 0.2 + drift) % (vw + 180) - 90, vh * 0.18, Math.min(vw, vh) * 0.045);
+      cloud((vw * 0.7 + drift * 0.6) % (vw + 180) - 90, vh * 0.12, Math.min(vw, vh) * 0.035);
+      c.globalAlpha = 1;
+    }
+  }
+
+  function drawFenceAndTree(c) {
+    /* called in world space (already transformed) */
+    c.fillStyle = '#6d4c2b';
+    c.fillRect(-280, -86, 18, 86);
+    c.fillStyle = '#2e7d32';
+    c.beginPath(); c.ellipse(-271, -110, 54, 48, 0, 0, TAU); c.fill();
+    c.fillStyle = '#43a047';
+    c.beginPath(); c.ellipse(-250, -100, 40, 36, 0.3, 0, TAU); c.fill();
+    c.fillStyle = '#66bb6a';
+    c.beginPath(); c.ellipse(-290, -96, 36, 32, -0.3, 0, TAU); c.fill();
+    /* fence across the mid-ground */
+    c.strokeStyle = '#d7c39a';
+    c.fillStyle = '#c8b07a';
+    c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-420, -28); c.lineTo(420, -28); c.stroke();
+    c.beginPath(); c.moveTo(-420, -14); c.lineTo(420, -14); c.stroke();
+    for (let x = -400; x <= 400; x += 36) {
+      c.fillRect(x - 3, -36, 6, 36);
+    }
+    /* a few flowers */
+    const buds = [[-150, -8, '#ff6fb5'], [-120, -6, '#ffb703'], [160, -7, '#c77dff'], [200, -9, '#ff5b6b'], [-200, -5, '#3d9ef5']];
+    for (const f of buds) {
+      c.fillStyle = '#2e7d32'; c.fillRect(f[0] - 1, f[1] - 10, 2, 10);
+      c.fillStyle = f[2]; c.beginPath(); c.arc(f[0], f[1] - 12, 5, 0, TAU); c.fill();
+    }
+  }
+
+  function drawHouse(c, y, lod) {
+    c.save();
+    c.translate(0, y);
+    const w = HOUSE_W, h = HOUSE_H, r = ROOF;
+    /* chimney */
+    c.fillStyle = '#8d6e63'; c.fillRect(w * 0.22 - w / 2, -h - r + 8, 16, 28);
+    c.fillStyle = '#6d4c41'; c.fillRect(w * 0.22 - w / 2 - 3, -h - r + 4, 22, 8);
+    /* body */
+    c.fillStyle = '#fff3e0';
+    c.strokeStyle = '#6d4c41'; c.lineWidth = 3;
+    c.beginPath(); c.rect(-w / 2, -h, w, h); c.fill(); c.stroke();
+    /* roof */
+    c.fillStyle = '#e85d4c';
+    c.beginPath(); c.moveTo(-w / 2 - 10, -h); c.lineTo(0, -h - r); c.lineTo(w / 2 + 10, -h); c.closePath(); c.fill();
+    c.strokeStyle = '#b33a2b'; c.stroke();
+    if (lod >= 1) {
+      /* door */
+      c.fillStyle = '#8d4e2a';
+      c.beginPath(); c.roundRect ? (c.roundRect(-12, -40, 24, 40, 8), c.fill()) : (c.fillRect(-12, -40, 24, 40));
+      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(6, -22, 2.4, 0, TAU); c.fill();
+      /* windows */
+      c.fillStyle = '#81d4fa';
+      c.fillRect(-w / 2 + 14, -h + 18, 22, 22);
+      c.fillRect(w / 2 - 36, -h + 18, 22, 22);
+      c.strokeStyle = '#fff'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-w / 2 + 25, -h + 18); c.lineTo(-w / 2 + 25, -h + 40); c.moveTo(-w / 2 + 14, -h + 29); c.lineTo(-w / 2 + 36, -h + 29); c.stroke();
+      c.beginPath(); c.moveTo(w / 2 - 25, -h + 18); c.lineTo(w / 2 - 25, -h + 40); c.moveTo(w / 2 - 36, -h + 29); c.lineTo(w / 2 - 14, -h + 29); c.stroke();
+      c.strokeStyle = '#6d4c41'; c.lineWidth = 2.5;
+      c.strokeRect(-w / 2 + 14, -h + 18, 22, 22);
+      c.strokeRect(w / 2 - 36, -h + 18, 22, 22);
+    }
+    /* doorstep */
+    c.fillStyle = '#a1887f'; c.fillRect(-16, -4, 32, 4);
+    c.restore();
+  }
+
+  function drawBalloon(c, p, col, scale, lod, popK) {
+    const k = popK == null ? 1 : popK;
+    if (k <= 0.02) return;
+    c.save();
+    c.translate(p.x, p.y); c.scale(k, k);
+    const r = p.r;
+    if (lod <= 0) {
+      c.fillStyle = col.fill; c.beginPath(); c.ellipse(0, 0, r, r * 1.15, 0, 0, TAU); c.fill();
+      c.restore(); return;
+    }
+    c.fillStyle = col.fill;
+    c.beginPath(); c.ellipse(0, 0, r, r * 1.18, 0, 0, TAU); c.fill();
+    c.strokeStyle = col.dark; c.lineWidth = 1.6;
+    c.stroke();
+    /* knot */
+    c.fillStyle = col.dark;
+    c.beginPath(); c.moveTo(-3, r * 1.12); c.lineTo(0, r * 1.32); c.lineTo(3, r * 1.12); c.closePath(); c.fill();
+    if (lod >= 2) {
+      c.fillStyle = 'rgba(255,255,255,0.7)';
+      c.beginPath(); c.ellipse(-r * 0.35, -r * 0.4, r * 0.22, r * 0.32, -0.5, 0, TAU); c.fill();
+    } else {
+      c.fillStyle = col.shine;
+      c.beginPath(); c.ellipse(-r * 0.3, -r * 0.35, r * 0.18, r * 0.25, -0.4, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
+
+  function drawStrings(c, hy, n, t, lod) {
+    if (n <= 0 || lod <= 0 && n > 40) return;
+    const peak = { x: 0, y: hy - HOUSE_H - ROOF + 4 };
+    c.save();
+    c.strokeStyle = 'rgba(80,60,40,0.65)';
+    c.lineWidth = Math.max(0.7, 1.4 / Math.max(cam.scale, 0.15));
+    c.lineCap = 'round';
+    const max = lod <= 0 ? Math.min(n, 24) : n;
+    for (let i = 0; i < max; i++) {
+      if (popping && popping.i === i) continue;
+      const p = bouquet(i, t);
+      const by = hy + p.y;
+      c.beginPath(); c.moveTo(peak.x, peak.y); c.quadraticCurveTo((peak.x + p.x) / 2, (peak.y + by) / 2 + 10, p.x, by + p.r * 1.28);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  /* Mid-sky only. Positions are decorative in screen space, but we never call this
+     unless skyCreatures > 0, so they cannot appear at ground or in space. */
+  function drawSkyCreatures(c, vw, vh, t, alpha) {
+    if (alpha <= 0.01) return;
+    lastDrawn.birds = true;
+    lastDrawn.plane = true;
+    c.save();
+    c.globalAlpha = alpha;
+    const drift = reduceMotion ? 0 : t;
+    function bird(x, y, s, flap) {
+      c.save(); c.translate(x, y); c.scale(s, s);
+      c.strokeStyle = '#2c3a4a'; c.lineWidth = 2.4; c.lineCap = 'round';
+      const w = reduceMotion ? 0.5 : (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(flap)));
+      c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-5, -8 * w, 0, 0); c.quadraticCurveTo(5, -8 * w, 10, 0); c.stroke();
+      c.restore();
+    }
+    const path = (base, speed, y, s) => {
+      const x = ((base + drift * speed) % (vw + 160)) - 80;
+      bird(x, y, s, drift * 8 + base);
+    };
+    path(40, 28, vh * 0.28, 1.6);
+    path(260, 22, vh * 0.22, 1.25);
+    path(520, 32, vh * 0.34, 1.4);
+    path(800, 18, vh * 0.18, 1.15);
+
+    /* Banner airplane — start well inside the frame so a still shot is not just a clipped tail. */
+    const px = ((drift * 36 + vw * 0.42) % (vw + 220)) - 40;
+    const py = vh * 0.38;
+    c.fillStyle = '#eceff4';
+    c.beginPath(); c.moveTo(px, py); c.lineTo(px + 36, py - 6); c.lineTo(px + 36, py + 8); c.closePath(); c.fill();
+    c.fillStyle = '#d4473a'; c.fillRect(px + 22, py - 14, 5, 10);
+    c.fillStyle = '#fff8e7';
+    c.fillRect(px - 96, py - 2, 88, 16);
+    c.strokeStyle = '#c9a26a'; c.lineWidth = 1.5; c.strokeRect(px - 96, py - 2, 88, 16);
+    c.beginPath(); c.moveTo(px, py + 2); c.lineTo(px - 8, py + 6); c.stroke();
+    c.fillStyle = '#3a2a6a';
+    c.font = '700 11px system-ui,Segoe UI,sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('QUIET!', px - 52, py + 6);
+    c.restore();
+  }
+
+  function drawSpaceCritters(c, vw, vh, t, alpha) {
+    if (alpha <= 0.01) return;
+    lastDrawn.shootingStar = true;
+    lastDrawn.alien = true;
+    lastDrawn.ufo = true;
+    c.save();
+    c.globalAlpha = alpha;
+    /* shooting star */
+    const cycle = reduceMotion ? 0.4 : ((t * 0.15) % 1);
+    const sx = vw * (1.1 - cycle * 1.3), sy = vh * (0.08 + cycle * 0.25);
+    c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 46, sy - 16); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(sx, sy, 2.4, 0, TAU); c.fill();
+
+    /* UFO */
+    const ux = vw * 0.22 + (reduceMotion ? 0 : Math.sin(t * 0.6) * vw * 0.04);
+    const uy = vh * 0.28;
+    c.fillStyle = '#9aa7c2';
+    c.beginPath(); c.ellipse(ux, uy, 28, 10, 0, 0, TAU); c.fill();
+    c.fillStyle = '#b6f0c0';
+    c.beginPath(); c.ellipse(ux, uy - 8, 14, 10, 0, Math.PI, TAU); c.fill();
+    c.fillStyle = '#ffe566';
+    for (let i = -2; i <= 2; i++) { c.beginPath(); c.arc(ux + i * 8, uy + 2, 2, 0, TAU); c.fill(); }
+
+    /* little alien */
+    const ax = vw * 0.78, ay = vh * 0.22 + (reduceMotion ? 0 : Math.sin(t * 1.1) * 6);
+    c.fillStyle = '#7ad16a';
+    c.beginPath(); c.ellipse(ax, ay, 10, 14, 0, 0, TAU); c.fill();
+    c.beginPath(); c.arc(ax - 9, ay - 12, 4, 0, TAU); c.fill();
+    c.beginPath(); c.arc(ax + 9, ay - 12, 4, 0, TAU); c.fill();
+    c.fillStyle = '#1a2a10';
+    c.beginPath(); c.arc(ax - 4, ay - 2, 2.2, 0, TAU); c.fill();
+    c.beginPath(); c.arc(ax + 4, ay - 2, 2.2, 0, TAU); c.fill();
+    c.restore();
+  }
+
+  function drawPuffs(c, hy) {
+    if (!puffs.length) return;
+    c.save();
+    for (const p of puffs) {
+      const k = 1 - p.age / p.life;
+      if (k <= 0) continue;
+      c.globalAlpha = k * 0.8;
+      c.fillStyle = p.col;
+      c.beginPath(); c.arc(p.x, p.y + hy, p.r * (0.6 + (1 - k) * 1.8), 0, TAU); c.fill();
+    }
+    c.globalAlpha = 1;
+    c.restore();
+  }
+
+  function spawnPuff(i, hy) {
+    const p = bouquet(i, tAbs);
+    const col = balloons[i] ? balloons[i].col.fill : '#fff';
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * TAU + rng() * 0.4;
+      const sp = 18 + rng() * 28;
+      puffs.push({ x: p.x, y: p.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 4 + rng() * 5, col, age: 0, life: 0.35 + rng() * 0.2 });
+    }
+  }
+
+  function lodFor(px) {
+    if (px >= 16) return 2;
+    if (px >= 7) return 1;
+    return 0;
+  }
+
+  function drawHud(c, vw, vh) {
+    const n = balloons.length;
+    const b = computeBands();
+    const stageName = b.stage === 'ground' ? 'On the ground' : b.stage === 'sky' ? 'In the sky' : b.stage === 'sun' ? 'Near the sun' : b.stage === 'dusk' ? 'At dusk' : 'In space';
+    const label = n + (n === 1 ? ' balloon' : ' balloons') + '  ·  ' + stageName + (L.best ? '  ·  Best ' + L.best : '');
+    const size = Math.max(22, Math.min(42, vw * 0.028, vh * 0.05));
+    c.save();
+    c.font = '800 ' + size + 'px system-ui,Segoe UI,sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const x = vw / 2, y = vh - Math.max(36, vh * 0.055);
+    c.lineWidth = 8; c.strokeStyle = 'rgba(20,20,40,0.5)'; c.strokeText(label, x, y);
+    c.fillStyle = '#fff'; c.fillText(label, x, y);
+    c.restore();
+  }
+
+  function startPop(i) {
+    if (popping || i < 0 || i >= balloons.length) return;
+    popping = { i, t: 0, dur: reduceMotion ? 0.08 : 0.38 };
+    spawnPuff(i, 0);
+  }
+
+  function finishPop() {
+    const i = popping ? popping.i : balloons.length - 1;
+    if (i >= 0 && i < balloons.length) balloons.splice(i, 1);
+    popping = null;
+    popWait = reduceMotion ? 0 : 0.28;
+  }
+
+  function visibility() {
+    const vw = lastVw, vh = lastVh, n = balloons.length, hy = houseY();
+    const boxes = [];
+    for (let i = 0; i < n; i++) {
+      const p = bouquet(i, tAbs);
+      const s = toScreen(p.x, hy + p.y);
+      const r = p.r * cam.scale;
+      boxes.push({ x: s.x, y: s.y, r, on: s.x - r >= -4 && s.x + r <= vw + 4 && s.y - r >= -4 && s.y + r <= vh + 4 });
+    }
+    const hs = toScreen(0, hy);
+    const houseOn = hs.y - HOUSE_H * cam.scale >= -8 && hs.y <= vh + 8;
+    const all = (n === 0 ? houseOn : boxes.every(b => b.on)) && houseOn;
+    return { count: n, scale: cam.scale, all, boxes, houseOn };
+  }
+
+  const Balloons = window.Balloons = {
+    S: L, DEFAULTS,
+    stats() {
+      const vis = visibility();
+      const b = computeBands();
+      return {
+        count: balloons.length, popping: !!popping, popWait, best: L.best, interval: L.interval,
+        addT, mode: lastMode, altitude: alt, targetAltitude: altitudeOf(balloons.length),
+        stage: b.stage, scale: cam.scale, allVisible: vis.all, seed: seedVal
+      };
+    },
+    bands() { return computeBands(); },
+    visibility,
+    reset() { resetHouse(0); lastMode = 'idle'; previewed = false; snapCam(lastVw, lastVh, 0); },
+    startOver() { resetHouse(0); if (lastMode === 'idle') previewed = false; snapCam(lastVw, lastVh, 0); if (this._redrawPanel) this._redrawPanel(); },
+    setCount(n) {
+      n = Math.max(0, Math.round(+n || 0));
+      puffs = []; popping = null; popWait = 0; addT = 0; needQuiet = false; previewed = true;
+      if (lastMode === 'idle' && window.App && App.running) lastMode = 'listening';
+      balloons = []; for (let i = 0; i < n; i++) balloons.push(fresh(i));
+      noteBest(n); alt = altitudeOf(n); snapCam(lastVw, lastVh, n); lastDrawn = { birds: false, plane: false, shootingStar: false, alien: false, ufo: false };
+      return n;
+    },
+    set(k, v) {
+      if (k === 'interval') L.interval = clamp(Math.round(+v || 60), MIN_I, MAX_I);
+      else if (k === 'best') L.best = Math.max(0, Math.round(+v || 0));
+      else if (k === 'seed') { reseed(v); }
+      else if (k === 'pace') {
+        const n = +v;
+        L.interval = clamp(Math.round(n >= 15 ? n : n * 60), MIN_I, MAX_I);
+      }
+      save(); if (this._redrawPanel) this._redrawPanel();
+    },
+    update(dt, loud, sp, mode) {
+      dt = Math.min(Math.max(0, dt || 0), 0.2);
+      const spd = clamp(sp || 1, 1, 200);
+      tAbs += dt;
+      mode = mode || 'listening';
+      if (mode === 'listening' && lastMode !== 'listening') { resetHouse(0); previewed = false; cam.snapped = false; }
+      lastMode = mode;
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.age >= p.life) puffs.splice(i, 1);
+      }
+      const easeAlt = () => {
+        const target = altitudeOf(balloons.length);
+        if (reduceMotion) { alt = target; return; }
+        const tau = target < alt ? 0.55 : 0.7;
+        alt += (target - alt) * (1 - Math.exp(-Math.max(0, dt) / tau));
+      };
+      if (mode === 'idle') {
+        if (!previewed) { resetHouse(1); previewed = true; snapCam(lastVw, lastVh, 1); }
+        else { easeAlt(); tickCam(dt, lastVw, lastVh); }
+        return;
+      }
+      if (mode === 'paused') { easeAlt(); tickCam(dt, lastVw, lastVh); return; }
+
+      if (popping) {
+        popping.t += dt;
+        if (popping.t >= popping.dur) finishPop();
+        easeAlt(); tickCam(dt, lastVw, lastVh); return;
+      }
+      if (popWait > 0) popWait -= dt;
+
+      if (needQuiet) { if (!loud) needQuiet = false; else { easeAlt(); tickCam(dt, lastVw, lastVh); return; } }
+
+      if (loud) {
+        if (balloons.length && popWait <= 0) startPop(balloons.length - 1);
+        if (!balloons.length && !popping) { needQuiet = true; addT = 0; }
+        easeAlt(); tickCam(dt, lastVw, lastVh); return;
+      }
+
+      addT += dt * spd;
+      const iv = L.interval;
+      let added = 0;
+      while (addT >= iv && added < 40) { balloons.push(fresh(balloons.length)); addT -= iv; added++; noteBest(balloons.length); }
+      easeAlt();
+      if (added >= 8) snapCam(lastVw, lastVh, balloons.length);
+      else tickCam(dt, lastVw, lastVh);
+    },
+    draw(c, t, vw, vh) {
+      vw = vw || 1920; vh = vh || 1080;
+      const dtDraw = lastDrawT ? Math.min(0.1, Math.max(0, t - lastDrawT)) : 1 / 60;
+      lastDrawT = t; lastVw = vw; lastVh = vh;
+      if (lastMode === 'idle' || lastMode === 'paused') tickCam(dtDraw, vw, vh);
+      lastDrawn = { birds: false, plane: false, shootingStar: false, alien: false, ufo: false };
+      const b = computeBands();
+      const hy = houseY();
+      c.save();
+      drawSky(c, vw, vh, alt, t);
+      /* Ground fill in screen space so the horizon always meets the bottom. */
+      const gy = toScreen(0, 0).y;
+      if (gy < vh + 80 && alt < SPACE_IN0) {
+        c.globalAlpha = 1 - fade01(alt, 2500, 4000);
+        const hill = 48 * Math.max(cam.scale, 0.2);
+        c.fillStyle = '#7cb342';
+        c.beginPath();
+        c.moveTo(-30, gy - hill);
+        c.quadraticCurveTo(vw * 0.3, gy - hill * 1.7, vw * 0.55, gy - hill * 0.5);
+        c.quadraticCurveTo(vw * 0.8, gy + hill * 0.1, vw + 30, gy - hill * 0.7);
+        c.lineTo(vw + 30, vh + 30); c.lineTo(-30, vh + 30); c.closePath(); c.fill();
+        c.fillStyle = '#689f38';
+        c.fillRect(-30, gy, vw + 60, vh + 40);
+        c.globalAlpha = 1;
+      }
+      c.save();
+      c.translate(cam.ox, cam.oy); c.scale(cam.scale, cam.scale);
+      if (alt < 800) drawFenceAndTree(c);
+      const lod = lodFor(22 * cam.scale);
+      drawStrings(c, hy, balloons.length, t, lod);
+      drawHouse(c, hy, lod);
+      for (let i = 0; i < balloons.length; i++) {
+        const popK = (popping && popping.i === i) ? Math.max(0, 1 - popping.t / popping.dur) : 1;
+        if (popK <= 0.02) continue;
+        const p = bouquet(i, t);
+        drawBalloon(c, { x: p.x, y: hy + p.y, r: p.r }, balloons[i].col, cam.scale, lodFor(p.r * cam.scale), popK);
+      }
+      drawPuffs(c, hy);
+      c.restore();
+      /* Mid-air and space touches are strictly gated by band alpha. */
+      if (b.skyCreatures > 0.01) drawSkyCreatures(c, vw, vh, t, b.skyCreatures);
+      if (b.spaceCritters > 0.01) drawSpaceCritters(c, vw, vh, t, b.spaceCritters);
+      drawHud(c, vw, vh);
+      const canvas = document.getElementById('cv');
+      if (canvas && window.App && App.funId === 'balloons') {
+        const n = balloons.length;
+        canvas.setAttribute('aria-label', 'Balloon House, ' + n + (n === 1 ? ' balloon' : ' balloons') + (L.best ? ', best ' + L.best : '') + ', ' + b.stage);
+      }
+      c.restore();
+    },
+    openPanel() {
+      if (panel && panel.isConnected) return;
+      const el = UI.el, t = (k) => I18N.t(k);
+      const root = document.getElementById('app');
+      panel = el('aside', { id: 'balloonPanel', role: 'dialog', 'aria-label': t('bhSettings') });
+      let confirmBest = false;
+      root.append(panel); draw();
+      function draw() {
+        const st = panel.querySelector('.lp-body') ? panel.querySelector('.lp-body').scrollTop : 0;
+        panel.textContent = '';
+        const slider = el('label', { class: 'lp-slide' },
+          el('span', { text: 'Add a balloon every' }),
+          el('input', { type: 'range', id: 'bh_interval', min: String(MIN_I), max: String(MAX_I), step: '5', value: String(L.interval), oninput: e => Balloons.set('interval', e.target.value) }),
+          el('output', { id: 'bh_intervalOut', text: fmtSec(L.interval) }));
+        const bestNote = el('p', { class: 'lp-note', id: 'bh_bestNote', text: L.best ? ('Best so far: ' + L.best + (L.best === 1 ? ' balloon' : ' balloons') + ' (the highest the house has flown).') : 'No best flight yet — it is saved in this browser.' });
+        const resetBest = confirmBest
+          ? el('div', { class: 'lp-confirm', id: 'bhBestConfirm', role: 'group', 'aria-label': 'Reset the best flight?' },
+              el('p', { class: 'lp-note', text: 'Reset the best flight to zero? This cannot be undone.' }),
+              el('button', { type: 'button', class: 'lp-reset', id: 'bhBestYes', onclick: function () { L.best = 0; save(); confirmBest = false; draw(); } }, 'Yes, reset best'),
+              el('button', { type: 'button', class: 'lp-reset', id: 'bhBestNo', onclick: function () { confirmBest = false; draw(); } }, 'Keep it'))
+          : el('button', { type: 'button', class: 'lp-reset', id: 'bhBestReset', onclick: function () { confirmBest = true; draw(); } }, 'Reset best');
+        panel.append(
+          el('div', { class: 'lp-head' }, el('h2', { text: '🎈 ' + t('bhSettings') }), el('button', { class: 'lp-x', 'aria-label': t('close'), onclick: () => Balloons.closePanel() }, '×')),
+          el('div', { class: 'lp-body' },
+            el('p', { class: 'lp-note', text: 'While the room stays under the noise limit, a new balloon ties onto the house on this timer and the house lifts. There is no limit — the view zooms out so you can still see the whole bunch. If the meter goes over, balloons pop one at a time and the house sinks back. Quiet again adds balloons from however many are left.' }),
+            slider,
+            bestNote,
+            resetBest,
+            el('button', { type: 'button', class: 'lp-reset', id: 'bhStartOver', 'aria-label': 'Start over: send the house back to the ground with no balloons', onclick: () => Balloons.startOver() }, 'Start over'),
+            el('button', { class: 'lp-reset', onclick: () => { L.interval = DEFAULTS.interval; save(); draw(); } }, 'Back to 1 minute')));
+        panel.querySelector('.lp-body').scrollTop = st;
+      }
+      Balloons._redrawPanel = draw;
+    },
+    closePanel() { if (panel) { panel.remove(); panel = null; } }
+  };
+
+  /* URL shortcuts for this scene: ?pace= (seconds if 15+, otherwise minutes) and ?seed=. */
+  if (params.get('pace')) Balloons.set('pace', params.get('pace'));
+  if (params.get('seed')) Balloons.set('seed', params.get('seed'));
+
+  let panel = null;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel && panel.isConnected) Balloons.closePanel(); });
+
+  const SVG_BH = '<svg viewBox="0 0 200 160" aria-hidden="true" focusable="false"><rect x="70" y="88" width="60" height="44" rx="4" fill="#fff3e0" stroke="#fff" stroke-width="4"/><path d="M64 88L100 52L136 88Z" fill="#e85d4c" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="92" y="108" width="16" height="24" fill="#8d4e2a"/><circle cx="78" cy="44" r="14" fill="#ff5b6b"/><circle cx="100" cy="30" r="14" fill="#ffb703"/><circle cx="122" cy="44" r="14" fill="#3d9ef5"/><path d="M100 72L78 56M100 72L100 44M100 72L122 56" stroke="#fff" stroke-width="2.5" fill="none"/></svg>';
+  if (window.Hub && !Hub.has('fun', 'balloons')) {
+    Hub.register('fun', { id: 'balloons', name: () => I18N.t('bhName'), blurb: () => I18N.t('bhBlurb'), icon: SVG_BH, open() { App.openFun('balloons'); } });
+  }
+})();

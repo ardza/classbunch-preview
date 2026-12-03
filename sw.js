@@ -1,11 +1,11 @@
 /* Offline support for the dashboard and countdown (scope = this folder). Quiet Time has its own service worker in /quiet-water/. */
-const CACHE = 'ma-site-v26';
+const CACHE = 'ma-site-v27';
 const ASSET_V = '6';
 const FILES = ['./', 'index.html', 'countdown/', 'settings/', 'classroom-tools/', 'classroom-tools/base-ten/', 'classroom-tools/fractions/', 'classroom-tools/number-line/', 'classroom-tools/ten-frame/', 'classroom-tools/hundred-chart/', 'classroom-tools/scoreboard/', 'classroom-tools/xy-axis/', 'classroom-tools/spinner/', 'classroom-tools/dice/', 'classroom-tools/manipulatives/', 'classroom-tools/document/', 'games/', 'games/matching/', 'games/password/', 'games/hangman/', 'games/scramble/', 'games/bingo/',
-  'css/site.css?v=26', 'css/tools.css?v=26', 'css/games.css?v=26', 'js/games-data.js?v=26', 'js/games-common.js?v=26', 'js/game-matching.js?v=26', 'js/game-password.js?v=26', 'js/game-hangman.js?v=26', 'js/game-scramble.js?v=26', 'js/game-bingo.js?v=26', 'js/lava-bg.js?v=26', 'js/teacher-name.js?v=26', 'js/tools-common.js?v=26', 'js/tool-base-ten.js?v=26', 'js/tool-fractions.js?v=26', 'js/tool-number-line.js?v=26', 'js/tool-ten-frame.js?v=26', 'js/tool-hundred-chart.js?v=26', 'js/tool-scoreboard.js?v=26', 'js/tool-xy-axis.js?v=26', 'js/tool-spinner.js?v=26', 'js/tool-dice.js?v=26', 'js/tool-icons.js?v=26', 'js/tool-document.js?v=26',
-  'js/theme.js?v=26', 'js/settings-page.js?v=26', 'js/season.js?v=26',
-  'js/calendar-data.js?v=26', 'js/countdown-core.js?v=26', 'js/countdown-view.js?v=26',
-  'js/countdown-page.js?v=26', 'js/weather.js?v=26', 'js/dashboard.js?v=26',
+  'css/site.css?v=27', 'css/tools.css?v=27', 'css/games.css?v=27', 'js/games-data.js?v=27', 'js/games-common.js?v=27', 'js/game-matching.js?v=27', 'js/game-password.js?v=27', 'js/game-hangman.js?v=27', 'js/game-scramble.js?v=27', 'js/game-bingo.js?v=27', 'js/lava-bg.js?v=27', 'js/teacher-name.js?v=27', 'js/tools-common.js?v=27', 'js/tool-base-ten.js?v=27', 'js/tool-fractions.js?v=27', 'js/tool-number-line.js?v=27', 'js/tool-ten-frame.js?v=27', 'js/tool-hundred-chart.js?v=27', 'js/tool-scoreboard.js?v=27', 'js/tool-xy-axis.js?v=27', 'js/tool-spinner.js?v=27', 'js/tool-dice.js?v=27', 'js/tool-icons.js?v=27', 'js/tool-document.js?v=27',
+  'js/theme.js?v=27', 'js/settings-page.js?v=27', 'js/season.js?v=27',
+  'js/calendar-data.js?v=27', 'js/countdown-core.js?v=27', 'js/countdown-view.js?v=27',
+  'js/countdown-page.js?v=27', 'js/weather.js?v=27', 'js/dashboard.js?v=27',
   'icon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'site.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ma-site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
