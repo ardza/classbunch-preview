@@ -147,7 +147,7 @@
        (with neither, ?demo=1 / ?mic=1 start the water unit like before). No shortcut = the Units / Fun chooser. */
     const wantFun = params.get('fun'), auto = params.get('demo') === '1' ? 'sim' : params.get('mic') === '1' ? 'mic' : null;
     if (wantFun && Hub.has('fun', wantFun)) App.openFun(wantFun);
-    else if (params.get('unit') === 'states' && Hub.has('units', 'states')) App.openFun('states');
+    else if (params.get('unit') === 'states' && Hub.has('units', 'states')) States.open();
     else if (auto || params.get('unit')) App.openUnit();
     else App.showChooser();
     if (auto) App.start(auto);
@@ -155,3 +155,5 @@
     requestAnimationFrame(raf);
   });
 })();
+
+(window.QWParts = window.QWParts || []).push('main');   // build stamp: States & Capitals checks that these files are all the current version

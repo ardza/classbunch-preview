@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Document · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="Open a picture, PDF or Word document on the projector and write on it: type, draw, highlight, then print or download. Everything stays in your browser.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/classroom-tools/document/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Document · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="Open a picture, PDF or Word document on the projector and write on it: type, draw, highlight, then print or download. Everything stays in your browser.">
+<meta property="og:url" content="https://mrsardagna.com/classroom-tools/document/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=20"></script>
+<link rel="stylesheet" href="../../css/site.css?v=20">
+<link rel="stylesheet" href="../../css/tools.css?v=20">
+</head>
+<body class="page-tool page-doc">
+<a class="skip" href="#main">Skip to the document</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/" aria-current="page">Tools</a></li>
+      <li><a href="../../games/">Games</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=20"></script>
+
+<main id="main" class="tools-main">
+  <div class="tool-head compact">
+    <div>
+      <p class="tool-crumb"><a href="../">← Classroom tools</a></p>
+      <h1>Document</h1>
+    </div>
+    <div class="tool-actions" id="fileBar">
+      <button type="button" class="tbtn primary" id="openBtn">📂 Open a file</button>
+      <button type="button" class="tbtn doc-has" id="printBtn">🖨 Print</button>
+      <details class="doc-dl doc-has" id="dlMenu">
+        <summary class="tbtn">⬇ Download ▾</summary>
+        <div class="doc-menu">
+          <button type="button" class="tbtn only-page" id="dlPdf">PDF (all pages)</button>
+          <button type="button" class="tbtn only-page" id="dlPng">This page as a picture (PNG)</button>
+          <button type="button" class="tbtn only-text" id="dlHtml">Web page (.html)</button>
+          <button type="button" class="tbtn only-text" id="dlTxt">Plain text (.txt)</button>
+        </div>
+      </details>
+      <button type="button" class="tbtn warn doc-has" id="newBtn">New document</button>
+      <input type="file" id="fileIn" hidden accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx,.txt,.md,image/png,image/jpeg,image/gif,image/webp,application/pdf">
+    </div>
+  </div>
+  <section class="stage doc-stage" id="stage" data-kind="none" aria-label="Document">
+    <div class="doc-confirm" id="docConfirm" role="alertdialog" aria-labelledby="dcMsg" hidden>
+      <span id="dcMsg"></span>
+      <button type="button" class="tbtn warn" id="dcYes">Yes</button>
+      <button type="button" class="tbtn" id="dcNo">No, keep working</button>
+    </div>
+    <div class="doc-bars doc-has">
+      <div class="doc-bar only-page" id="barTools" role="toolbar" aria-label="Markup tools"></div>
+      <div class="doc-bar only-page" id="barView" role="toolbar" aria-label="Page and zoom"></div>
+      <div class="doc-bar only-text" id="barText" role="toolbar" aria-label="Text formatting"></div>
+    </div>
+    <div class="doc-scroll" id="scroll">
+      <div class="doc-drop" id="drop">
+        <h2>Open a document to write on</h2>
+        <p>Drop a file here, paste a picture (Ctrl+V), or choose a file.</p>
+        <div class="doc-drop-btns">
+          <button type="button" class="tbtn primary" id="openBtn2">📂 Open a file</button>
+          <button type="button" class="tbtn" id="blankBtn">📝 Start a blank page</button>
+        </div>
+        <p class="doc-types"><b>Works with:</b> pictures (PNG, JPG, GIF, WebP), PDF, Word (.docx) and plain text (.txt, .md). Pictures and PDFs get a markup layer (text boxes, pen, highlighter, shapes). Word and text files open as an editable page. Old .doc files and slides are not supported: save them as PDF first.</p>
+        <p class="doc-types">Everything stays in this browser. Nothing is uploaded.</p>
+      </div>
+      <div class="doc-sheet" id="sheet" hidden></div>
+      <div class="doc-paper" id="paper" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document text" spellcheck="true" hidden></div>
+    </div>
+    <div class="doc-foot"><p class="doc-msg" id="docMsg" role="status" aria-live="polite"></p><p class="doc-save" id="docSave" aria-live="off"></p></div>
+  </section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · Your document stays in this browser; nothing is uploaded.</p>
+</footer>
+
+<div id="printArea" aria-hidden="true"></div>
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=20"></script>
+<script src="../../js/tool-document.js?v=20"></script>
+</body>
+</html>

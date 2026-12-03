@@ -53,5 +53,17 @@ window.MAToolIcons = {
   "href": "classroom-tools/dice/",
   "desc": "Roll d4 to d20 or your own faces, with colored dice for each team.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"14\" y=\"38\" width=\"50\" height=\"50\" rx=\"10\" fill=\"#2F6BDC\" stroke=\"#26243A\" stroke-width=\"3\"/><circle cx=\"28\" cy=\"52\" r=\"5\" fill=\"#fff\"/><circle cx=\"50\" cy=\"74\" r=\"5\" fill=\"#fff\"/><circle cx=\"39\" cy=\"63\" r=\"5\" fill=\"#fff\"/><circle cx=\"28\" cy=\"74\" r=\"5\" fill=\"#fff\"/><circle cx=\"50\" cy=\"52\" r=\"5\" fill=\"#fff\"/><g transform=\"rotate(-12 110 40)\"><rect x=\"88\" y=\"10\" width=\"50\" height=\"50\" rx=\"10\" fill=\"#D64531\" stroke=\"#26243A\" stroke-width=\"3\"/><circle cx=\"102\" cy=\"24\" r=\"5\" fill=\"#fff\"/><circle cx=\"124\" cy=\"46\" r=\"5\" fill=\"#fff\"/><circle cx=\"102\" cy=\"46\" r=\"5\" fill=\"#fff\"/><circle cx=\"124\" cy=\"24\" r=\"5\" fill=\"#fff\"/></g><rect x=\"104\" y=\"52\" width=\"50\" height=\"50\" rx=\"10\" fill=\"#EDBE1C\" stroke=\"#26243A\" stroke-width=\"3\"/><circle cx=\"123\" cy=\"77\" r=\"5\" fill=\"#26243A\"/></svg>"
+ },
+ "games": {
+  "title": "Games",
+  "href": "games/",
+  "desc": "Matching: a memory game that uses your unit vocabulary.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"10\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#0E6F78\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"31\" y=\"52\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"900\" fill=\"#fff\" font-family=\"sans-serif\">?</text><rect x=\"58\" y=\"22\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"79\" y=\"58\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">sum</text><rect x=\"106\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"127\" y=\"50\" text-anchor=\"middle\" font-size=\"26\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">+</text><path d=\"M20 88h120\" stroke=\"#B83A25\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 12\"/></svg>"
+ },
+ "document": {
+  "title": "Document",
+  "href": "classroom-tools/document/",
+  "desc": "Open a picture, PDF or Word file and write on it.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M42 8h52l24 24v62a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z\" fill=\"#fff\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M94 8v24h24\" fill=\"#DCEBFF\" stroke=\"#26243A\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M50 44h56M50 56h40M50 68h48\" stroke=\"#8791A6\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M48 82c10-10 14 6 24-2s14 4 22-4\" fill=\"none\" stroke=\"#D92B1B\" stroke-width=\"4\" stroke-linecap=\"round\"/><g transform=\"rotate(35 120 62)\"><rect x=\"112\" y=\"30\" width=\"14\" height=\"46\" rx=\"3\" fill=\"#F2C200\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M112 76h14l-7 14z\" fill=\"#FFE9B0\" stroke=\"#26243A\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M116 84h6l-3 6z\" fill=\"#26243A\"/></g></svg>"
  }
 };

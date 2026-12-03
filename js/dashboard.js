@@ -42,11 +42,11 @@
     pages: { title: 'My pages', icon: '🔗', desc: 'Links to the pages on this site.', single: true, size: 's', editable: false, init: function () { return {}; } }
   };
   /* shortcut widgets for the classroom tools: a big tile that opens the tool page (they hold no content) */
-  var TOOL_WIDGETS = [['tool-base-ten', 'base-ten', '🧱'], ['tool-fractions', 'fractions', '🍰'], ['tool-number-line', 'number-line', '📏'], ['tool-ten-frame', 'ten-frame', '🔴'], ['tool-hundred-chart', 'hundred-chart', '💯'], ['tool-scoreboard', 'scoreboard', '🏆'], ['tool-xy-axis', 'xy-axis', '📈'], ['tool-dice', 'dice', '🎲'], ['tool-spinner', 'spinner', '🎡']];
+  var TOOL_WIDGETS = [['tool-base-ten', 'base-ten', '🧱'], ['tool-fractions', 'fractions', '🍰'], ['tool-number-line', 'number-line', '📏'], ['tool-ten-frame', 'ten-frame', '🔴'], ['tool-hundred-chart', 'hundred-chart', '💯'], ['tool-scoreboard', 'scoreboard', '🏆'], ['tool-xy-axis', 'xy-axis', '📈'], ['tool-dice', 'dice', '🎲'], ['tool-spinner', 'spinner', '🎡'], ['tool-games', 'games', '🎮'], ['tool-document', 'document', '📄']];
   var TI = window.MAToolIcons || {};
   TOOL_WIDGETS.forEach(function (w) {
     var t = TI[w[1]] || { title: w[1], href: 'classroom-tools/' + w[1] + '/', desc: '' };
-    TYPES[w[0]] = { title: t.title, icon: w[2], desc: 'Shortcut tile that opens the ' + t.title + ' tool.', single: true, size: 's', editable: false, init: function () { return {}; } };
+    TYPES[w[0]] = { title: t.title, icon: w[2], desc: 'Shortcut tile that opens the ' + t.title + (w[1] === 'games' ? ' page.' : ' tool.'), single: true, size: 's', editable: false, init: function () { return {}; } };
   });
   function defaultJobs() { return [{ id: 'helper-day', name: 'Helper of the day', who: '' }]; }
   var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'notes', 'picker', 'jobs', 'quiet', 'pages'].concat(TOOL_WIDGETS.map(function (w) { return w[0]; }));
@@ -564,7 +564,8 @@
     return card(it, h('div', { class: 'body' }, h('ul', { class: 'links' },
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
       h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
-      h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart, scoreboard, x-y grid, spinning wheel' })),
+      h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart, scoreboard, x-y grid, spinning wheel, dice, document' })),
+      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: 'Matching: a memory game with your unit vocabulary' })),
       h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })))));
   };
 

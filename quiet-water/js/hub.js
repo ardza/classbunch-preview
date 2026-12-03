@@ -63,3 +63,5 @@
   const _ra = UI.renderAll;
   UI.renderAll = function () { _ra(); Hub.render(); UI.renderFunStart(); };
 })();
+
+(window.QWParts = window.QWParts || []).push('hub');   // build stamp: States & Capitals checks that these files are all the current version

@@ -268,3 +268,5 @@
     draw();
   };
 })();
+
+(window.QWParts = window.QWParts || []).push('ui');   // build stamp: States & Capitals checks that these files are all the current version

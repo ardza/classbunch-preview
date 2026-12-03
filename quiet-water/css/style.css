@@ -210,7 +210,7 @@ button{cursor:pointer}
 #app[data-screen=start] #start{padding-top:calc(3vmin + 56px);padding-bottom:calc(3vmin + 40px)}
 #sitefoot{position:absolute;left:0;right:0;bottom:0;z-index:35;display:none;padding:8px 3vmin;background:#06223d;color:#cfe3f5;font-size:clamp(12px,1.5vmin,15px);text-align:center}
 #app[data-screen=start] #sitefoot,#app[data-screen=choose] #sitefoot,#app[data-screen=funstart] #sitefoot{display:block}
-@media (max-width:600px){#sitenav .soon{display:none}}
+@media (max-width:600px){#sitenav .soon{display:none}#sitenav .brand{display:none}}   /* phones: one row so the nav no longer covers the Back button */
 
 /* ---------- chooser: Units / Fun ---------- */
 #chooser{position:absolute;inset:0;z-index:30;overflow:auto;background:radial-gradient(circle at 20% 10%,#3aa7e0 0,#0d3b66 55%,#082640 100%);color:#fff;display:none;padding:calc(3vmin + 56px) 3vmin calc(3vmin + 40px)}

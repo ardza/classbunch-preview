@@ -379,3 +379,5 @@
   const _ra = UI.renderAll;
   UI.renderAll = function () { $('#meterbar').textContent = ''; $('#simPanel').textContent = ''; _ra(); };
 })();
+
+(window.QWParts = window.QWParts || []).push('ui2');   // build stamp: States & Capitals checks that these files are all the current version

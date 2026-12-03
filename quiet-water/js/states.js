@@ -220,5 +220,19 @@
   });
   let ico = '<svg viewBox="' + [D.box[0], D.box[1], D.box[2] - D.box[0], D.box[3] - D.box[1]].join(' ') + '" aria-hidden="true" focusable="false">';
   D.states.forEach(s => { ico += '<path d="' + s.p + '" fill="' + COLS[s.k] + '" stroke="#fff" stroke-width="3"/>'; }); ico += '</svg>';
-  if (window.Hub && !Hub.has('units', 'states')) Hub.register('units', { id: 'states', name: () => I18N.t('stName'), blurb: () => I18N.t('stBlurb'), icon: ico, open() { App.openFun('states'); } });
+  /* Safety net: if the browser kept an OLD copy of main.js / hub.js / ui.js (a long cache lifetime on the host), opening this unit would show the
+     lava lamp (the old main.js always draws it). Detect that, fetch fresh copies of every script and reload once. */
+  (window.QWParts = window.QWParts || []).push('states');
+  const need = ['main', 'hub', 'ui', 'ui2', 'states'];
+  States.isCurrent = () => need.every(n => (window.QWParts || []).indexOf(n) >= 0);
+  States.heal = function () {
+    let tried = false; try { tried = sessionStorage.getItem('qw:healed') === '1'; sessionStorage.setItem('qw:healed', '1'); } catch (e) {}
+    if (tried) { UI.toast('Quiet Time needs a refresh to finish updating: press Ctrl+Shift+R (or reload the page twice).'); return; }
+    UI.toast('Updating Quiet Time…');
+    const urls = Array.prototype.map.call(document.scripts, x => x.src).filter(Boolean);
+    const clear = window.caches ? caches.keys().then(ks => Promise.all(ks.filter(k => k.indexOf('quiet-water-') === 0).map(k => caches.delete(k)))).catch(() => 0) : Promise.resolve();
+    Promise.all(urls.map(u => fetch(u, { cache: 'reload' }).catch(() => 0)).concat([clear])).then(() => location.reload());
+  };
+  States.open = function () { if (States.isCurrent()) App.openFun('states'); else States.heal(); };
+  if (window.Hub && !Hub.has('units', 'states')) Hub.register('units', { id: 'states', name: () => I18N.t('stName'), blurb: () => I18N.t('stBlurb'), icon: ico, open() { States.open(); } });
 })();
