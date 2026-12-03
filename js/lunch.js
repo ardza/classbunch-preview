@@ -68,17 +68,50 @@
     return out;
   }
 
-  /* ENTREES are mains; everything else is a side. If types are missing, the widget shows a plain list. */
-  function groups(items) {
-    var mains = [], sides = [];
-    var typed = (items || []).some(function (i) { return i.type; });
-    if (!typed) return null;
-    items.forEach(function (i) {
-      if (String(i.type).toUpperCase() === 'ENTREES') mains.push(i.name);
-      else sides.push(i.name);
+  /* ENTREES are the mains we show (first two in feed order). If the feed omits types, items are treated as mains. */
+  function mains(items) {
+    var list = items || [], typed = list.some(function (i) { return i && i.type; }), out = [];
+    list.forEach(function (i) {
+      var name = tidy(typeof i === 'string' ? i : (i && i.name));
+      if (!name) return;
+      if (!typed || String(i.type).toUpperCase() === 'ENTREES') out.push(name);
     });
-    if (!mains.length || !sides.length) return null;
-    return { mains: mains, sides: sides };
+    return out.slice(0, 2);
+  }
+
+  /* Drop district tags and flatten "Chicken, Drumstick Breaded, CVUSD" → "Chicken Drumstick Breaded". */
+  function tidy(name) {
+    var n = String(name || '').replace(/\s+/g, ' ').trim();
+    n = n.replace(/\s*[,;:\-–—]?\s*\b(CVUSD|CUSD|USD|Cajon Valley)\b\.?\s*/gi, ' ');
+    n = n.replace(/\s*,\s*/g, ' ');
+    return n.replace(/\s+/g, ' ').trim();
+  }
+
+  /* Serving temperature. MealViewer has no hot/cold flag, so we classify by name.
+     Edit COLD and HOT_OVERRIDE here — this is the only place. A dish is cold if
+     its name contains a COLD phrase (any case), unless it also contains a
+     HOT_OVERRIDE phrase. Everything else, including chicken, pizza, burger,
+     pasta, tacos, breakfast, and nuggets, is hot.
+     COLD: Munch A Lunch, Uncrustable, Power Up, Snack Pack, Combo Sandwich,
+     sandwich, salad, wrap, yogurt.
+     HOT_OVERRIDE: "Patty Sandwich" (e.g. Veggie Patty Sandwich) is a cooked
+     burger-style sandwich and is hot, even though the name includes "sandwich". */
+  var COLD = ['munch a lunch', 'uncrustable', 'power up', 'snack pack', 'combo sandwich', 'sandwich', 'salad', 'wrap', 'yogurt'];
+  var HOT_OVERRIDE = ['patty sandwich'];
+  function isCold(name) {
+    var n = String(name || '').toLowerCase(), i;
+    for (i = 0; i < HOT_OVERRIDE.length; i++) if (n.indexOf(HOT_OVERRIDE[i]) !== -1) return false;
+    for (i = 0; i < COLD.length; i++) if (n.indexOf(COLD[i]) !== -1) return true;
+    return false;
+  }
+  function tempOf(name) { return isCold(name) ? 'cold' : 'hot'; }
+
+  /* Original icons: a flame (hot) and a snowflake (cold). Dark outlines so the shape reads without the color. */
+  function iconHot() {
+    return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3.5C16 3.5 8.5 13 8.5 19.2a7.5 7.5 0 1 0 15 0C23.5 13 16 3.5 16 3.5Z" fill="#E25A12" stroke="#6B2200" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 14.5c-2.2 3.2-2.1 5.6 0 8 2.1-2.4 2.2-4.8 0-8Z" fill="#FFD056" stroke="#6B2200" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  }
+  function iconCold() {
+    return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="#0B4F8A" stroke-width="2.3" stroke-linecap="round"><path d="M16 3v26M5.7 9.5l20.6 13M5.7 22.5l20.6-13"/><path d="M16 7.2l-3.1-3.1M16 7.2l3.1-3.1M16 24.8l-3.1 3.1M16 24.8l3.1 3.1M8.8 11l-3.8.1M8.8 11l-1.8 3.3M23.2 11l3.8.1M23.2 11l1.8 3.3M8.8 21l-3.8-.1M8.8 21l-1.8-3.3M23.2 21l3.8-.1M23.2 21l1.8-3.3"/></g><circle cx="16" cy="16" r="2.3" fill="#0B4F8A"/></svg>';
   }
 
   function read() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && typeof s.at === 'number' && Array.isArray(s.days) && s.date ? s : null; } catch (e) { return null; } }
@@ -148,7 +181,7 @@
 
   root.MALunch = {
     SCHOOL: SCHOOL, HOST: HOST, PAGE: PAGE, CREDIT: CREDIT, TTL: TTL, KEY: KEY, MAX_SPAN: MAX_SPAN,
-    todayISO: todayISO, addDays: addDays, urlFor: urlFor, prettyDate: prettyDate, parse: parse, groups: groups,
+    todayISO: todayISO, addDays: addDays, urlFor: urlFor, prettyDate: prettyDate, parse: parse, mains: mains, tidy: tidy, COLD: COLD, HOT_OVERRIDE: HOT_OVERRIDE, tempOf: tempOf, iconHot: iconHot, iconCold: iconCold,
     get: get, cachedAge: cachedAge, cachedDate: cachedDate
   };
 })(window);

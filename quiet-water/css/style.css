@@ -229,8 +229,6 @@ button{cursor:pointer}
 /* Unit tiles (Units > pick one): the icon sits in a box of the same size on every tile, centered over the label, so a short label and a two-line label line up the same way. */
 .choice.cat-units[id^=item-] .choice-art{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(96px,19vmin,180px);overflow:hidden}
 .choice.cat-units[id^=item-] .choice-art svg{width:auto;height:100%;max-width:clamp(110px,22vmin,230px)}
-/* The Book tile keeps the water-drop drawing, but that SVG's viewBox is 200×160 while the painted drop and wave only occupy about 180×132, so the artwork looked smaller and sat higher above its label than the map on States & Capitals. Scale the drawing so the ink fills the same icon box (160/132). Overflow is clipped so the empty viewBox padding does not spill onto the label. */
-#item-water .choice-art svg{transform:scale(calc(160 / 132));transform-origin:center center}
 .choice-blurb{font-size:clamp(18px,2.7vmin,32px);line-height:1.25;max-width:90%;opacity:.97;font-weight:800;background:#0008;border-radius:1em;padding:.3em .75em}
 /* units start: back button row */
 .start-top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0}

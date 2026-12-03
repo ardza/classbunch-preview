@@ -239,22 +239,35 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .wx-meta{margin:0;color:var(--muted);font-size:.82rem;display:flex;align-items:center;flex-wrap:wrap;gap:.2rem}
 .wx-fail{margin:.2rem 0;font-weight:900;font-size:1.3rem}
 
-/* school lunch */
-.card-lunch{border-top-color:#C45C1A}
-.lunch-status{margin:0 0 .35rem;font-weight:900;font-size:1.3rem;line-height:1.2}
-.lunch-date{margin:0 0 .4rem;font-weight:800;font-size:1.15rem;color:var(--muted)}
-.lunch-groups{display:grid;gap:.45rem}
-.lunch-group h3{margin:0 0 .1rem;font-size:1.05rem;font-weight:900;color:var(--teal-d)}
-.lunch-list{list-style:none;margin:0;padding:0}
-.lunch-item{font-size:1.25rem;font-weight:800;line-height:1.3;padding:.12rem 0;overflow-wrap:anywhere}
-.card.size-m .lunch-status{font-size:1.45rem}
-.card.size-m .lunch-item{font-size:1.4rem}
-.card.size-l .lunch-status{font-size:1.65rem}
-.card.size-l .lunch-item{font-size:1.65rem}
-.card.size-l .lunch-date,.card.size-l .lunch-group h3{font-size:1.25rem}
-.lunch-fail{margin:.2rem 0;font-weight:900;font-size:1.3rem}
-.lunch-credit{margin:.7rem 0 0;font-size:.95rem;font-weight:700;color:var(--muted);line-height:1.3}
+/* school lunch: two equal dish rows that fill the card, with a big hot/cold icon */
+.card-lunch{border-top-color:#C45C1A;display:flex;flex-direction:column;container-type:inline-size}
+.card-lunch .card-head{flex:none}
+.card-lunch .body{flex:1 1 auto;display:flex;flex-direction:column;min-height:13rem;min-width:0}
+.card.size-m.card-lunch .body{min-height:17rem}
+.card.size-l.card-lunch .body{min-height:23rem}
+.lunch-status{margin:0 0 .55rem;font-weight:900;font-size:1.45rem;line-height:1.2;text-wrap:pretty}
+.card-lunch .body:not(:has(.lunch-list)) .lunch-status,
+.card-lunch .body:not(:has(.lunch-list)) .lunch-fail{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;margin:0}
+.lunch-list{list-style:none;margin:0;padding:0;flex:1 1 auto;display:grid;gap:.7rem;min-height:0;align-content:stretch}
+.lunch-list.lunch-n1{grid-template-rows:1fr}
+.lunch-list.lunch-n2{grid-template-rows:1fr 1fr}
+.lunch-item{display:flex;align-items:center;gap:.8rem;font-size:clamp(1.45rem,7cqw,1.9rem);font-weight:800;line-height:1.2;padding:.85rem 1rem;min-width:0;min-height:0;background:color-mix(in srgb,var(--ink) 6%,var(--card));border:.12rem solid var(--line);border-radius:1rem}
+.lunch-temp{flex:none;width:2.35em;height:2.35em;display:block}
+.lunch-temp svg{width:100%;height:100%;display:block;overflow:visible}
+.lunch-name{min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+.card.size-m .lunch-status{font-size:1.65rem}
+.card.size-m .lunch-item{font-size:clamp(1.7rem,7.2cqw,2.3rem);padding:1rem 1.15rem;gap:.9rem}
+.card.size-l .lunch-status{font-size:1.85rem}
+.card.size-l .lunch-item{font-size:clamp(1.9rem,7.6cqw,2.7rem);padding:1.15rem 1.3rem;gap:1rem}
+.lunch-fail{margin:.2rem 0;font-weight:900;font-size:1.4rem}
+.lunch-credit{margin:.7rem 0 0;font-size:.95rem;font-weight:700;color:var(--muted);line-height:1.3;flex:none}
 .lunch-credit a{color:var(--teal-d);font-weight:800}
+@media (max-width:480px){
+  .card-lunch .body{min-height:11.5rem}
+  .card.size-m.card-lunch .body{min-height:14.5rem}
+  .card.size-l.card-lunch .body{min-height:18.5rem}
+  .lunch-item{padding:.7rem .8rem;gap:.65rem}
+}
 
 /* countdown blocks (dashboard widget + page) */
 .cd-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}

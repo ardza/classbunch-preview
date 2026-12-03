@@ -584,20 +584,15 @@
     var body = h('div', { class: 'body lunch' }, h('p', { class: 'hint lunch-loading', text: 'Loading today’s lunch…' }));
     var c = card(it, body); setTimeout(function () { loadLunch(false); }, 0); return c;
   };
-  function lunchList(items) {
-    var g = L && L.groups ? L.groups(items) : null;
-    function ul(names) {
-      var e = h('ul', { class: 'lunch-list' });
-      names.forEach(function (n) { e.appendChild(h('li', { class: 'lunch-item', text: n })); });
-      return e;
-    }
-    if (!g) return ul(items.map(function (i) { return i.name || i; }));
-    var wrap = h('div', { class: 'lunch-groups' });
-    [{ t: 'Mains', a: g.mains }, { t: 'Sides', a: g.sides }].forEach(function (s) {
-      if (!s.a.length) return;
-      wrap.appendChild(h('div', { class: 'lunch-group' }, h('h3', { text: s.t }), ul(s.a)));
+  function lunchList(names) {
+    var e = h('ul', { class: 'lunch-list lunch-n' + (names && names.length ? names.length : 0) });
+    (names || []).forEach(function (n) {
+      var temp = L.tempOf(n), label = temp === 'cold' ? 'Cold' : 'Hot';
+      var ico = h('span', { class: 'lunch-temp lunch-temp-' + temp, 'aria-label': label, title: label });
+      ico.innerHTML = temp === 'cold' ? L.iconCold() : L.iconHot();
+      e.appendChild(h('li', { class: 'lunch-item' }, ico, h('span', { class: 'lunch-name', text: n })));
     });
-    return wrap;
+    return e;
   }
   function lunchCredit() {
     return h('p', { class: 'lunch-credit' }, h('a', { href: L.PAGE, target: '_blank', rel: 'noopener noreferrer', text: L.CREDIT }));
@@ -608,23 +603,21 @@
       if (!res || !res.ok) {
         body.append(
           h('p', { class: 'lunch-fail', role: 'status', text: 'Can’t load the lunch menu right now.' }),
-          h('p', { class: 'hint', text: 'Check the connection and try again.' }),
           h('button', { type: 'button', class: 'btn small', text: 'Try again', onclick: function () { loadLunch(true); } }),
           lunchCredit()
         );
         return;
       }
-      if (res.lunch && res.lunch.items.length) {
-        body.append(h('p', { class: 'lunch-status', text: 'Today’s lunch' }));
-        body.append(lunchList(res.lunch.items));
+      var todayMains = res.lunch ? L.mains(res.lunch.items) : [];
+      if (todayMains.length) {
+        body.append(lunchList(todayMains));
       } else {
         body.append(h('p', { class: 'lunch-status', role: 'status', text: 'No school lunch today' }));
-        if (res.next && res.next.items.length) {
-          body.append(h('p', { class: 'lunch-date', text: L.prettyDate(res.next.date, res.next.weekday) }));
-          body.append(lunchList(res.next.items));
+        if (res.next) {
+          var nextMains = L.mains(res.next.items);
+          if (nextMains.length) body.append(lunchList(nextMains));
         }
       }
-      if (res.stale) body.append(h('p', { class: 'lunch-stale hint', text: 'Showing the last menu we saved' + (res.at ? ' · ' + wxTime(res.at) : '.') }));
       body.append(lunchCredit());
     });
   }
