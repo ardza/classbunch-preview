@@ -1,18 +1,22 @@
 /* Fun scene: Monkey Chain. Original canvas art (not a licensed toy). One monkey starts hanging from a branch.
-   Every minute (the teacher can change this) another monkey links on. If the room gets louder than the limit,
-   they all fall and it starts over with one. Settings are saved in this browser (localStorage key qw:monkeys). */
+   Every minute (the teacher can change this) another monkey links on, hand to the feet above. There is no cap:
+   the tree grows and the camera zooms out so the whole chain stays on screen, even at hundreds of monkeys.
+   If the room gets louder than the limit, they all fall and it starts over with one.
+   Settings are saved in this browser (localStorage key qw:monkeys). */
 (function () {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const TAU = Math.PI * 2;
   const KEY = 'qw:monkeys';
   const DEFAULTS = { interval: 60 };
-  const MIN_I = 15, MAX_I = 300, MAX_N = 40;
+  const MIN_I = 15, MAX_I = 300;
+  const UNIT = 100;                 // world length of one hanging monkey (hands to feet)
+  const TOP_UI = 86, BOT_UI = 78;   // screen margins so the chain sits below the top bar and above the count
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   Object.assign(I18N.dicts.en, {
     mkName: 'Monkey Chain',
     mkBlurb: 'Monkeys link up while the room is quiet. Get loud and they all fall down.',
-    mkSub: 'It starts with one monkey hanging on. Every minute (you can change this) another one links on. If the noise goes over the limit, they all fall and it starts over.',
+    mkSub: 'It starts with one monkey hanging on. Every minute (you can change this) another one links on. If the noise goes over the limit, they all fall and it starts over. The tree grows so the whole chain stays in view.',
     mkSettings: 'Chain settings'
   });
   Object.assign(I18N.dicts.es, { mkName: 'Cadena de monos', mkBlurb: 'Los monos se enlazan si el aula está en silencio. Si hay ruido, se caen.', mkSettings: 'Ajustes de la cadena' });
@@ -25,22 +29,25 @@
   const L = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ interval: L.interval, best: L.best })); } catch (e) {} }
 
-  /* warm, natural fur colors (original; not the plastic toy palette) */
+  /* A close family of warm browns so the chain looks like one troop, not mixed toys. */
   const PALS = [
-    { fur: '#c46a2b', dark: '#8a3e12', belly: '#efc27a', face: '#f3d5a4', hook: '#6b2e0e' },
-    { fur: '#a33c1c', dark: '#6a1f0c', belly: '#e8a878', face: '#f0c9a0', hook: '#5a1c0c' },
-    { fur: '#7a4a22', dark: '#4a2a12', belly: '#d4b07a', face: '#ead4a8', hook: '#3d2410' },
-    { fur: '#d4892a', dark: '#9a5a12', belly: '#f3d9a0', face: '#f7e6c0', hook: '#7a4810' },
-    { fur: '#b85a38', dark: '#7a3018', belly: '#e8b896', face: '#f2d4bc', hook: '#5c2414' }
+    { fur: '#c47a3a', dark: '#8a4a1c', belly: '#f0c890', face: '#f6deb4' },
+    { fur: '#b8622e', dark: '#7a3816', belly: '#e8b878', face: '#f2d2a4' },
+    { fur: '#a86c38', dark: '#6d4020', belly: '#e8c090', face: '#f0d4b0' },
+    { fur: '#d08c42', dark: '#9a5a1c', belly: '#f3d4a0', face: '#f7e2bc' },
+    { fur: '#b87048', dark: '#7a4024', belly: '#e8bc98', face: '#f3d8c0' }
   ];
 
-  let hanging = [], falling = [], addT = 0, lastMode = 'idle', needQuiet = false, tAbs = 0, nextId = 1, previewed = false;
-  function fresh(swing) { return { id: nextId++, pal: PALS[(nextId - 2) % PALS.length], swing: swing || 0, born: tAbs }; }
+  let hanging = [], falling = [], addT = 0, lastMode = 'idle', needQuiet = false, tAbs = 0, nextId = 1, previewed = false, fallAge = 0;
+  let lastVw = 1920, lastVh = 1080, lastDrawT = 0;
+  const cam = { scale: 1, ox: 0, oy: 0, snapped: false };
+
+  function fresh(born) { return { id: nextId++, pal: PALS[(nextId - 2) % PALS.length], born: born != null ? born : tAbs }; }
   function noteBest(n) { if (n > L.best) { L.best = n; save(); } }
 
   function resetChain(n) {
-    hanging = []; falling = []; addT = 0; needQuiet = false;
-    for (let i = 0; i < (n || 1); i++) hanging.push(fresh(0));
+    hanging = []; falling = []; addT = 0; needQuiet = false; fallAge = 0;
+    for (let i = 0; i < (n || 1); i++) hanging.push(fresh(tAbs - 2));
     noteBest(hanging.length);
   }
   resetChain(1);
@@ -53,248 +60,389 @@
     return m + (m === 1 ? ' minute ' : ' minutes ') + r + (r === 1 ? ' second' : ' seconds');
   }
 
-  function layout(vw, vh) {
-    const hookX = vw * 0.54, hookY = Math.max(86, vh * 0.20), ground = vh * 0.93;
-    const n = Math.max(hanging.length, falling.length, 1);
-    const room = Math.max(80, ground - hookY - 16);
-    const S = Math.min(vh * 0.155, vw * 0.13, room / (Math.min(n, MAX_N) + 0.7));
-    return { hookX, hookY, ground, S, trunkX: vw * 0.14, trunkBase: ground + 4 };
+  /* ---------- world + camera ---------- */
+  function worldOf(n) {
+    n = Math.max(1, n);
+    const hookX = 90, hookY = 230, groundClear = 150;
+    return { hookX, hookY, groundY: hookY + n * UNIT + groundClear, trunkX: -300, n, unit: UNIT, top: 0 };
   }
 
-  function poses(t, vw, vh) {
-    const L2 = layout(vw, vh);
-    let x = L2.hookX, y = L2.hookY, ang = 0;
+  function targetCam(vw, vh, n) {
+    const W = worldOf(n || Math.max(hanging.length, falling.length, 1));
+    const viewH = Math.max(120, vh - TOP_UI - BOT_UI);
+    const contentH = W.groundY + 80;
+    const scale = viewH / contentH;
+    /* Frame the trunk on the left and the hanging chain to its right. */
+    const midX = (W.trunkX + W.hookX) * 0.5 + 40;
+    const ox = vw * 0.5 - midX * scale;
+    const oy = TOP_UI - W.top * scale;
+    return { scale, ox, oy, W };
+  }
+
+  function snapCam(vw, vh, n) {
+    const t = targetCam(vw || lastVw, vh || lastVh, n);
+    cam.scale = t.scale; cam.ox = t.ox; cam.oy = t.oy; cam.snapped = true;
+    return t;
+  }
+
+  function tickCam(dt, vw, vh) {
+    const t = targetCam(vw, vh);
+    if (cam.snapped || reduceMotion) { cam.scale = t.scale; cam.ox = t.ox; cam.oy = t.oy; cam.snapped = false; return t; }
+    /* Zooming out (the chain just got longer) should catch up almost immediately so the new monkeys stay on screen.
+       Zooming back in after a fall can ease. */
+    const zoomingOut = t.scale < cam.scale * 0.998;
+    const tau = zoomingOut ? 0.07 : 0.4;
+    const k = 1 - Math.exp(-Math.max(0, dt) / tau);
+    cam.scale += (t.scale - cam.scale) * k;
+    cam.ox += (t.ox - cam.ox) * k;
+    cam.oy += (t.oy - cam.oy) * k;
+    return t;
+  }
+
+  function toScreen(wx, wy) { return { x: wx * cam.scale + cam.ox, y: wy * cam.scale + cam.oy }; }
+
+  function poses(t) {
+    const n = hanging.length, W = worldOf(Math.max(n, 1));
+    let x = W.hookX, y = W.hookY, ang = 0;
     return hanging.map((m, i) => {
       const age = Math.max(0, tAbs - (m.born || 0));
-      const intro = reduceMotion ? 0 : (1 - Math.min(1, age / 0.75)) * 0.95;
-      const sway = reduceMotion ? 0 : Math.sin(t * 1.45 - i * 0.55) * (0.11 - Math.min(i, 10) * 0.006);
-      ang += sway + intro;
-      const p = { x, y, ang, pal: m.pal, S: L2.S, id: m.id };
-      const len = L2.S * 1.02;
-      x += Math.sin(ang) * len;
-      y += Math.cos(ang) * len;
+      /* Intro is only a visual swing for a newly added monkey — it is not inherited by the rest of the chain
+         (that would curl a setCount() stack into a spiral). */
+      const intro = reduceMotion ? 0 : (1 - Math.min(1, age / 0.7)) * 0.45;
+      const amp = 0.085 / Math.sqrt(1 + n / 25);
+      const sway = reduceMotion ? 0 : Math.sin((t || tAbs) * 1.35 - i * 0.5) * amp;
+      ang += sway;
+      const p = { x, y, ang: ang + intro, pal: m.pal, id: m.id, unit: UNIT };
+      x += Math.sin(ang) * UNIT;
+      y += Math.cos(ang) * UNIT;
       return p;
     });
   }
 
-  function startFall(vw, vh) {
-    if (falling.length) return;
-    const t = tAbs, ps = poses(t, vw || 1920, vh || 1080);
-    noteBest(ps.length);
-    falling = ps.map((p, i) => ({
-      x: p.x, y: p.y, ang: p.ang, pal: p.pal, S: p.S,
-      vx: (i % 2 ? 1 : -1) * (40 + (i * 17) % 80) + Math.sin(i * 2.1) * 50,
-      vy: 40 + (i * 13) % 70,
-      rv: (i % 2 ? 1 : -1) * (1.2 + (i % 5) * 0.35),
-      delay: reduceMotion ? 0 : i * 0.04
-    }));
-    hanging = [];
-    addT = 0;
-  }
-
-  function drawMonkey(c, pal, S) {
-    const e = (x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
+  /* ---------- monkey art (local space: 0 at the hands, 100 at the feet, +y down) ---------- */
+  function drawMonkey(c, pal, S, lod) {
+    if (S < 1.2) return;
     c.save();
+    c.scale(S / 100, S / 100);
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    /* top hook (arm) */
-    c.strokeStyle = pal.hook;
-    c.lineWidth = S * 0.13;
-    c.beginPath();
-    c.arc(0, S * 0.13, S * 0.15, Math.PI * 0.95, Math.PI * 2.2, false);
-    c.stroke();
-    /* shoulder into the hook */
-    c.strokeStyle = pal.fur;
-    c.lineWidth = S * 0.12;
-    c.beginPath();
-    c.moveTo(S * 0.02, S * 0.26);
-    c.quadraticCurveTo(S * 0.16, S * 0.22, S * 0.12, S * 0.13);
-    c.stroke();
-    /* ears */
-    c.fillStyle = pal.fur;
-    e(-S * 0.16, S * 0.32, S * 0.09, S * 0.08);
-    e(S * 0.22, S * 0.30, S * 0.09, S * 0.08);
-    c.fillStyle = pal.face;
-    e(-S * 0.16, S * 0.33, S * 0.05, S * 0.045);
-    e(S * 0.22, S * 0.31, S * 0.05, S * 0.045);
-    /* head + face */
-    c.fillStyle = pal.fur;
-    e(S * 0.03, S * 0.40, S * 0.21, S * 0.19);
-    c.fillStyle = pal.face;
-    e(S * 0.04, S * 0.44, S * 0.15, S * 0.13);
-    /* eyes */
-    c.fillStyle = '#2a1a10';
-    e(-S * 0.03, S * 0.40, S * 0.032, S * 0.038);
-    e(S * 0.12, S * 0.39, S * 0.032, S * 0.038);
-    c.fillStyle = '#fff';
-    e(-S * 0.02, S * 0.388, S * 0.011, S * 0.011);
-    e(S * 0.13, S * 0.378, S * 0.011, S * 0.011);
-    /* smile + nose */
+    const e = (x, y, rx, ry, rot) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fill(); };
+    const strokeArm = (x0, y0, cx, cy, x1, y1, w) => {
+      c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1);
+      c.strokeStyle = pal.fur; c.lineWidth = w; c.stroke();
+    };
+
+    if (lod <= 0) {   // far away: a simple hanging capsule
+      c.fillStyle = pal.fur;
+      c.beginPath(); c.moveTo(0, 6); c.ellipse(0, 36, 16, 18, 0, -2.2, Math.PI + 2.2); c.ellipse(0, 78, 11, 20, 0, 0, TAU); c.fill();
+      c.strokeStyle = pal.dark; c.lineWidth = 8;
+      c.beginPath(); c.moveTo(-8, 2); c.lineTo(-16, 48); c.moveTo(8, 2); c.lineTo(16, 48); c.stroke();
+      c.restore(); return;
+    }
+
+    /* tail (behind) */
+    if (lod >= 2) {
+      c.strokeStyle = pal.dark; c.lineWidth = 7;
+      c.beginPath(); c.moveTo(12, 74); c.bezierCurveTo(28, 78, 36, 62, 30, 50); c.bezierCurveTo(26, 40, 38, 38, 40, 46);
+      c.stroke();
+    }
+
+    /* far (left) arm bows around the head, hand up at the grip */
+    strokeArm(-8, 6, -26, 24, -14, 52, 9);
+    /* far ear */
+    c.fillStyle = pal.fur; e(-16, 28, 7.2, 8.2);
+    if (lod >= 2) { c.fillStyle = pal.face; e(-16, 29, 4.2, 4.6); }
+
+    /* legs and feet (the next monkey hangs from these) */
+    c.strokeStyle = pal.fur; c.lineWidth = 9;
+    c.beginPath(); c.moveTo(-6, 80); c.quadraticCurveTo(-10, 90, -7, 97); c.stroke();
+    c.beginPath(); c.moveTo(6, 80); c.quadraticCurveTo(10, 90, 7, 97); c.stroke();
     c.fillStyle = pal.dark;
-    e(S * 0.045, S * 0.47, S * 0.028, S * 0.018);
-    c.strokeStyle = '#5a3020';
-    c.lineWidth = Math.max(1.5, S * 0.022);
-    c.beginPath();
-    c.arc(S * 0.045, S * 0.49, S * 0.07, 0.2, Math.PI - 0.2);
-    c.stroke();
+    e(-7, 99, 6.2, 4.4, 0.15);
+    e(7, 99, 6.2, 4.4, -0.15);
+
     /* body */
-    c.fillStyle = pal.fur;
-    e(0, S * 0.70, S * 0.20, S * 0.18);
-    c.fillStyle = pal.belly;
-    e(S * 0.015, S * 0.72, S * 0.12, S * 0.12);
-    /* free arm */
-    c.strokeStyle = pal.fur;
-    c.lineWidth = S * 0.11;
-    c.beginPath();
-    c.moveTo(-S * 0.12, S * 0.64);
-    c.quadraticCurveTo(-S * 0.28, S * 0.62, -S * 0.26, S * 0.48);
-    c.stroke();
-    c.fillStyle = pal.face;
-    e(-S * 0.27, S * 0.45, S * 0.055, S * 0.05);
-    /* tail */
-    c.strokeStyle = pal.dark;
-    c.lineWidth = S * 0.07;
-    c.beginPath();
-    c.moveTo(S * 0.14, S * 0.80);
-    c.quadraticCurveTo(S * 0.36, S * 0.86, S * 0.32, S * 0.62);
-    c.quadraticCurveTo(S * 0.30, S * 0.50, S * 0.40, S * 0.52);
-    c.stroke();
-    /* bottom hook (curled legs) */
-    c.strokeStyle = pal.hook;
-    c.lineWidth = S * 0.13;
-    c.beginPath();
-    c.arc(0, S * 0.94, S * 0.13, Math.PI * 1.15, Math.PI * 2.35, false);
-    c.stroke();
+    c.fillStyle = pal.fur; e(0, 68, 15, 16);
+    if (lod >= 1) { c.fillStyle = pal.belly; e(0, 71, 9.5, 10.5); }
+
+    /* near (right) arm */
+    strokeArm(8, 6, 26, 24, 14, 52, 9);
+
+    /* head */
+    c.fillStyle = pal.fur; e(0, 34, 17, 17.2);
+    /* near ear */
+    e(16, 28, 7.2, 8.2);
+    if (lod >= 2) { c.fillStyle = pal.face; e(16, 29, 4.2, 4.6); }
+
+    if (lod >= 1) {
+      /* muzzle */
+      c.fillStyle = pal.face; e(0, 39, 11.5, 10.2);
+    }
+    if (lod >= 2) {
+      /* eyes */
+      c.fillStyle = '#2a1a10'; e(-5.4, 32.2, 3.1, 3.6); e(5.4, 32.2, 3.1, 3.6);
+      c.fillStyle = '#fff'; e(-4.4, 31.2, 1.15, 1.15); e(6.4, 31.2, 1.15, 1.15);
+      /* nose + smile */
+      c.fillStyle = pal.dark; e(0, 40.2, 3.1, 2.2);
+      c.strokeStyle = '#5a3020'; c.lineWidth = 1.8;
+      c.beginPath(); c.arc(0, 43.2, 5.4, 0.2, Math.PI - 0.2); c.stroke();
+    } else if (lod === 1) {
+      c.fillStyle = '#2a1a10'; e(-5, 33, 2.4, 2.8); e(5, 33, 2.4, 2.8);
+    }
+
+    /* hands on top, clearly holding on */
+    c.fillStyle = pal.dark;
+    e(-6.5, 1.2, 6.4, 5.2);
+    e(6.5, 1.2, 6.4, 5.2);
     c.restore();
   }
 
-  function drawBg(c, t, vw, vh, L2) {
+  function lodFor(px) {
+    if (px >= 36) return 2;
+    if (px >= 14) return 1;
+    return 0;
+  }
+
+  /* ---------- background ---------- */
+  function drawSky(c, t, vw, vh) {
     const g = c.createLinearGradient(0, 0, 0, vh);
     g.addColorStop(0, '#8ec8e8'); g.addColorStop(0.55, '#d7eef7'); g.addColorStop(1, '#f3e2b0');
     c.fillStyle = g; c.fillRect(-20, -20, vw + 40, vh + 40);
-    /* sun */
-    const sx = vw * 0.88, sy = vh * 0.14, sr = Math.min(vw, vh) * 0.08;
+    const sx = vw * 0.88, sy = Math.max(70, vh * 0.13), sr = Math.min(vw, vh) * 0.07;
     const sg = c.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 1.8);
     sg.addColorStop(0, 'rgba(255,220,80,0.95)'); sg.addColorStop(0.5, 'rgba(255,200,60,0.45)'); sg.addColorStop(1, 'rgba(255,200,60,0)');
     c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, sr * 1.8, 0, TAU); c.fill();
     c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
-    /* clouds */
     c.fillStyle = 'rgba(255,255,255,0.85)';
-    const cloud = (x, y, s) => { c.beginPath(); c.arc(x, y, s, 0, TAU); c.arc(x + s * 0.9, y + s * 0.1, s * 0.8, 0, TAU); c.arc(x - s * 0.8, y + s * 0.15, s * 0.7, 0, TAU); c.fill(); };
-    cloud((vw * 0.18 + t * 6) % (vw + 160) - 80, vh * 0.16, Math.min(vw, vh) * 0.045);
-    cloud((vw * 0.62 + t * 4) % (vw + 160) - 80, vh * 0.11, Math.min(vw, vh) * 0.035);
-    /* ground */
-    c.fillStyle = '#7cb342';
-    c.beginPath(); c.moveTo(-20, L2.ground - vh * 0.04); c.quadraticCurveTo(vw * 0.3, L2.ground - vh * 0.09, vw * 0.55, L2.ground - vh * 0.03); c.quadraticCurveTo(vw * 0.8, L2.ground + vh * 0.01, vw + 20, L2.ground - vh * 0.06); c.lineTo(vw + 20, vh + 20); c.lineTo(-20, vh + 20); c.closePath(); c.fill();
-    c.fillStyle = '#689f38';
-    c.fillRect(-20, L2.ground, vw + 40, vh);
-    /* tree trunk and canopy */
-    const tx = L2.trunkX, tb = L2.trunkBase;
+    const cloud = (x, y, s) => { if (s < 4) return; c.beginPath(); c.arc(x, y, s, 0, TAU); c.arc(x + s * 0.9, y + s * 0.1, s * 0.8, 0, TAU); c.arc(x - s * 0.8, y + s * 0.15, s * 0.7, 0, TAU); c.fill(); };
+    cloud((vw * 0.18 + t * 6) % (vw + 160) - 80, vh * 0.16, Math.min(vw, vh) * 0.04);
+    cloud((vw * 0.62 + t * 4) % (vw + 160) - 80, vh * 0.11, Math.min(vw, vh) * 0.03);
+  }
+
+  function drawTree(c, W) {
+    const s = cam.scale, tx = W.trunkX, hookX = W.hookX, hookY = W.hookY, gy = W.groundY;
+    /* Keep the trunk and leaves readable when the camera zooms far out. */
+    const minPx = (px, world) => Math.max(world, px / Math.max(s, 0.001));
+    const trunkW = minPx(16, 58 + Math.min(40, Math.sqrt(Math.max(1, W.n)) * 3));
+    const leafK = minPx(70, 80) / 80;
+
     c.fillStyle = '#6d4c2b';
     c.beginPath();
-    c.moveTo(tx - vw * 0.03, tb);
-    c.lineTo(tx - vw * 0.018, L2.hookY + 10);
-    c.quadraticCurveTo(tx, L2.hookY - 20, tx + vw * 0.03, L2.hookY + 8);
-    c.lineTo(tx + vw * 0.04, tb);
+    c.moveTo(tx - trunkW * 0.7, gy + 8);
+    c.lineTo(tx - trunkW * 0.35, hookY + 20);
+    c.quadraticCurveTo(tx, hookY - 30, tx + trunkW * 0.45, hookY + 16);
+    c.lineTo(tx + trunkW * 0.85, gy + 8);
     c.closePath(); c.fill();
     c.fillStyle = '#5a3a1c';
-    c.beginPath(); c.moveTo(tx - vw * 0.008, tb); c.lineTo(tx, L2.hookY + 20); c.lineTo(tx + vw * 0.01, tb); c.closePath(); c.fill();
-    /* branch to the hook and a little past it */
+    c.beginPath(); c.moveTo(tx - trunkW * 0.08, gy + 8); c.lineTo(tx + 2, hookY + 30); c.lineTo(tx + trunkW * 0.18, gy + 8); c.closePath(); c.fill();
+
+    /* a couple of small mid-trunk tufts when the tree is very tall, so it does not look like a pole */
+    if (gy - hookY > 2000) {
+      const leafMid = (y, rx, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(tx + trunkW * 0.4, y, rx, rx * 0.7, 0.3, 0, TAU); c.fill(); };
+      leafMid(hookY + (gy - hookY) * 0.33, minPx(18, 40), '#388e3c');
+      leafMid(hookY + (gy - hookY) * 0.6, minPx(16, 36), '#2e7d32');
+    }
+
+    /* branch */
     c.strokeStyle = '#6d4c2b';
-    c.lineWidth = Math.max(14, Math.min(vw, vh) * 0.028);
+    c.lineWidth = minPx(8, 22);
     c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(tx + vw * 0.01, L2.hookY + 16);
-    c.quadraticCurveTo((tx + L2.hookX) / 2, L2.hookY - 28, L2.hookX + vw * 0.10, L2.hookY + 8);
+    c.moveTo(tx + 8, hookY + 18);
+    c.quadraticCurveTo((tx + hookX) / 2, hookY - 36, hookX + 130, hookY + 10);
     c.stroke();
     c.strokeStyle = '#8d6238';
-    c.lineWidth = Math.max(6, Math.min(vw, vh) * 0.012);
+    c.lineWidth = minPx(3, 8);
     c.beginPath();
-    c.moveTo(tx + vw * 0.012, L2.hookY + 8);
-    c.quadraticCurveTo((tx + L2.hookX) / 2, L2.hookY - 34, L2.hookX + vw * 0.09, L2.hookY + 2);
+    c.moveTo(tx + 10, hookY + 8);
+    c.quadraticCurveTo((tx + hookX) / 2, hookY - 44, hookX + 110, hookY + 2);
     c.stroke();
-    /* leaves */
-    const leaf = (x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, -0.4, 0, TAU); c.fill(); };
-    const cs = Math.min(vw, vh);
-    leaf(tx - cs * 0.02, L2.hookY - cs * 0.06, cs * 0.09, cs * 0.07, '#43a047');
-    leaf(tx + cs * 0.08, L2.hookY - cs * 0.10, cs * 0.11, cs * 0.08, '#2e7d32');
-    leaf(tx + cs * 0.04, L2.hookY - cs * 0.02, cs * 0.08, cs * 0.06, '#66bb6a');
-    leaf(tx - cs * 0.06, L2.hookY + cs * 0.01, cs * 0.07, cs * 0.05, '#388e3c');
-    /* a knot at the hook so the first monkey has a clear place to hang */
+
+    /* canopy stays above the branch so it never covers the chain */
+    const leaf = (x, y, rx, ry, col, rot) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx * leafK, ry * leafK, rot || -0.4, 0, TAU); c.fill(); };
+    leaf(tx - 20, hookY - 70, 90, 70, '#2e7d32', -0.3);
+    leaf(tx + 70, hookY - 110, 110, 80, '#43a047', 0.2);
+    leaf(tx + 30, hookY - 30, 80, 60, '#66bb6a', -0.1);
+    leaf(tx - 70, hookY - 10, 70, 50, '#388e3c', 0.4);
+    leaf(tx + 130, hookY - 70, 60, 48, '#2e7d32', 0.5);
+    leaf(tx - 40, hookY - 120, 55, 44, '#66bb6a', -0.6);
+    /* knot where the first monkey hangs */
     c.fillStyle = '#5a3a1c';
-    c.beginPath(); c.arc(L2.hookX, L2.hookY - 2, Math.max(6, cs * 0.01), 0, TAU); c.fill();
+    c.beginPath(); c.arc(hookX, hookY - 3, minPx(3, 8), 0, TAU); c.fill();
+  }
+
+  function drawGround(c, W, vw, vh) {
+    /* Full-width ground in screen space, so a zoomed-out view is not a thin strip of grass. */
+    const gy = W.groundY * cam.scale + cam.oy;
+    const hill = 50 * Math.max(cam.scale, 0.25);
+    c.fillStyle = '#7cb342';
+    c.beginPath();
+    c.moveTo(-20, gy - hill);
+    c.quadraticCurveTo(vw * 0.35, gy - hill * 1.8, vw * 0.6, gy - hill * 0.6);
+    c.quadraticCurveTo(vw * 0.8, gy, vw + 20, gy - hill * 0.8);
+    c.lineTo(vw + 20, vh + 20); c.lineTo(-20, vh + 20); c.closePath(); c.fill();
+    c.fillStyle = '#689f38';
+    c.fillRect(-20, gy, vw + 40, vh + 40);
   }
 
   function drawHud(c, vw, vh) {
-    const n = hanging.length || (falling.length ? falling.length : 0);
+    const n = hanging.length || falling.length;
     const label = (hanging.length ? n + (n === 1 ? ' monkey' : ' monkeys') : 'Falling!') + (L.best ? '  ·  Best ' + L.best : '');
     const size = Math.max(22, Math.min(42, vw * 0.028, vh * 0.05));
     c.save();
     c.font = '800 ' + size + 'px system-ui,Segoe UI,sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const x = vw / 2, y = vh - Math.max(36, vh * 0.07);
+    const x = vw / 2, y = vh - Math.max(36, vh * 0.055);
     c.lineWidth = 8; c.strokeStyle = 'rgba(20,40,10,0.45)'; c.strokeText(label, x, y);
     c.fillStyle = '#fff'; c.fillText(label, x, y);
     c.restore();
   }
 
+  function startFall() {
+    if (falling.length) return;
+    const ps = poses(tAbs);
+    noteBest(ps.length);
+    const maxDelay = reduceMotion ? 0 : 1.2;
+    falling = ps.map((p, i) => ({
+      x: p.x, y: p.y, ang: p.ang, pal: p.pal, unit: UNIT,
+      vx: (i % 2 ? 1 : -1) * (30 + (i * 17) % 70) + Math.sin(i * 2.1) * 40,
+      vy: 30 + (i * 13) % 60,
+      rv: (i % 2 ? 1 : -1) * (1.1 + (i % 5) * 0.3),
+      delay: reduceMotion ? 0 : Math.min(maxDelay, i * 0.025)
+    }));
+    hanging = []; addT = 0; fallAge = 0;
+  }
+
+  function visibility() {
+    const vw = lastVw, vh = lastVh, ps = poses(tAbs), px = UNIT * cam.scale;
+    const boxes = ps.map(p => {
+      const s = toScreen(p.x, p.y);
+      const ca = Math.cos(p.ang), sa = Math.sin(p.ang);
+      const feet = toScreen(p.x + sa * UNIT, p.y + ca * UNIT);
+      const pad = px * 0.25;
+      const top = Math.min(s.y, feet.y) - pad, bot = Math.max(s.y, feet.y) + pad;
+      const left = Math.min(s.x, feet.x) - pad, right = Math.max(s.x, feet.x) + pad;
+      return { x: s.x, y: s.y, feetX: feet.x, feetY: feet.y, top, bot, left, right, on: top >= -2 && bot <= vh + 2 && left >= -2 && right <= vw + 2 };
+    });
+    return { count: ps.length, scale: cam.scale, px, all: boxes.length > 0 && boxes.every(b => b.on), boxes };
+  }
+
   const Monkeys = window.Monkeys = {
-    S: L, DEFAULTS,
-    stats() { return { count: hanging.length, falling: falling.length, isFalling: falling.length > 0, best: L.best, interval: L.interval, addT, mode: lastMode }; },
-    reset() { resetChain(1); lastMode = 'idle'; previewed = false; },
+    S: L, DEFAULTS, UNIT,
+    stats() {
+      const vis = visibility();
+      return { count: hanging.length, falling: falling.length, isFalling: falling.length > 0, best: L.best, interval: L.interval, addT, mode: lastMode, scale: cam.scale, px: vis.px, allVisible: vis.all };
+    },
+    visibility,
+    reset() { resetChain(1); lastMode = 'idle'; previewed = false; snapCam(lastVw, lastVh, 1); },
+    setCount(n) {
+      n = Math.max(1, Math.round(+n || 1));
+      falling = []; fallAge = 0; addT = 0; needQuiet = false; previewed = true;
+      /* If a session just started, don't let the next update treat this as a fresh 'listening' enter and wipe the chain. */
+      if (lastMode === 'idle' && window.App && App.running) lastMode = 'listening';
+      hanging = []; for (let i = 0; i < n; i++) hanging.push(fresh(tAbs - 2));
+      noteBest(n); snapCam(lastVw, lastVh, n); return n;
+    },
     set(k, v) {
       if (k === 'interval') L.interval = clamp(Math.round(+v || 60), MIN_I, MAX_I);
       else if (k === 'best') L.best = Math.max(0, Math.round(+v || 0));
       save(); if (this._redrawPanel) this._redrawPanel();
+    },
+    /* Draw one monkey, large, onto a 2D context — used for close-up screenshots. */
+    drawPortrait(c, w, h) {
+      c.save(); c.fillStyle = '#d7eef7'; c.fillRect(0, 0, w, h);
+      const S = Math.min(w * 0.7, h * 0.78);
+      c.translate(w / 2, h * 0.08); drawMonkey(c, PALS[0], S, 2); c.restore();
     },
     update(dt, loud, sp, mode) {
       dt = Math.min(Math.max(0, dt || 0), 0.2);
       const spd = clamp(sp || 1, 1, 200);
       tAbs += dt;
       mode = mode || 'listening';
-      /* a new listening session always starts with one monkey */
-      if (mode === 'listening' && lastMode !== 'listening') { resetChain(1); previewed = false; }
+      if (mode === 'listening' && lastMode !== 'listening') { resetChain(1); previewed = false; cam.snapped = false; }
       lastMode = mode;
-      /* start screen: a short, still-looking chain so the backdrop is not empty */
       if (mode === 'idle') {
-        if (!previewed && !falling.length) { resetChain(3); previewed = true; }
+        if (!previewed && !falling.length) { resetChain(3); previewed = true; snapCam(lastVw, lastVh, 3); }
+        else tickCam(dt, lastVw, lastVh);
         return;
       }
-      if (mode === 'paused') return;
-      /* falling uses real time so a mid-fall screenshot is possible even with ?speed= */
+      if (mode === 'paused') { tickCam(dt, lastVw, lastVh); return; }
       if (falling.length) {
-        const L2 = layout(lastVw || 1920, lastVh || 1080);
+        fallAge += dt;
+        const g = 1400 / Math.max(0.12, cam.scale);   // ~constant acceleration on screen
+        const vh = lastVh;
+        let allGone = true, pending = false;
         for (const f of falling) {
-          if ((f.delay -= dt) > 0) continue;
-          f.vy += 1400 * dt;
-          f.x += f.vx * dt; f.y += f.vy * dt; f.ang += f.rv * dt;
+          if ((f.delay -= dt) > 0) { pending = true; allGone = false; continue; }
+          f.vy += g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.ang += f.rv * dt;
+          const sy = f.y * cam.scale + cam.oy;
+          if (sy < vh + 90) allGone = false;
         }
-        const allGone = falling.every(f => f.y - (f.delay > 0 ? 0 : 0) > (L2.ground + 220) || (f.delay <= 0 && f.y > (lastVh || 1080) + 80));
-        const minAge = falling.every(f => f.delay <= 0);
-        if (minAge && (allGone || falling.every(f => f.y > (lastVh || 1080) + 40))) {
-          falling = []; resetChain(1); needQuiet = true; addT = 0;
-        }
+        if ((!pending && allGone) || fallAge > 3.2) { falling = []; resetChain(1); needQuiet = true; addT = 0; cam.snapped = false; }
+        tickCam(dt, lastVw, lastVh);
         return;
       }
-      if (needQuiet) { if (!loud) needQuiet = false; else return; }
-      if (loud) { startFall(lastVw, lastVh); return; }
+      if (needQuiet) { if (!loud) needQuiet = false; else { tickCam(dt, lastVw, lastVh); return; } }
+      if (loud) { startFall(); tickCam(dt, lastVw, lastVh); return; }
       addT += dt * spd;
       const iv = L.interval;
-      while (addT >= iv && hanging.length < MAX_N) { hanging.push(fresh(reduceMotion ? 0 : 0.9)); addT -= iv; noteBest(hanging.length); }
-      if (hanging.length >= MAX_N) addT = 0;
+      let added = 0;
+      while (addT >= iv && added < 30) { hanging.push(fresh()); addT -= iv; added++; noteBest(hanging.length); }
+      /* Fit the camera after any new monkeys so a fast ?speed= demo never leaves the bottom of the chain off-screen. */
+      if (added >= 8) snapCam(lastVw, lastVh, hanging.length);
+      else tickCam(dt, lastVw, lastVh);
     },
     draw(c, t, vw, vh) {
-      vw = vw || 1920; vh = vh || 1080; lastVw = vw; lastVh = vh;
-      const L2 = layout(vw, vh);
+      vw = vw || 1920; vh = vh || 1080;
+      const dtDraw = lastDrawT ? Math.min(0.1, Math.max(0, t - lastDrawT)) : 1 / 60;
+      lastDrawT = t; lastVw = vw; lastVh = vh;
+      if (lastMode === 'idle' || lastMode === 'paused') tickCam(dtDraw, vw, vh);
+      const nFit = Math.max(hanging.length, falling.length, 1);
+      const W = worldOf(nFit);
       c.save();
-      drawBg(c, t, vw, vh, L2);
-      const list = hanging.length ? poses(t, vw, vh) : falling.map(f => f);
-      for (const p of list) {
-        c.save();
-        c.translate(p.x, p.y);
-        c.rotate(p.ang);
-        drawMonkey(c, p.pal, p.S);
+      drawSky(c, t, vw, vh);
+      c.save();
+      c.translate(cam.ox, cam.oy); c.scale(cam.scale, cam.scale);
+      drawTree(c, W);
+      c.restore();
+      drawGround(c, W, vw, vh);
+      const px = UNIT * cam.scale;
+      const lod = lodFor(px);
+      if (hanging.length && lod === 0 && hanging.length > 80) {
+        /* Zoomed far out with a long chain: one stroke per troop-color run, then simple tick marks. */
+        const ps = poses(t);
+        c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = Math.max(2, px * 0.28);
+        let i = 0;
+        while (i < ps.length) {
+          const pal = ps[i].pal; let j = i + 1;
+          while (j < ps.length && ps[j].pal === pal) j++;
+          c.strokeStyle = pal.fur; c.beginPath();
+          for (let k = i; k < j; k++) {
+            const s = toScreen(ps[k].x, ps[k].y);
+            if (k === i) c.moveTo(s.x, s.y); else c.lineTo(s.x, s.y);
+            if (k === j - 1) {
+              const ca = Math.cos(ps[k].ang), sa = Math.sin(ps[k].ang);
+              const f = toScreen(ps[k].x + sa * UNIT, ps[k].y + ca * UNIT);
+              c.lineTo(f.x, f.y);
+            }
+          }
+          c.stroke(); i = j;
+        }
         c.restore();
+      } else {
+        const list = hanging.length ? poses(t) : falling;
+        /* Only spend draw time on monkeys that are on (or just off) the screen. */
+        for (const p of list) {
+          if (p.delay > 0) continue;
+          const s = toScreen(p.x, p.y);
+          const size = (p.unit || UNIT) * cam.scale;
+          if (s.y > vh + size || s.y + size < -20 || s.x < -size || s.x > vw + size) continue;
+          c.save();
+          c.translate(s.x, s.y);
+          c.rotate(p.ang);
+          drawMonkey(c, p.pal, size, lodFor(size));
+          c.restore();
+        }
       }
       drawHud(c, vw, vh);
       c.restore();
@@ -315,7 +463,7 @@
         panel.append(
           el('div', { class: 'lp-head' }, el('h2', { text: '🐒 ' + t('mkSettings') }), el('button', { class: 'lp-x', 'aria-label': t('close'), onclick: () => Monkeys.closePanel() }, '×')),
           el('div', { class: 'lp-body' },
-            el('p', { class: 'lp-note', text: 'While the room stays under the noise limit, a new monkey links onto the chain on this timer. If the meter goes over, they all fall and it starts with one again.' }),
+            el('p', { class: 'lp-note', text: 'While the room stays under the noise limit, a new monkey links onto the chain on this timer. There is no limit — the tree grows and the view zooms out so you can still see all of them. If the meter goes over, they all fall and it starts with one again.' }),
             slider,
             el('p', { class: 'lp-note', text: L.best ? ('Best chain so far: ' + L.best + (L.best === 1 ? ' monkey' : ' monkeys') + '.') : 'No best chain yet — it is saved in this browser.' }),
             el('button', { class: 'lp-reset', onclick: () => { L.interval = DEFAULTS.interval; save(); draw(); } }, 'Back to 1 minute')));
@@ -325,10 +473,10 @@
     },
     closePanel() { if (panel) { panel.remove(); panel = null; } }
   };
-  let panel = null, lastVw = 1920, lastVh = 1080;
+  let panel = null;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel && panel.isConnected) Monkeys.closePanel(); });
 
-  const SVG_MK = '<svg viewBox="0 0 200 160" aria-hidden="true" focusable="false"><rect x="0" y="0" width="200" height="160" fill="none"/><path d="M20 78 Q70 40 150 70 T210 78" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle cx="96" cy="92" r="18" fill="#c46a2b"/><circle cx="102" cy="96" r="10" fill="#f3d5a4"/><circle cx="98" cy="93" r="2.2" fill="#2a1a10"/><circle cx="108" cy="93" r="2.2" fill="#2a1a10"/><path d="M96 74 q0-16 14-10" fill="none" stroke="#6b2e0e" stroke-width="6" stroke-linecap="round"/><path d="M96 110 q0 16-2 22" fill="none" stroke="#6b2e0e" stroke-width="6" stroke-linecap="round"/><circle cx="94" cy="128" r="16" fill="#a33c1c"/><circle cx="98" cy="131" r="8" fill="#f0c9a0"/></svg>';
+  const SVG_MK = '<svg viewBox="0 0 200 160" aria-hidden="true" focusable="false"><path d="M24 80 Q80 46 160 72" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><ellipse cx="100" cy="108" rx="16" ry="18" fill="#c47a3a"/><circle cx="100" cy="86" r="16" fill="#c47a3a"/><ellipse cx="100" cy="91" rx="10" ry="9" fill="#f6deb4"/><circle cx="94" cy="84" r="2.3" fill="#2a1a10"/><circle cx="106" cy="84" r="2.3" fill="#2a1a10"/><circle cx="84" cy="80" r="5" fill="#c47a3a"/><circle cx="116" cy="80" r="5" fill="#c47a3a"/><path d="M92 70 Q88 52 100 48 Q112 52 108 70" fill="none" stroke="#8a4a1c" stroke-width="6" stroke-linecap="round"/><path d="M92 124 Q90 138 96 146" fill="none" stroke="#8a4a1c" stroke-width="5" stroke-linecap="round"/><path d="M108 124 Q114 136 118 128" fill="none" stroke="#8a4a1c" stroke-width="5" stroke-linecap="round"/></svg>';
   if (window.Hub && !Hub.has('fun', 'monkeys')) {
     Hub.register('fun', { id: 'monkeys', name: () => I18N.t('mkName'), blurb: () => I18N.t('mkBlurb'), icon: SVG_MK, open() { App.openFun('monkeys'); } });
   }
