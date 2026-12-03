@@ -21,9 +21,13 @@
     inp.setAttribute('aria-describedby', 'tb-' + t.id);
     var name = el('span', 'theme-name'); name.append(el('span', null, t.name), el('span', 'theme-check', 'In use'));
     var sw = el('span', 'theme-swatch'); sw.setAttribute('aria-hidden', 'true'); ['s1', 's2', 's3', 's4'].forEach(function (c) { sw.appendChild(el('i', c)); });
-    var strip = el('span', 'theme-strip'); strip.setAttribute('aria-hidden', 'true'); strip.style.display = 'block';
     var bl = el('span', 'theme-blurb', t.blurb); bl.id = 'tb-' + t.id; bl.style.display = 'block';
-    lab.append(inp, name, bl, sw, strip);
+    lab.append(inp, name, bl, sw);
+    /* Default and Lava have no decorative tile — an empty strip would show as a blank white bar. */
+    if (t.id !== 'default' && t.id !== 'lava') {
+      var strip = el('span', 'theme-strip'); strip.setAttribute('aria-hidden', 'true');
+      lab.appendChild(strip);
+    }
     inp.addEventListener('change', function () {
       if (!inp.checked) return; T.set(t.id); note.textContent = t.name + ' theme is on.'; if (window.renderLavaThemePanel) window.renderLavaThemePanel();
       var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = t.name + ' theme is on'; }, 30);

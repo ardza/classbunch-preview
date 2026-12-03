@@ -223,10 +223,10 @@ button{cursor:pointer}
 .choice:hover,.choice:focus-visible{transform:translateY(-6px) scale(1.02)}
 .choice:active{transform:translateY(3px)}
 .choice.cat-units{background:linear-gradient(160deg,#2b9be0,#0f5da6 70%,#0a3d73)}
-.choice.cat-fun{background:linear-gradient(160deg,#a43ee6,#d12e86 60%,#ff7a3d)}
+.choice.cat-fun{background:linear-gradient(160deg,#a43ee6,#c02778 58%,#b33a16)}
 .choice-art svg{width:clamp(110px,22vmin,230px);height:auto;display:block;filter:drop-shadow(0 6px 8px #0005)}
 .choice-title{font-size:clamp(44px,8.5vmin,100px);font-weight:900;letter-spacing:.5px;line-height:1;text-shadow:0 4px 0 #0005}
-.choice-blurb{font-size:clamp(18px,2.7vmin,32px);line-height:1.25;max-width:90%;opacity:.97}
+.choice-blurb{font-size:clamp(18px,2.7vmin,32px);line-height:1.25;max-width:90%;opacity:.97;font-weight:800;background:#0008;border-radius:1em;padding:.3em .75em}
 /* units start: back button row */
 .start-top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0}
 .sec.back{font-size:clamp(18px,2.6vmin,28px)}
