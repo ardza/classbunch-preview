@@ -1,11 +1,11 @@
 /* Offline support for the dashboard and countdown (scope = this folder). Quiet Time has its own service worker in /quiet-water/. */
-const CACHE = 'ma-site-v17';
+const CACHE = 'ma-site-v18';
 const ASSET_V = '6';
-const FILES = ['./', 'index.html', 'countdown/', 'settings/', 'classroom-tools/', 'classroom-tools/base-ten/', 'classroom-tools/fractions/', 'classroom-tools/number-line/', 'classroom-tools/ten-frame/', 'classroom-tools/hundred-chart/',
-  'css/site.css?v=17', 'css/tools.css?v=17', 'js/teacher-name.js?v=17', 'js/tools-common.js?v=17', 'js/tool-base-ten.js?v=17', 'js/tool-fractions.js?v=17', 'js/tool-number-line.js?v=17', 'js/tool-ten-frame.js?v=17', 'js/tool-hundred-chart.js?v=17',
-  'js/theme.js?v=17', 'js/settings-page.js?v=17', 'js/season.js?v=17',
-  'js/calendar-data.js?v=17', 'js/countdown-core.js?v=17', 'js/countdown-view.js?v=17',
-  'js/countdown-page.js?v=17', 'js/weather.js?v=17', 'js/dashboard.js?v=17',
+const FILES = ['./', 'index.html', 'countdown/', 'settings/', 'classroom-tools/', 'classroom-tools/base-ten/', 'classroom-tools/fractions/', 'classroom-tools/number-line/', 'classroom-tools/ten-frame/', 'classroom-tools/hundred-chart/', 'classroom-tools/scoreboard/',
+  'css/site.css?v=18', 'css/tools.css?v=18', 'js/teacher-name.js?v=18', 'js/tools-common.js?v=18', 'js/tool-base-ten.js?v=18', 'js/tool-fractions.js?v=18', 'js/tool-number-line.js?v=18', 'js/tool-ten-frame.js?v=18', 'js/tool-hundred-chart.js?v=18', 'js/tool-scoreboard.js?v=18',
+  'js/theme.js?v=18', 'js/settings-page.js?v=18', 'js/season.js?v=18',
+  'js/calendar-data.js?v=18', 'js/countdown-core.js?v=18', 'js/countdown-view.js?v=18',
+  'js/countdown-page.js?v=18', 'js/weather.js?v=18', 'js/dashboard.js?v=18',
   'icon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'site.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ma-site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

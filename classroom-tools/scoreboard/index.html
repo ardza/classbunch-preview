@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scoreboard · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A big classroom scoreboard for table points or team points: large scores, one-tap +1 and +5, goal and leader highlight.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/classroom-tools/scoreboard/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Scoreboard · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="A big classroom scoreboard for table points or team points: large scores, one-tap +1 and +5, goal and leader highlight.">
+<meta property="og:url" content="https://mrsardagna.com/classroom-tools/scoreboard/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=18"></script>
+<link rel="stylesheet" href="../../css/site.css?v=18">
+<link rel="stylesheet" href="../../css/tools.css?v=18">
+</head>
+<body class="page-tool">
+<a class="skip" href="#main">Skip to the scoreboard</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/" aria-current="page">Tools</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=18"></script>
+
+<main id="main" class="tools-main">
+  <div class="tool-head sb-tool-head">
+    <div>
+      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <h1>Scoreboard</h1>
+    </div>
+    <div class="tool-actions">
+      <button type="button" class="tbtn warn" id="resetBtn">Reset scores</button>
+      <button type="button" class="tbtn warn" id="newBtn">New game</button>
+    </div>
+  </div>
+  <section class="stage sb-stage" aria-label="Scoreboard">
+    <div class="sb-bar" role="group" aria-label="Scoreboard settings">
+      <div class="sb-set" role="group" aria-label="Group type">
+        <button type="button" class="tbtn" id="modeTables" aria-pressed="true">Tables</button>
+        <button type="button" class="tbtn" id="modeTeams" aria-pressed="false">Teams</button>
+      </div>
+      <div class="sb-set" role="group" aria-label="Number of groups">
+        <span class="sb-lab" id="nLab">Groups</span>
+        <button type="button" class="tbtn sb-round" id="nDown" aria-label="Fewer groups">−</button>
+        <output class="sb-n" id="nOut" aria-labelledby="nLab">4</output>
+        <button type="button" class="tbtn sb-round" id="nUp" aria-label="More groups">+</button>
+      </div>
+      <label class="sb-set"><span class="sb-lab">Custom amount</span><input class="sb-num" id="customIn" type="number" inputmode="numeric" min="-999" max="999" step="1" value="10"></label>
+      <label class="sb-set"><span class="sb-lab">Goal</span><input class="sb-num" id="goalIn" type="number" inputmode="numeric" min="1" max="9999" step="1" placeholder="none"></label>
+      <button type="button" class="tbtn" id="sortBtn" aria-pressed="false">Sort by score</button>
+    </div>
+    <div class="sb-grid" id="board" data-n="4"></div>
+    <p class="status" id="status" role="status"></p>
+  </section>
+  <div class="sb-modal" id="modal" hidden>
+    <div class="sb-dialog" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
+      <h2 id="modalTitle">Reset scores?</h2>
+      <p id="modalText"></p>
+      <div class="sb-dialog-btns"><button type="button" class="tbtn warn" id="modalYes">Yes, reset</button><button type="button" class="tbtn" id="modalNo">Cancel</button></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · Scores and names stay in this browser only; nothing is sent anywhere.</p>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=18"></script>
+<script src="../../js/tool-scoreboard.js?v=18"></script>
+</body>
+</html>
