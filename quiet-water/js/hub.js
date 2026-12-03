@@ -12,7 +12,7 @@
     backChoose: 'Back to choose', chooseShort: 'Choose', pickOne: 'Pick one', lavaName: 'Lava Lamp',
     lavaBlurb: 'A glowing lamp that floats while it is quiet and settles when it is loud.',
     lavaSub: 'The wax starts cold at the bottom. After about 40 seconds of quiet it warms up and the blobs float up. Get loud and it cools and settles again.',
-    lampColors: 'Lamp colors', waterName: 'Book', waterBlurb: 'Chapter 1 of the book: 36 vocabulary words with big definitions.'
+    lampColors: 'Lamp colors', waterName: 'Water', waterBlurb: 'Chapter 1: 36 water words with big definitions.'
   });
   Object.assign(I18N.dicts.es, { catUnits: 'Unidades', catFun: 'Diversión', backChoose: 'Volver a elegir', chooseTitle: '¿Qué quieres hacer?', chooseShort: 'Elegir' });
   Object.assign(I18N.dicts.fr, { catUnits: 'Unités', catFun: 'Amusement', backChoose: 'Retour au choix', chooseTitle: 'Que voulez-vous faire ?', chooseShort: 'Choisir' });
@@ -23,8 +23,8 @@
 
   const Hub = window.Hub = {
     categories: [
-      { id: 'units', title: () => t('catUnits'), blurb: () => t('catUnitsBlurb'), icon: SVG_UNITS, items: [
-        { id: 'water', name: () => t('waterName'), blurb: () => t('waterBlurb'), icon: SVG_BOOK, open() { App.openUnit(); } }] },
+      { id: 'units', title: () => t('catUnits'), blurb: () => t('catUnitsBlurb'), icon: SVG_BOOK, items: [
+        { id: 'water', name: () => t('waterName'), blurb: () => t('waterBlurb'), icon: SVG_UNITS, open() { App.openUnit(); } }] },
       { id: 'fun', title: () => t('catFun'), blurb: () => t('catFunBlurb'), icon: SVG_FUN, items: [
         { id: 'lava', name: () => t('lavaName'), blurb: () => t('lavaBlurb'), icon: SVG_FUN, open() { App.openFun('lava'); } }] }
     ],
