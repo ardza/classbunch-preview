@@ -8,7 +8,9 @@
     { id: 'fall', name: 'Fall', blurb: 'Pumpkin orange, maple red, a little pumpkin and falling leaves.', color: '#9A4A12' },
     { id: 'winter', name: 'Winter', blurb: 'A dusky winter night, snowflakes and falling snow.', color: '#15233A' },
     { id: 'spring', name: 'Spring', blurb: 'Fresh green, pink blossoms, butterflies and bees.', color: '#2C7A43' },
-    { id: 'summer', name: 'Summer', blurb: 'Sunny yellow and sky blue.', color: '#00708F' }
+    { id: 'summer', name: 'Summer', blurb: 'Sunny yellow and sky blue.', color: '#00708F' },
+    { id: 'ocean', name: 'Ocean', blurb: 'Sandy sun and sea blue, with waves, shells, starfish, seagulls and a little crab.', color: '#0A7C94' },
+    { id: 'western', name: 'Western', blurb: 'Leather, wood and desert tones under a dusty sunset, with hats, boots, horseshoes, stars and cacti.', color: '#8A4B1F' }
   ];
   function valid(id) { return THEMES.some(function (t) { return t.id === id; }); }
   function readAll() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }

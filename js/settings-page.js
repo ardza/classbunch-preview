@@ -6,7 +6,9 @@
   var HINTS = {
     fall: 'Gentle falling leaves, and a little leaf drift on top of the widgets. Off if you prefer less motion.',
     winter: 'Gentle falling snow, and a little snow on top of the widgets. Off if you prefer less motion.',
-    spring: 'A few butterflies and bees wander the page and sometimes land on a widget. Off if you prefer less motion.'
+    spring: 'A few butterflies and bees wander the page and sometimes land on a widget. Off if you prefer less motion.',
+    ocean: 'Gentle waves along the bottom, a few seagulls, bubbles and a little crab. Off if you prefer less motion.',
+    western: 'A tumbleweed rolls slowly along the bottom and a little dust drifts by. Off if you prefer less motion.'
   };
   function syncToggles() {
     var on = T.fxOn();
@@ -45,6 +47,19 @@
     }
     grid.appendChild(lab);
   });
+  /* teacher name: saved as you type, applied to this page's header right away */
+  (function () {
+    var N = window.MATeacher, inp = document.getElementById('teacherName'); if (!N || !inp) return;
+    var prev = document.getElementById('namePreview'), nn = document.getElementById('nameNote');
+    function show() { prev.textContent = N.school(); }
+    inp.value = N.isDefault() ? '' : N.get(); show();
+    inp.addEventListener('input', function () {
+      var used = N.set(inp.value); show();
+      nn.textContent = inp.value.trim() ? 'Saved. The header now says “' + N.school() + '”.' : 'Empty, so the default name is used.';
+    });
+    document.getElementById('nameReset').addEventListener('click', function () { inp.value = ''; N.set(''); show(); nn.textContent = 'Back to the default name.'; inp.focus(); });
+    window.addEventListener('storage', function (e) { if (e.key === T.KEY) { inp.value = N.isDefault() ? '' : N.get(); show(); } });
+  })();
   window.addEventListener('storage', function (e) {
     if (e.key !== T.KEY) return;
     var c = T.get(); Array.prototype.forEach.call(grid.querySelectorAll('input[name=theme]'), function (i) { i.checked = i.value === c; });

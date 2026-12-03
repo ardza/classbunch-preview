@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Number line · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A digital number line: drag the dot, hop forward and back, and see the jumps.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/classroom-tools/number-line/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Number line · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="A digital number line: drag the dot, hop forward and back, and see the jumps.">
+<meta property="og:url" content="https://mrsardagna.com/classroom-tools/number-line/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=17"></script>
+<link rel="stylesheet" href="../../css/site.css?v=17">
+<link rel="stylesheet" href="../../css/tools.css?v=17">
+</head>
+<body class="page-tool">
+<a class="skip" href="#main">Skip to the number line</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/" aria-current="page">Tools</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=17"></script>
+
+<main id="main" class="tools-main">
+  <div class="tool-head">
+    <div>
+      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <h1>Number line</h1>
+      <p class="tool-sub">Drag the dot, or tap a hop button.</p>
+    </div>
+    <div class="tool-actions">
+      <button type="button" class="tbtn" id="undoBtn" disabled>Undo hop</button>
+      <button type="button" class="tbtn warn" id="clearBtn">Clear</button>
+    </div>
+  </div>
+  <section class="stage" aria-label="Number line">
+    <div class="readout">
+      <div class="big" id="pos" aria-live="polite">0</div>
+      <div class="words" id="eq">Start at 0</div>
+      <div class="side nl-range" role="group" aria-label="Number line size">Line:
+        <button type="button" class="tbtn" data-max="10" aria-pressed="false">0 to 10</button>
+        <button type="button" class="tbtn" data-max="20" aria-pressed="true">0 to 20</button>
+        <button type="button" class="tbtn" data-max="100" aria-pressed="false">0 to 100</button>
+      </div>
+    </div>
+    <svg class="nl-svg touch-none" id="nl" role="img" aria-label="Number line"></svg>
+    <div class="nl-hops" id="hops" role="group" aria-label="Hop buttons"></div>
+  </section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · Nothing you do here is saved or sent anywhere.</p>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=17"></script>
+<script src="../../js/tool-number-line.js?v=17"></script>
+</body>
+</html>

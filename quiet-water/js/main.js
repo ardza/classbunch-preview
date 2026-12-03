@@ -94,9 +94,9 @@
     view = { k, ox: (w - Scenes.W * k) / 2, oy: (h - Scenes.H * k) / 2, _paint: nowMs, _vdt: Math.max(0, vdt) };
     const c = canvas.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+    if (App.isFun) { c.setTransform(dpr, 0, 0, dpr, 0, 0); Lava.draw(c, performance.now() / 1000, w, h); return; }   // the lamp is laid out for the real window size (landscape or portrait)
     c.setTransform(k * dpr, 0, 0, k * dpr, view.ox * dpr, view.oy * dpr);
     const E = App.engine, now = performance.now() / 1000;
-    if (App.isFun) { Lava.draw(c, now); return; }
     App._advanceFleeVisual(view._vdt || 1/60);
     Scenes.draw(c, E.animT);
     const showCreatures = App.running && !App.S.showAll;
@@ -121,7 +121,7 @@
       const E = App.engine, live = App.running && !App.paused;
       if (live) { if (dt > 0.12) { for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.funCfg(), false); } else E.tick(dt * App.speed, decideLevel, App.funCfg(), false); }
       else E.animT += dt;
-      Lava.update(dt, live && E.tooLoud, App.speed);
+      Lava.update(dt, live && E.tooLoud, App.speed, App.running ? (App.paused ? 'paused' : 'listening') : 'idle');
     }
     else if (App.running && App.S.showAll) App.engine.animT += dt;
     else if (App.running) { const E = App.engine; if (dt > 0.12) { /* background tab: advance in small chunks */ for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.cfg(), App.paused); } else E.tick(dt * App.speed, decideLevel, App.cfg(), App.paused); }

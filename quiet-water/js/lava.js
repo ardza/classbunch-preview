@@ -54,8 +54,22 @@
     } else { COL.w1 = hex2rgb(L.wax1); COL.w2 = hex2rgb(L.wax2); COL.liq = hex2rgb(L.liquid); COL.glow = hex2rgb(L.glow); }
   }
 
-  /* ---------- lamp geometry (logical 1920x1080 stage) ---------- */
-  const CX = 960, GTOP = 150, GBOT = 790, HW_TOP = 105, HW_BOT = 190, FLOOR_Y = 1005;
+  /* ---------- timing (easy to tune) ----------
+     heat is 0 (cold solid puddle) to 1 (fully active). It GROWS only with continuous quiet and FALLS while the room is loud.
+       0 - 0.45  slow soft glow and a gentle wobble of the wax
+       0.45-0.85 the wax softens and heaves
+       0.9 - 1   blobs lift off and start to rise (staggered)
+     So with WARM_SECONDS = 40 the first blobs lift off after about 36 s and the lamp is fully lively at 40 s.
+     ?warm=3 (seconds) in the URL shortens the warm-up for testing/demos. */
+  const WARM_SECONDS = 40;        // continuous quiet needed to go from cold wax to rising blobs (must stay 35-45)
+  const COOL_SECONDS = 12;        // continuous loud noise needed to go from fully active back to the cold puddle (8-15)
+  const LIFT_START = 0.9;         // heat at which blobs begin to lift off
+  let warmSeconds = WARM_SECONDS;
+  try { const w = parseFloat(new URLSearchParams(location.search).get('warm')); if (isFinite(w) && w > 0) warmSeconds = clamp(w, 0.2, 600); } catch (e) {}
+
+  /* ---------- lamp geometry (design coordinates; draw() scales the whole lamp to fill the screen) ---------- */
+  const CX = 960, GTOP = 170, GBOT = 905, HW_TOP = 185, HW_BOT = 320, FLOOR_Y = 1068, BASE_HW = 400;
+  const DESIGN_TOP = 26, DESIGN_BOT = 1074, DESIGN_HALF_W = BASE_HW + 2, HS = (GBOT - GTOP) / 640;
   const hwAt = y => lerp(HW_TOP, HW_BOT, clamp((y - GTOP) / (GBOT - GTOP), 0, 1));
   function glassPath(c, inset) {
     inset = inset || 0; const ht = HW_TOP - inset, hb = HW_BOT - inset, g = GBOT - inset;
@@ -69,33 +83,42 @@
   const F = new Float32Array(GW * GH), AR = new Float32Array(GW * GH), AG = new Float32Array(GW * GH), AB = new Float32Array(GW * GH);
   const fc = document.createElement('canvas'); fc.width = GW; fc.height = GH;
   const fctx = fc.getContext('2d'), img = fctx.createImageData(GW, GH);
-  const BASE_R = [58, 40, 50, 34, 62, 44, 36, 52, 30, 46, 40, 56, 34, 48];   // base blob radii (px); count slider uses the first N
-  let blobs = [], heat = 1, simT = 0;
+  const BASE_R = [58, 40, 50, 34, 62, 44, 36, 52, 30, 46, 40, 56, 34, 48].map(r => r * 1.4);   // base blob radii (px); count slider uses the first N
+  const WAX_BUDGET = 62000;   // cap on the sum of squared blob radii (default 8 blobs at 50% size is about 48000)
+  let blobs = [], heat = 0, simT = 0, warmed = false;
   const sizeScale = () => 0.7 + L.size / 100 * 0.9;
+  const smoothstep = smooth;
+  /* how "ready" the wax is to rise (0 cold ... 1 rising). Hysteresis: it takes the full warm-up to start, but once warm it only settles as heat really falls */
+  function readiness() { const up = smooth(LIFT_START, 1, heat); const hold = warmed ? smooth(0.1, 0.7, heat) : 0; return Math.max(up, hold); }
   function makeBlob(i) {
     const r0 = BASE_R[i % BASE_R.length];
-    return { x: CX + (Math.random() - 0.5) * 120, y: lerp(GTOP + 90, GBOT - 70, Math.random()), vx: 0, vy: 0, r0, r: r0, temp: 0.3 + Math.random() * 0.7,
+    return { x: CX + (Math.random() - 0.5) * 300, y: GBOT - 40 - Math.random() * 30, vx: 0, vy: 0, r0, r: r0, temp: 0,
       hs: 0.65 + Math.random() * 0.7, ph: Math.random() * TAU, mix: Math.random(), mixPh: Math.random() * TAU, stretch: 1 };
   }
   function syncCount() { while (blobs.length < L.count) blobs.push(makeBlob(blobs.length)); if (blobs.length > L.count) blobs.length = L.count; }
 
   function physics(h, tt) {
-    const sc = sizeScale();
+    let sumR2 = 0; for (const q of blobs) sumR2 += q.r0 * q.r0;
+    const sc = Math.min(sizeScale(), Math.sqrt(WAX_BUDGET / (sumR2 || 1))), rdy = readiness(), soft = smooth(0.45, 0.85, heat), wob = smooth(0.05, 0.45, heat) * (1 - rdy);
     for (let i = 0; i < blobs.length; i++) {
-      const b = blobs[i]; b.r = b.r0 * sc * (1 + 0.06 * Math.sin(tt * 0.7 + b.ph));
+      const b = blobs[i]; b.r = b.r0 * sc * (1 + (0.025 + 0.05 * wob + 0.04 * rdy) * Math.sin(tt * (0.5 + 0.4 * wob) + b.ph));
       const yn = clamp((b.y - GTOP) / (GBOT - GTOP), 0, 1);
-      const heating = heat * b.hs * 0.5 * smooth(0.55, 0.92, yn);
-      const cooling = b.temp * (0.008 + 0.16 * Math.pow(1 - yn, 3) + 0.55 * (1 - heat));
+      const heating = rdy * b.hs * 0.5 * smooth(0.55, 0.92, yn);
+      const cooling = b.temp * (0.008 + 0.16 * Math.pow(1 - yn, 3) + 0.55 * (1 - rdy));
       b.temp = clamp(b.temp + (heating - cooling) * h, 0, 1);
-      const bigger = 0.8 + 0.4 * (b.r0 / 46);
+      const warmT = Math.min(0.42, 0.4 * soft * b.hs) * (1 - rdy);   // while warming up the wax only gets soft, it stays below the lift-off temperature
+      if (b.temp < warmT) b.temp += (warmT - b.temp) * Math.min(1, h * 1.2);
+      const bigger = (0.8 + 0.4 * (b.r0 / 60)) * HS;
       let ay = -(b.temp - 0.48) * 150 * bigger;
-      let ax = Math.sin(tt * 0.35 + b.ph) * 10 + Math.sin(tt * 0.13 + b.ph * 2.3) * 8 - (b.x - CX) * 0.12 * b.temp;
+      // soft wax heaves a little before lift-off (the "wobble")
+      ay += wob * Math.sin(tt * 0.9 + b.ph * 1.7) * 26 * HS;
+      let ax = Math.sin(tt * 0.35 + b.ph) * 10 * (1 + 2 * wob) + Math.sin(tt * 0.13 + b.ph * 2.3) * 8 - (b.x - CX) * 0.12 * b.temp;
       b.vx += ax * h; b.vy += ay * h;
       const drag = Math.exp(-1.7 * h); b.vx *= drag; b.vy *= drag;
     }
     for (let i = 0; i < blobs.length; i++) for (let j = i + 1; j < blobs.length; j++) {
       const a = blobs[i], b = blobs[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01; const rr = a.r + b.r;
-      const cold = 1 - (a.temp + b.temp) / 2, minD = rr * (0.3 + 0.45 * cold);
+      const cold = 1 - (a.temp + b.temp) / 2, minD = rr * (0.28 + 0.3 * cold * (1 - 0.35 * soft));
       if (cold < 0.5 && d < rr * 1.1 && d > rr * 0.45) {   // warm blobs attract a little so they merge, stretch and split again
         const f = 9 * h; a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
       }
@@ -103,7 +126,7 @@
         const push = (minD - d) * 0.5; if (Math.abs(dx) < 1) dx = (i % 2 ? 1 : -1) * 1; const ux = dx / d, uy = dy / d;
         a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
       }
-      if (cold > 0.5 && d < minD * 1.6) { const s = Math.sign(dx) || 1, f = 40 * cold * h; a.vx -= s * f; b.vx += s * f; }
+      if (cold > 0.5 && d < minD * 1.6) { const s = Math.sign(dx) || 1, f = 90 * cold * h; a.vx -= s * f; b.vx += s * f; }
     }
     for (let i = 0; i < blobs.length; i++) {
       const b = blobs[i]; b.x += b.vx * h; b.y += b.vy * h;
@@ -115,8 +138,15 @@
     }
   }
 
+  /* where the lamp sits on a viewport of vw x vh CSS pixels: scale s, and the screen position of design (0,0) */
+  function layoutFor(vw, vh) {
+    const topM = vw < 1100 ? clamp(vh * 0.105, 70, 124) : clamp(vh * 0.07, 40, 66), botM = 6, availH = vh - topM - botM;   // narrow screens wrap the top bar onto two rows
+    const s = Math.min(availH / (DESIGN_BOT - DESIGN_TOP), vw * 0.97 / (2 * DESIGN_HALF_W));
+    return { s, topM, ox: vw / 2 - s * CX, oy: topM + (availH - s * (DESIGN_BOT - DESIGN_TOP)) / 2 - s * DESIGN_TOP };
+  }
+
   /* ---------- glitter ---------- */
-  const glit = []; for (let i = 0; i < 70; i++) glit.push({ x: CX + (Math.random() - 0.5) * 320, y: GTOP + Math.random() * (GBOT - GTOP), ph: Math.random() * TAU, sz: 2 + Math.random() * 3.5, sp: 3 + Math.random() * 9 });
+  const glit = []; for (let i = 0; i < 110; i++) glit.push({ x: CX + (Math.random() - 0.5) * 520, y: GTOP + 10 + Math.random() * (GBOT - GTOP - 20), ph: Math.random() * TAU, sz: 2.8 + Math.random() * 4.2, sp: 4 + Math.random() * 12 });
 
   /* ---------- the Lava object ---------- */
   const Lava = window.Lava = {
@@ -124,15 +154,25 @@
     get heat() { return heat; },
     /* test/debug: where is the wax? 0 = bottom, 1 = top */
     stats() { const ys = blobs.map(b => 1 - (b.y - GTOP) / (GBOT - GTOP)); return { heat, n: blobs.length, meanY: ys.reduce((a, b) => a + b, 0) / (ys.length || 1), maxY: Math.max(...ys), minY: Math.min(...ys), ys, temps: blobs.map(b => b.temp) }; },
-    reset() { blobs = []; syncCount(); heat = 1; },
-    /* dt real seconds; loud = engine.tooLoud; sp = demo speed (for fast tests) */
-    update(dt, loud, sp) {
-      dt = Math.min(dt, 0.1); sp = clamp(sp || 1, 1, 6); syncCount();
-      const rate = loud ? 1 / 12 : 1 / 7;   // seconds to fully cool / fully warm
-      heat += clamp((loud ? 0 : 1) - heat, -rate * dt * sp, rate * dt * sp);
-      const total = dt * sp, n = Math.max(1, Math.ceil(total / (1 / 60))), h = total / n;
+    /* lamp extents in CSS pixels for a viewport (cap tip to base bottom, widest point of the base) */
+    layout(vw, vh) { const L2 = layoutFor(vw, vh); return { scale: L2.s, top: L2.oy + DESIGN_TOP * L2.s, bottom: L2.oy + DESIGN_BOT * L2.s, left: vw / 2 - DESIGN_HALF_W * L2.s, right: vw / 2 + DESIGN_HALF_W * L2.s, topMargin: L2.topM }; },
+    reset() { blobs = []; syncCount(); heat = 0; warmed = false; },
+    /* test/tuning */
+    CONST: { WARM_SECONDS, COOL_SECONDS, LIFT_START },
+    get warmSeconds() { return warmSeconds; },
+    get warmed() { return warmed; },
+    get ready() { return readiness(); },
+    setHeat(v) { heat = clamp(v, 0, 1); warmed = heat >= 0.999 ? true : (heat <= 0.04 ? false : warmed); },
+    /* dt real seconds; loud = engine.tooLoud; sp = demo speed; mode: 'listening' (default) | 'paused' (heat holds) | 'idle' (not listening: slowly cools) */
+    update(dt, loud, sp, mode) {
+      dt = Math.min(dt, 0.1); const spd = clamp(sp || 1, 1, 200), phys = clamp(sp || 1, 1, 6); syncCount(); mode = mode || 'listening';
+      if (mode === 'listening') heat += (loud ? -dt / COOL_SECONDS : dt / warmSeconds) * spd;
+      else if (mode === 'idle') heat -= dt / COOL_SECONDS * spd;
+      heat = clamp(heat, 0, 1); if (heat >= 0.999) warmed = true; else if (heat <= 0.04) warmed = false;
+      const total = dt * phys, n = Math.max(1, Math.ceil(total / (1 / 60))), h = total / n;
       for (let i = 0; i < n; i++) { simT += h; physics(h, simT); }
-      for (const p of glit) { p.y -= p.sp * (0.2 + 0.8 * heat) * total * 0.6; if (p.y < GTOP + 8) p.y += GBOT - GTOP - 16; }
+      const act = 0.12 + 0.88 * readiness();
+      for (const p of glit) { p.y -= p.sp * act * total * 0.6; if (p.y < GTOP + 8) p.y += GBOT - GTOP - 16; }
     },
     setPreset(id) {
       const p = PRESETS.find(x => x.id === id); if (!p) return;
@@ -143,40 +183,47 @@
     /* effective colors (hex) as drawn right now */
     currentColors() { return { w1: rgb2hex(...COL.w1), w2: rgb2hex(...COL.w2), liq: rgb2hex(...COL.liq), glow: rgb2hex(...COL.glow) }; },
 
-    draw(c, t) {
+    /* c: 2D context in CSS pixels; vw/vh: the viewport size. The lamp is scaled to fill the screen height (minus a small top margin
+       so the top bar does not cover it) and as much width as fits; the room glow, table and sparkles scale with it. */
+    draw(c, t, vw, vh) {
       if (!blobs.length) syncCount();
-      updateColors(t);
-      const W = 1920, H = 1080, gs = (0.15 + L.glowStr / 100 * 0.95) * (0.5 + 0.5 * heat);   // glow dims when the room is loud
+      updateColors(t); vw = vw || 1920; vh = vh || 1080;
+      const { s, ox, oy } = layoutFor(vw, vh);
+      const gs = (0.15 + L.glowStr / 100 * 0.95) * (0.25 + 0.75 * smooth(0, 0.75, heat));   // cold wax = dim glow, warming = brighter
       const dark = mixc(COL.glow, [0, 0, 0], 0.93), liq = COL.liq;
       c.save();
-      /* room */
-      c.fillStyle = css(dark); c.fillRect(-3000, -3000, W + 6000, H + 6000);
-      let g = c.createRadialGradient(CX, 560, 40, CX, 560, 1000);
+      /* room (screen space) */
+      c.fillStyle = css(dark); c.fillRect(-60, -60, vw + 120, vh + 120);
+      const rr = Math.max(vw, vh) * 0.78, cy = oy + 560 * s;
+      let g = c.createRadialGradient(vw / 2, cy, 40 * s, vw / 2, cy, rr);
       g.addColorStop(0, css(COL.glow, clamp(0.5 * gs, 0, 0.9))); g.addColorStop(0.45, css(COL.glow, clamp(0.17 * gs, 0, 0.5))); g.addColorStop(1, css(COL.glow, 0));
-      c.fillStyle = g; c.fillRect(-3000, -3000, W + 6000, H + 6000);
-      // table
-      g = c.createLinearGradient(0, FLOOR_Y, 0, H); g.addColorStop(0, css(mixc(COL.glow, [10, 8, 14], 0.8))); g.addColorStop(1, 'rgba(6,5,10,1)');
-      c.fillStyle = g; c.fillRect(-3000, FLOOR_Y, W + 6000, H);
-      c.save(); c.translate(CX, FLOOR_Y + 4); c.scale(1, 0.14); g = c.createRadialGradient(0, 0, 0, 0, 0, 560);
-      g.addColorStop(0, css(COL.glow, clamp(0.75 * gs, 0, 0.95))); g.addColorStop(1, css(COL.glow, 0)); c.fillStyle = g; c.fillRect(-600, -600, 1200, 1200); c.restore();
+      c.fillStyle = g; c.fillRect(-60, -60, vw + 120, vh + 120);
+      const tY = oy + FLOOR_Y * s;   // table top
+      if (tY < vh + 10) {
+        g = c.createLinearGradient(0, tY, 0, Math.max(vh, tY + 4)); g.addColorStop(0, css(mixc(COL.glow, [10, 8, 14], 0.8))); g.addColorStop(1, 'rgba(6,5,10,1)');
+        c.fillStyle = g; c.fillRect(-60, tY, vw + 120, vh - tY + 60);
+      }
+      c.save(); c.translate(vw / 2, tY + 4 * s); c.scale(1, 0.14); g = c.createRadialGradient(0, 0, 0, 0, 0, 760 * s);
+      g.addColorStop(0, css(COL.glow, clamp(0.75 * gs, 0, 0.95))); g.addColorStop(1, css(COL.glow, 0)); c.fillStyle = g; c.fillRect(-800 * s, -800 * s, 1600 * s, 1600 * s); c.restore();
+      c.translate(ox, oy); c.scale(s, s);   // from here on: lamp design coordinates
 
       /* glass interior */
       c.save(); glassPath(c); c.clip();
       g = c.createLinearGradient(0, GTOP, 0, GBOT);
       g.addColorStop(0, css(mixc(liq, [0, 0, 0], 0.35))); g.addColorStop(0.7, css(liq)); g.addColorStop(1, css(mixc(liq, COL.glow, 0.45 * clamp(gs, 0, 1))));
-      c.fillStyle = g; c.fillRect(CX - 220, GTOP - 10, 440, GBOT - GTOP + 20);
+      c.fillStyle = g; c.fillRect(CX - HW_BOT - 20, GTOP - 10, 2 * HW_BOT + 40, GBOT - GTOP + 20);
       // bulb light from the bottom
-      g = c.createRadialGradient(CX, GBOT + 10, 10, CX, GBOT + 10, 420);
+      g = c.createRadialGradient(CX, GBOT + 10, 10, CX, GBOT + 10, 600);
       g.addColorStop(0, css(COL.glow, clamp(0.85 * gs, 0, 1))); g.addColorStop(0.5, css(COL.glow, clamp(0.28 * gs, 0, 0.6))); g.addColorStop(1, css(COL.glow, 0));
-      c.fillStyle = g; c.fillRect(CX - 220, GTOP, 440, GBOT - GTOP + 20);
+      c.fillStyle = g; c.fillRect(CX - HW_BOT - 20, GTOP, 2 * HW_BOT + 40, GBOT - GTOP + 20);
 
       /* wax: metaball field */
       this._field(t);
-      const ox = X0, oy = Y0, ww = GW * CELL, hh = GH * CELL;
+      const wx0 = X0, wy0 = Y0, ww = GW * CELL, hh = GH * CELL;
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      c.drawImage(fc, ox, oy, ww, hh);
+      c.drawImage(fc, wx0, wy0, ww, hh);
       c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = clamp(0.07 * gs, 0, 0.2); c.drawImage(fc, ox, oy, ww, hh);   // makes the wax glow
+      c.globalAlpha = clamp(0.07 * gs, 0, 0.2); c.drawImage(fc, wx0, wy0, ww, hh);   // makes the wax glow
       c.globalAlpha = 1;
       for (const b of blobs) {   // soft halo around each blob
         const col = mixc(COL.w1, COL.w2, b.mix), r = b.r * 2.3;
@@ -186,7 +233,7 @@
       }
       /* sparkle / glitter */
       if (L.sparkle) {
-        const vis = 0.3 + 0.7 * heat;
+        const vis = 0.15 + 0.85 * smooth(0, 0.8, heat);
         for (const p of glit) {
           const wob = Math.sin(t * 0.4 + p.ph) * 14;
           const yy = p.y, xx = CX + (p.x - CX) * (hwAt(yy) / HW_BOT) + wob * 0.3;
@@ -205,24 +252,25 @@
 
       /* glass shine */
       c.save(); glassPath(c, 2);
-      c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 4; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 6; c.stroke();
       c.clip();
       g = c.createLinearGradient(0, GTOP, 0, GBOT); g.addColorStop(0, 'rgba(255,255,255,0.26)'); g.addColorStop(1, 'rgba(255,255,255,0.05)');
-      c.fillStyle = g; c.beginPath(); c.moveTo(CX - HW_TOP + 16, GTOP + 10); c.lineTo(CX - HW_TOP + 36, GTOP + 10); c.lineTo(CX - HW_BOT + 50, GBOT - 40); c.lineTo(CX - HW_BOT + 24, GBOT - 40); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(255,255,255,0.10)'; c.beginPath(); c.moveTo(CX + HW_TOP - 18, GTOP + 10); c.lineTo(CX + HW_TOP - 10, GTOP + 10); c.lineTo(CX + HW_BOT - 18, GBOT - 40); c.lineTo(CX + HW_BOT - 28, GBOT - 40); c.closePath(); c.fill();
+      c.fillStyle = g; c.beginPath(); c.moveTo(CX - HW_TOP + 22, GTOP + 14); c.lineTo(CX - HW_TOP + 52, GTOP + 14); c.lineTo(CX - HW_BOT + 72, GBOT - 56); c.lineTo(CX - HW_BOT + 34, GBOT - 56); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.10)'; c.beginPath(); c.moveTo(CX + HW_TOP - 26, GTOP + 14); c.lineTo(CX + HW_TOP - 14, GTOP + 14); c.lineTo(CX + HW_BOT - 26, GBOT - 56); c.lineTo(CX + HW_BOT - 40, GBOT - 56); c.closePath(); c.fill();
       c.restore();
 
       /* metal base and top cap (tinted by the glow color) */
-      const metal = (x0, x1, y0, y1) => { const m = c.createLinearGradient(x0, 0, x1, 0); const tint = mixc([120, 120, 130], COL.glow, 0.25);
+      const metal = (x0, x1) => { const m = c.createLinearGradient(x0, 0, x1, 0); const tint = mixc([120, 120, 130], COL.glow, 0.25);
         m.addColorStop(0, css(mixc(tint, [0, 0, 0], 0.75))); m.addColorStop(0.28, css(mixc(tint, [255, 255, 255], 0.25))); m.addColorStop(0.55, css(mixc(tint, [0, 0, 0], 0.5))); m.addColorStop(1, css(mixc(tint, [0, 0, 0], 0.85))); return m; };
-      c.fillStyle = metal(CX - 245, CX + 245);
-      c.beginPath(); c.moveTo(CX - 202, GBOT - 4); c.quadraticCurveTo(CX - 214, 900, CX - 246, FLOOR_Y); c.lineTo(CX + 246, FLOOR_Y); c.quadraticCurveTo(CX + 214, 900, CX + 202, GBOT - 4); c.closePath(); c.fill();
-      c.fillStyle = metal(CX - 205, CX + 205); c.beginPath(); c.moveTo(CX - 204, GBOT - 8); c.lineTo(CX + 204, GBOT - 8); c.lineTo(CX + 206, GBOT + 24); c.lineTo(CX - 206, GBOT + 24); c.closePath(); c.fill();
-      c.fillStyle = css(COL.glow, clamp(0.55 * gs, 0, 0.9)); c.fillRect(CX - 203, GBOT - 8, 406, 4);   // light leaking from the bulb
-      c.fillStyle = metal(CX - 115, CX + 115);
-      c.beginPath(); c.moveTo(CX - HW_TOP - 8, GTOP + 6); c.lineTo(CX - HW_TOP - 8, GTOP - 18); c.quadraticCurveTo(CX - 96, GTOP - 36, CX - 34, GTOP - 80); c.lineTo(CX + 34, GTOP - 80); c.quadraticCurveTo(CX + 96, GTOP - 36, CX + HW_TOP + 8, GTOP - 18); c.lineTo(CX + HW_TOP + 8, GTOP + 6); c.closePath(); c.fill();
-      c.beginPath(); c.arc(CX, GTOP - 94, 20, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(CX - 6, GTOP - 100, 6, 0, TAU); c.fill();
+      const bw = HW_BOT + 12;
+      c.fillStyle = metal(CX - BASE_HW, CX + BASE_HW);
+      c.beginPath(); c.moveTo(CX - bw, GBOT - 4); c.quadraticCurveTo(CX - bw - 12, GBOT + 70, CX - BASE_HW, FLOOR_Y); c.lineTo(CX + BASE_HW, FLOOR_Y); c.quadraticCurveTo(CX + bw + 12, GBOT + 70, CX + bw, GBOT - 4); c.closePath(); c.fill();
+      c.fillStyle = metal(CX - bw - 4, CX + bw + 4); c.beginPath(); c.moveTo(CX - bw - 2, GBOT - 10); c.lineTo(CX + bw + 2, GBOT - 10); c.lineTo(CX + bw + 4, GBOT + 30); c.lineTo(CX - bw - 4, GBOT + 30); c.closePath(); c.fill();
+      c.fillStyle = css(COL.glow, clamp(0.55 * gs, 0, 0.9)); c.fillRect(CX - bw, GBOT - 10, 2 * bw, 5);   // light leaking from the bulb
+      c.fillStyle = metal(CX - 200, CX + 200);
+      c.beginPath(); c.moveTo(CX - HW_TOP - 10, GTOP + 8); c.lineTo(CX - HW_TOP - 10, GTOP - 24); c.quadraticCurveTo(CX - 150, GTOP - 50, CX - 58, GTOP - 104); c.lineTo(CX + 58, GTOP - 104); c.quadraticCurveTo(CX + 150, GTOP - 50, CX + HW_TOP + 10, GTOP - 24); c.lineTo(CX + HW_TOP + 10, GTOP + 8); c.closePath(); c.fill();
+      c.beginPath(); c.arc(CX, GTOP - 122, 26, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(CX - 8, GTOP - 130, 7, 0, TAU); c.fill();
       c.restore();
     },
 
@@ -269,7 +317,7 @@
     const root = document.getElementById('app');
     panel = el('aside', { id: 'lavaPanel', role: 'dialog', 'aria-label': t('lampColors') });
     root.append(panel); root.classList.add('lava-open'); draw();
-    setTimeout(() => { const x = panel.querySelector('.lp-x'); x && x.focus(); }, 30);
+    setTimeout(() => { const x = panel && panel.querySelector('.lp-x'); x && x.focus(); }, 30);
     function draw() {
       const st = panel.querySelector('.lp-body') ? panel.querySelector('.lp-body').scrollTop : 0;
       panel.textContent = '';

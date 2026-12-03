@@ -1,7 +1,8 @@
-/* Seasonal page effects: winter snow, fall leaves, spring butterflies and bees.
+/* Seasonal page effects: winter snow, fall leaves, spring butterflies and bees, ocean waves with seagulls, bubbles and a crab, western tumbleweed and dust.
    Runs only for the matching theme when Seasonal effects is on. */
 (function () {
   'use strict';
+  var gulls = [], bubbles = [], crab = null, tumble = null, motes = [];
   var cv, ctx, raf = 0, flakes = [], leaves = [], critters = [], elapsed = 0, last = 0, looping = false, lastCaps = [];
   var MAX_FLAKES = 64, MAX_LEAVES = 40, CAP_MAX = 13, CAP_MS = 110000;
   var N_BUTTERFLIES = 3, N_BEES = 2;
@@ -25,7 +26,7 @@
   function reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function theme() { return window.MATheme ? MATheme.get() : 'default'; }
   function fxOn() { return window.MATheme && MATheme.fxOn(); }
-  function on() { var t = theme(); return fxOn() && (t === 'winter' || t === 'fall' || t === 'spring'); }
+  function on() { var t = theme(); return fxOn() && (t === 'winter' || t === 'fall' || t === 'spring' || t === 'ocean' || t === 'western'); }
   function staticOnly() { return reduced(); }
   function px(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
 
@@ -87,7 +88,7 @@
   function remove() {
     stopLoop();
     if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
-    cv = ctx = null; flakes = []; leaves = []; critters = []; elapsed = 0; last = 0; land = {}; lastCaps = [];
+    cv = ctx = null; flakes = []; leaves = []; critters = []; gulls = []; bubbles = []; crab = null; tumble = null; motes = []; elapsed = 0; last = 0; land = {}; lastCaps = [];
   }
 
   function clipCapArea(c) {
@@ -529,6 +530,100 @@
     return list;
   }
 
+  /* ---------- Ocean: gentle waves along the bottom, seagulls, bubbles and a little crab ---------- */
+  function seedOcean() {
+    var w = vw(), h = vh(), i;
+    gulls = []; for (i = 0; i < 3; i++) gulls.push({ x: w * (0.12 + 0.33 * i), y: 80 + i * 46, s: 13 + i * 2, v: 20 + i * 7, ph: i * 2.1, flap: 1.5 + i * 0.3, dir: i === 1 ? -1 : 1 });
+    bubbles = []; for (i = 0; i < 9; i++) bubbles.push({ x: w * ((i * 0.618) % 1), y: h * ((i * 0.37 + 0.1) % 1), r: 3 + (i % 3) * 1.6, v: 14 + (i % 4) * 5, ph: i * 1.3 });
+    crab = { x: w * 0.3, dir: 1, ph: 0 };
+  }
+  function stepOcean(dt) {
+    var w = vw(), h = vh(), i;
+    for (i = 0; i < gulls.length; i++) { var g = gulls[i]; g.x += g.dir * g.v * dt; if (g.x > w + 40) g.x = -40; else if (g.x < -40) g.x = w + 40; }
+    for (i = 0; i < bubbles.length; i++) { var b = bubbles[i]; b.y -= b.v * dt; b.x += Math.sin(elapsed / 1000 + b.ph) * 6 * dt; if (b.y < -12) { b.y = h + 12; b.x = Math.random() * w; } }
+    if (crab) { crab.x += crab.dir * 16 * dt; crab.ph += dt * 7; if (crab.x < 40) crab.dir = 1; else if (crab.x > w - 40) crab.dir = -1; }
+  }
+  function drawWaves(tsec) {
+    var w = vw(), h = vh(), layers = [[24, 5, 'rgba(91,196,214,0.32)', 0.9, 0], [15, 4, 'rgba(10,124,148,0.30)', 1.3, 2]];
+    for (var k = 0; k < layers.length; k++) {
+      var L = layers[k]; ctx.beginPath(); ctx.moveTo(0, h);
+      for (var x = 0; x <= w + 8; x += 8) ctx.lineTo(x, h - L[0] - L[1] * Math.sin(x / 70 + tsec * L[3] + L[4]));
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fillStyle = L[2]; ctx.fill();
+    }
+  }
+  function drawGull(g, tsec) {
+    var f = staticOnly() ? 0.15 : Math.sin(tsec * g.flap + g.ph), y = g.y + (staticOnly() ? 0 : Math.sin(tsec * 0.5 + g.ph) * 8), s = g.s;
+    ctx.save(); ctx.translate(g.x, y); ctx.scale(g.dir, 1);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#5A7A88'; ctx.fillStyle = 'rgba(255,255,255,0.97)';
+    ctx.beginPath(); ctx.moveTo(-s * 1.5, s * 0.1 - f * s * 0.2);
+    ctx.quadraticCurveTo(-s * 0.7, -s * (0.75 + f * 0.45), 0, 0); ctx.quadraticCurveTo(s * 0.7, -s * (0.75 + f * 0.45), s * 1.5, s * 0.1 - f * s * 0.2);
+    ctx.quadraticCurveTo(s * 0.7, -s * (0.2 + f * 0.3), 0, s * 0.35); ctx.quadraticCurveTo(-s * 0.7, -s * (0.2 + f * 0.3), -s * 1.5, s * 0.1 - f * s * 0.2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, s * 0.1, s * 0.5, s * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F2A33A'; ctx.beginPath(); ctx.moveTo(s * 0.45, s * 0.02); ctx.lineTo(s * 0.8, s * 0.1); ctx.lineTo(s * 0.45, s * 0.2); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawCrab(c, tsec) {
+    var s = 11, bob = staticOnly() ? 0 : Math.abs(Math.sin(c.ph)) * 1.5, y = vh() - 30 - bob;
+    ctx.save(); ctx.translate(c.x, y);
+    ctx.strokeStyle = '#B33A22'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (var side = -1; side <= 1; side += 2) for (var j = 0; j < 3; j++) {
+      var wig = staticOnly() ? 0 : Math.sin(c.ph * 2 + j + (side > 0 ? 1.5 : 0)) * 2.2;
+      ctx.beginPath(); ctx.moveTo(side * s * 0.7, s * 0.2 + j * 3); ctx.lineTo(side * (s * 1.35 + j), s * 0.7 + j * 3 + wig); ctx.stroke();
+    }
+    ctx.fillStyle = '#E2573A';
+    ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.68, 0, 0, Math.PI * 2); ctx.fill();
+    for (side = -1; side <= 1; side += 2) {
+      ctx.beginPath(); ctx.moveTo(side * s * 0.8, -s * 0.2); ctx.lineTo(side * s * 1.3, -s * 0.85); ctx.stroke();
+      ctx.beginPath(); ctx.arc(side * s * 1.45, -s * 1.05, s * 0.4, 0.6, Math.PI * 2 - 0.6); ctx.fill();   // claw
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(side * s * 0.35, -s * 0.75, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#26243A'; ctx.beginPath(); ctx.arc(side * s * 0.35, -s * 0.75, 1.2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#E2573A';
+      ctx.beginPath(); ctx.moveTo(side * s * 0.35, -s * 0.5); ctx.lineTo(side * s * 0.35, -s * 0.72); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawOcean(list) {
+    var tsec = staticOnly() ? 0 : elapsed / 1000, i;
+    drawWaves(tsec);
+    for (i = 0; i < bubbles.length; i++) { var b = bubbles[i]; if (overInterior(list, b.x, b.y)) continue;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(190,238,248,0.35)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.3; ctx.stroke(); }
+    for (i = 0; i < gulls.length; i++) { var g = gulls[i]; if (overInterior(list, g.x, g.y)) continue; drawGull(g, tsec); }
+    if (crab && !overInterior(list, crab.x, vh() - 30)) drawCrab(crab, tsec);
+  }
+
+  /* ---------- Western: dunes along the bottom, a tumbleweed rolling by, drifting dust ---------- */
+  function seedWestern() {
+    var w = vw(), i;
+    tumble = { x: w * 0.25, rot: 0 };
+    motes = []; for (i = 0; i < 9; i++) motes.push({ x: w * ((i * 0.618) % 1), y: vh() * ((i * 0.41 + 0.15) % 0.8), r: 1.5 + (i % 3) * 0.7, v: 9 + (i % 4) * 4, ph: i * 1.7 });
+  }
+  function stepWestern(dt) {
+    var w = vw(), i;
+    if (tumble) { tumble.x += 42 * dt; tumble.rot += 42 / 17 * dt; if (tumble.x > w + 40) tumble.x = -40 - Math.random() * w * 0.5; }
+    for (i = 0; i < motes.length; i++) { var m = motes[i]; m.x += m.v * dt; m.y += Math.sin(elapsed / 1000 * 0.8 + m.ph) * 5 * dt; if (m.x > w + 10) m.x = -10; }
+  }
+  function drawDunes() {
+    var w = vw(), h = vh(), hills = [[26, 9, 'rgba(226,170,98,0.36)', 260, 0.7], [14, 6, 'rgba(190,130,64,0.34)', 190, 2.2]];
+    for (var k = 0; k < hills.length; k++) {
+      var L = hills[k]; ctx.beginPath(); ctx.moveTo(0, h);
+      for (var x = 0; x <= w + 8; x += 10) ctx.lineTo(x, h - L[0] - L[1] * Math.sin(x / L[3] * 3 + L[4]));
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fillStyle = L[2]; ctx.fill();
+    }
+  }
+  function drawTumbleweed(t) {
+    var r = 17, hop = staticOnly() ? 0 : Math.abs(Math.sin(elapsed / 1000 * 2.4)) * 7;
+    ctx.save(); ctx.translate(t.x, vh() - 36 - hop); ctx.rotate(t.rot);
+    ctx.fillStyle = 'rgba(214,170,100,0.25)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#8A5A22'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    for (var k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(0, 0, r, r * (0.35 + 0.08 * (k % 3)), k * Math.PI / 7, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawWestern(list) {
+    drawDunes();
+    for (var i = 0; i < motes.length; i++) { var m = motes[i]; if (overInterior(list, m.x, m.y)) continue; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(168,112,48,0.55)'; ctx.fill(); }
+    if (tumble && !overInterior(list, tumble.x, vh() - 36)) drawTumbleweed(tumble);
+  }
+
   function frame(now) {
     if (!looping) return;
     var dt = last ? Math.min(0.048, (now - last) / 1000) : 0.016;
@@ -547,6 +642,12 @@
     } else if (t === 'spring') {
       if (!staticOnly()) stepCritters(list, dt);
       drawCritters();
+    } else if (t === 'ocean') {
+      if (!staticOnly()) stepOcean(dt);
+      drawOcean(list);
+    } else if (t === 'western') {
+      if (!staticOnly()) stepWestern(dt);
+      drawWestern(list);
     }
     raf = requestAnimationFrame(frame);
   }
@@ -566,6 +667,8 @@
     if (t === 'winter') return staticOnly() ? 'static' : 'falling';
     if (t === 'fall') return staticOnly() ? 'leaves-static' : 'leaves';
     if (t === 'spring') return staticOnly() ? 'critters-static' : 'critters';
+    if (t === 'ocean') return staticOnly() ? 'ocean-static' : 'ocean';
+    if (t === 'western') return staticOnly() ? 'western-static' : 'western';
     return 'off';
   }
 
@@ -578,6 +681,8 @@
     if (t !== 'winter') flakes = [];
     if (t !== 'fall') leaves = [];
     if (t !== 'spring') critters = [];
+    if (t !== 'ocean') { gulls = []; bubbles = []; crab = null; }
+    if (t !== 'western') { tumble = null; motes = []; }
     if (staticOnly()) {
       stopLoop();
       if (!elapsed) elapsed = CAP_MS;
@@ -586,6 +691,8 @@
       var list = cards();
       if (t === 'winter' || t === 'fall') drawCaps(list);
       if (t === 'spring') { if (!critters.length) seedCritters(list); drawCritters(); }
+      if (t === 'ocean') { if (!gulls.length) seedOcean(); drawOcean(list); }
+      if (t === 'western') { if (!tumble) seedWestern(); drawWestern(list); }
     } else {
       if (t === 'winter') {
         var n = Math.min(MAX_FLAKES, 22 + Math.round(innerWidth / 32));
@@ -595,6 +702,10 @@
         if (leaves.length !== nl) seedLeaves(nl);
       } else if (t === 'spring') {
         if (critters.length !== N_BUTTERFLIES + N_BEES) seedCritters(cards());
+      } else if (t === 'ocean') {
+        if (!gulls.length) seedOcean();
+      } else if (t === 'western') {
+        if (!tumble) seedWestern();
       }
       startLoop();
     }
@@ -608,6 +719,8 @@
       var t = theme(), list = cards();
       if (t === 'winter' || t === 'fall') drawCaps(list);
       if (t === 'spring') drawCritters();
+      if (t === 'ocean') { if (!gulls.length) seedOcean(); drawOcean(list); }
+      if (t === 'western') { if (!tumble) seedWestern(); drawWestern(list); }
     }
   }
 
@@ -634,6 +747,8 @@
     positions: function () {
       if (theme() === 'fall') return leaves.map(function (L) { return { x: L.x, y: L.y, r: L.s }; });
       if (theme() === 'spring') return critters.map(function (c) { return { x: c.x, y: c.y, kind: c.kind, state: c.state }; });
+      if (theme() === 'ocean') return gulls.map(function (g) { return { x: g.x, y: g.y, kind: 'gull' }; }).concat(bubbles.map(function (b) { return { x: b.x, y: b.y, kind: 'bubble' }; }), crab ? [{ x: crab.x, y: vh() - 30, kind: 'crab' }] : []);
+      if (theme() === 'western') return (tumble ? [{ x: tumble.x, y: vh() - 36, kind: 'tumbleweed' }] : []).concat(motes.map(function (m) { return { x: m.x, y: m.y, kind: 'dust' }; }));
       return flakes.map(function (f) { return { x: f.x, y: f.y, r: f.r }; });
     },
     targets: function () { return cards().map(function (c) { return c.k; }); },

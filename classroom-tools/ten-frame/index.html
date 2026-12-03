@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ten-frame · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A digital ten-frame with red and yellow counters for making and breaking apart numbers to 10 and 20.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/classroom-tools/ten-frame/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Ten-frame · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="A digital ten-frame with red and yellow counters for making and breaking apart numbers to 10 and 20.">
+<meta property="og:url" content="https://mrsardagna.com/classroom-tools/ten-frame/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=17"></script>
+<link rel="stylesheet" href="../../css/site.css?v=17">
+<link rel="stylesheet" href="../../css/tools.css?v=17">
+</head>
+<body class="page-tool">
+<a class="skip" href="#main">Skip to the ten-frame</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/" aria-current="page">Tools</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=17"></script>
+
+<main id="main" class="tools-main">
+  <div class="tool-head">
+    <div>
+      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <h1>Ten-frame</h1>
+      <p class="tool-sub">Drag counters into the frame, or tap a box.</p>
+    </div>
+    <div class="tool-actions">
+      <button type="button" class="tbtn" id="framesBtn" aria-pressed="false">Two frames</button>
+      <button type="button" class="tbtn warn" id="clearBtn">Clear</button>
+    </div>
+  </div>
+  <section class="stage" aria-label="Ten-frame">
+    <div class="readout">
+      <div class="big" id="count" aria-live="polite">0</div>
+      <div class="words" id="words">Place some counters</div>
+    </div>
+    <div class="tf" id="tf">
+      <div class="tf-frames" id="frames"></div>
+      <div class="tf-side">
+        <div class="tf-bins" role="group" aria-label="Counters. Drag one into the frame, or tap to choose a color.">
+          <button type="button" class="tf-bin red" data-c="red" aria-pressed="true" aria-label="Red counter"><span class="tf-counter"></span></button>
+          <button type="button" class="tf-bin yellow" data-c="yellow" aria-pressed="false" aria-label="Yellow counter"><span class="tf-counter"></span></button>
+        </div>
+        <p class="status" id="status">Tap a box to add the chosen color.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · Nothing you do here is saved or sent anywhere.</p>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=17"></script>
+<script src="../../js/tool-ten-frame.js?v=17"></script>
+</body>
+</html>

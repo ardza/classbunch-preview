@@ -20,8 +20,8 @@
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../js/theme.js?v=15"></script>
-<link rel="stylesheet" href="../css/site.css?v=15">
+<script src="../js/theme.js?v=17"></script>
+<link rel="stylesheet" href="../css/site.css?v=17">
 </head>
 <body class="page-settings">
 <a class="skip" href="#main">Skip to the settings</a>
@@ -33,11 +33,12 @@
       <li><a href="../">Dashboard</a></li>
       <li><a href="../countdown/">Countdown</a></li>
       <li><a href="../quiet-water/">Quiet Time</a></li>
+      <li><a href="../classroom-tools/">Tools</a></li>
       <li><a href="./" aria-current="page">Settings</a></li>
-      <li class="soon">Coming soon: more classroom tools</li>
     </ul>
   </nav>
 </header>
+<script src="../js/teacher-name.js?v=17"></script>
 
 <main id="main" class="cdp settings">
   <div class="cdp-hero">
@@ -45,6 +46,15 @@
     <p class="cdp-sub">Your choices are saved in this browser, on this device only.</p>
   </div>
   <noscript><p class="noscript">Settings need JavaScript turned on.</p></noscript>
+
+  <section class="cdp-card" aria-labelledby="h-name">
+    <h2 id="h-name">Teacher name</h2>
+    <p class="hint">This name shows in the header, the page titles and the footer on every page. Leave it empty to use “Mrs. Ardagna”.</p>
+    <label class="field name-field"><span>Teacher name</span><input type="text" id="teacherName" maxlength="40" autocomplete="off" placeholder="Mrs. Ardagna"></label>
+    <p class="name-preview">The header will say: <strong id="namePreview"></strong></p>
+    <div class="panel-row"><button type="button" class="btn big" id="nameReset">Use the default name</button></div>
+    <p class="panel-note" id="nameNote" role="status"></p>
+  </section>
 
   <section class="cdp-card" aria-labelledby="h-theme">
     <h2 id="h-theme">Theme</h2>
@@ -64,7 +74,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../js/settings-page.js?v=15"></script>
-<script src="../js/season.js?v=15"></script>
+<script src="../js/settings-page.js?v=17"></script>
+<script src="../js/season.js?v=17"></script>
 </body>
 </html>

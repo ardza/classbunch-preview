@@ -173,7 +173,7 @@
     }
     if (mi !== lastMinute) {
       lastMinute = mi;
-      document.title = h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'AM' : 'PM') + " · Mrs. Ardagna's Classroom";
+      document.title = h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'AM' : 'PM') + ' · ' + (window.MATeacher ? MATeacher.school() : "Mrs. Ardagna's Classroom");
       updateCountdowns(); maybeRefreshWeather();
     }
     updateTimers();
@@ -557,8 +557,8 @@
     return card(it, h('div', { class: 'body' }, h('ul', { class: 'links' },
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
       h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
-      h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })),
-      h('li', { class: 'soon' }, h('span', { text: 'Coming soon: more classroom tools' })))));
+      h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart' })),
+      h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })))));
   };
 
   /* weather (the one outside request) */
