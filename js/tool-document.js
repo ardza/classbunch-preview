@@ -42,8 +42,8 @@
 
   /* ---------- libraries ---------- */
   var pdfLib = null, mamLib = null;
-  function loadPdf() { return pdfLib || (pdfLib = import(VENDOR + 'pdf.min.js?v=32').then(function (m) { m.GlobalWorkerOptions.workerSrc = VENDOR + 'pdf.worker.min.js?v=32'; return m; })); }
-  function loadMammoth() { return mamLib || (mamLib = new Promise(function (res, rej) { if (window.mammoth) return res(window.mammoth); var s = document.createElement('script'); s.src = VENDOR + 'mammoth.browser.min.js?v=32'; s.onload = function () { res(window.mammoth); }; s.onerror = function () { rej(new Error('mammoth')); }; document.head.appendChild(s); })); }
+  function loadPdf() { return pdfLib || (pdfLib = import(VENDOR + 'pdf.min.js?v=33').then(function (m) { m.GlobalWorkerOptions.workerSrc = VENDOR + 'pdf.worker.min.js?v=33'; return m; })); }
+  function loadMammoth() { return mamLib || (mamLib = new Promise(function (res, rej) { if (window.mammoth) return res(window.mammoth); var s = document.createElement('script'); s.src = VENDOR + 'mammoth.browser.min.js?v=33'; s.onload = function () { res(window.mammoth); }; s.onerror = function () { rej(new Error('mammoth')); }; document.head.appendChild(s); })); }
 
   /* ---------- safe HTML for the text page ---------- */
   var OKTAGS = { P: 1, DIV: 1, SPAN: 1, BR: 1, B: 1, I: 1, U: 1, STRONG: 1, EM: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, TABLE: 1, THEAD: 1, TBODY: 1, TFOOT: 1, TR: 1, TD: 1, TH: 1, IMG: 1, SUB: 1, SUP: 1, S: 1, STRIKE: 1, CODE: 1, PRE: 1, HR: 1, MARK: 1 };

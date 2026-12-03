@@ -35,7 +35,7 @@
     timer: { title: 'Timer', icon: '⏱️', desc: 'Countdown timer with presets and a chime.', single: true, size: 's', editable: false, init: function () { return { mins: 5, sound: true, endAt: 0, rem: 300000, running: false, done: false }; } },
     countdown: { title: 'Countdown', icon: '🎒', desc: 'Pick which countdowns to show: last day of school, next break, any break or day off, or your own dates.', single: true, size: 'm', editable: true, init: function () { return { items: ['last', 'next'] }; } },
     weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
-    lunch: { title: 'School lunch', icon: '🍽️', desc: 'Today’s elementary school lunch menu from Cajon Valley Child Nutrition.', single: true, size: 's', editable: false, init: function () { return {}; } },
+    lunch: { title: "Today's Lunch", icon: '🍽️', desc: 'Today’s elementary school lunch menu from Cajon Valley Child Nutrition.', single: true, size: 's', editable: false, init: function () { return {}; } },
     notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', single: true, size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
     picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. Names stay on this device only.', single: true, size: 's', editable: true, init: function () { return {}; } },
     jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
@@ -584,7 +584,11 @@
     var body = h('div', { class: 'body lunch' }, h('p', { class: 'hint lunch-loading', text: 'Loading today’s lunch…' }));
     var c = card(it, body); setTimeout(function () { loadLunch(false); }, 0); return c;
   };
+  function setLunchTitle(title) {
+    $$('.card-lunch h2[id]', grid).forEach(function (el) { el.textContent = title; });
+  }
   function lunchList(names) {
+
     var e = h('ul', { class: 'lunch-list lunch-n' + (names && names.length ? names.length : 0) });
     (names || []).forEach(function (n) {
       var temp = L.tempOf(n), label = temp === 'cold' ? 'Cold' : 'Hot';
@@ -609,14 +613,13 @@
         return;
       }
       var todayMains = res.lunch ? L.mains(res.lunch.items) : [];
+      var nextMains = (!todayMains.length && res.next) ? L.mains(res.next.items) : [];
+      setLunchTitle(nextMains.length ? "Next school day's lunch" : "Today's Lunch");
       if (todayMains.length) {
         body.append(lunchList(todayMains));
       } else {
         body.append(h('p', { class: 'lunch-status', role: 'status', text: 'No school lunch today' }));
-        if (res.next) {
-          var nextMains = L.mains(res.next.items);
-          if (nextMains.length) body.append(lunchList(nextMains));
-        }
+        if (nextMains.length) body.append(lunchList(nextMains));
       }
       body.append(lunchCredit());
     });
