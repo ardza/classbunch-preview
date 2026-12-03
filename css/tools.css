@@ -1,9 +1,9 @@
 /* Classroom tools (digital manipulatives). Uses the site's theme variables from site.css; no external files. */
 .tools-main{max-width:110rem;margin:0 auto;padding:1rem 1.2rem 2rem}
 .tool-head{display:flex;align-items:flex-end;justify-content:space-between;gap:.6rem 1.5rem;flex-wrap:wrap;margin:0 0 .8rem}
-.tool-crumb{margin:0 0 .1rem;font-weight:800;font-size:1.1rem}
-.tool-head h1{margin:0;font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.05;color:var(--teal-d)}
-.tool-sub{margin:.25rem 0 0;font-size:1.15rem;color:var(--muted);font-weight:700}
+.tool-crumb{margin:0 0 .1rem;font-weight:800;font-size:1.1rem;color:var(--on-bg-muted)}.tool-crumb a{color:var(--on-bg-link)}
+.tool-head h1{margin:0;font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.05;color:var(--on-bg-accent)}
+.tool-sub{margin:.25rem 0 0;font-size:1.15rem;color:var(--on-bg-muted);font-weight:700}
 .tool-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .tbtn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:.14rem solid var(--teal-d);background:var(--card);color:var(--teal-d);border-radius:999px;padding:.5rem 1.2rem;min-height:3rem;font-weight:800;font-size:1.2rem;line-height:1.1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .tbtn:hover{background:var(--teal-l)}
@@ -151,9 +151,6 @@ div.nl-f>span{margin-right:.2rem}
 .hc-skips .tbtn{padding:.4rem .5rem}
 @media (max-aspect-ratio:1/1){.hc-grid{--s:min(calc((100vw - 4.5rem) / 10),calc((100vh - 24rem) / 10),7rem)}}
 
-:root[data-theme=winter] .tool-head h1{color:#E8F2FF}
-:root[data-theme=winter] .tool-sub,:root[data-theme=winter] .tool-crumb a{color:#C5D4E8}
-:root[data-theme=winter] .tool-crumb a{color:#9EC9F0}
 @media (prefers-reduced-motion:reduce){.tool-card:hover{transform:none}.bt-piece.glide{transition:none}}
 
 /* scoreboard */
