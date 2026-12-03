@@ -659,7 +659,7 @@
   function maybeRefreshWeather() { if ($('.card-weather', grid) && W.cachedAge() >= W.TTL) loadWeather(false); }
 
   function build(it) { return BUILD[it.type](it); }
-  function afterRender() { tickClock(); updateTimers(); fitSoon(); }
+  function afterRender() { tickClock(); updateTimers(); fitSoon(); if (layoutEdit) renderLayouts(); }
   function renderGrid() {
     grid.textContent = ''; grid.classList.toggle('layout-edit', layoutEdit);
     state.layout.forEach(function (it) { grid.appendChild(build(it)); });
@@ -673,7 +673,7 @@
     layoutEdit = on; editBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); editBtn.textContent = on ? 'Done editing' : 'Edit dashboard';
     editBar.hidden = !on; if (!on) { lib.hidden = true; $('#addBtn').setAttribute('aria-expanded', 'false'); }
     document.body.classList.toggle('editing-layout', on); renderGrid(); announce(on ? 'Edit mode on. Use the handles to drag or the arrow keys to reorder widgets.' : 'Edit mode off');
-    if (on) { var a = $('#addBtn'); if (a) a.focus(); }
+    if (on) { renderLayouts(); var a = $('#addBtn'); if (a) a.focus(); }
   }
   editBtn.addEventListener('click', function () { setLayoutEdit(!layoutEdit); });
   $('#editDone').addEventListener('click', function () { setLayoutEdit(false); editBtn.focus(); });
@@ -733,6 +733,165 @@
     saveNow(); renderGrid(); note(n ? 'Sample content added to empty widgets.' : 'Nothing to fill: every widget already has content.');
     if (n) toast('Added sample content.', function () { state = normalize(snap); saveNow(); renderGrid(); });
   });
+
+
+  /* ---------- saved dashboard layouts (arrangement only; stored in this browser) ---------- */
+  var LAYOUTS_KEY = 'ma:layouts:v1', LAYOUTS_MAX = 12, LAYOUTS_NAME_MAX = 30, layoutsRenaming = '';
+  function layoutSig(arr) {
+    return sanitizeLayout(arr).map(function (it) { return it.type + ':' + it.size; }).join('|');
+  }
+  function cleanSavedLayout(L) {
+    if (!L || typeof L !== 'object') return null;
+    var name = String(L.name || '').replace(/\s+/g, ' ').trim().slice(0, LAYOUTS_NAME_MAX);
+    if (!name) return null;
+    var id = typeof L.id === 'string' && /^[a-z0-9]{3,24}$/i.test(L.id) ? L.id : uid();
+    return { id: id, name: name, items: sanitizeLayout(L.items) };
+  }
+  function loadLayoutsStore() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LAYOUTS_KEY) || 'null');
+      if (!raw || raw.v !== 1 || !Array.isArray(raw.layouts)) return { v: 1, layouts: [], active: '' };
+      var layouts = raw.layouts.slice(0, LAYOUTS_MAX).map(cleanSavedLayout).filter(Boolean);
+      var active = typeof raw.active === 'string' ? raw.active : '';
+      if (active && !layouts.some(function (L) { return L.id === active; })) active = '';
+      return { v: 1, layouts: layouts, active: active };
+    } catch (e) { return { v: 1, layouts: [], active: '' }; }
+  }
+  function saveLayoutsStore() {
+    try { localStorage.setItem(LAYOUTS_KEY, JSON.stringify({ v: 1, layouts: layoutsStore.layouts, active: layoutsStore.active })); } catch (e) { /* storage blocked */ }
+  }
+  var layoutsStore = loadLayoutsStore();
+  function activeSavedLayout() { return layoutsStore.layouts.filter(function (L) { return L.id === layoutsStore.active; })[0] || null; }
+  function layoutsDirty() { var L = activeSavedLayout(); return !!(L && layoutSig(state.layout) !== layoutSig(L.items)); }
+  function snapshotLayoutItems() { return clone(state.layout).map(function (it) { return { id: it.id, type: it.type, size: it.size, d: it.d }; }); }
+  function cleanLayoutName(name) { return String(name || '').replace(/\s+/g, ' ').trim().slice(0, LAYOUTS_NAME_MAX); }
+
+  function saveLayoutAs(name) {
+    name = cleanLayoutName(name);
+    if (!name) return 'Type a name for this layout, up to 30 characters.';
+    if (layoutsStore.layouts.length >= LAYOUTS_MAX) return 'You already have ' + LAYOUTS_MAX + ' layouts, the maximum. Delete one to save another.';
+    var L = { id: uid(), name: name, items: snapshotLayoutItems() };
+    layoutsStore.layouts.push(L);
+    layoutsStore.active = L.id;
+    saveLayoutsStore();
+    layoutsRenaming = '';
+    renderLayouts();
+    announce('Saved layout ' + name);
+    note('Saved “' + name + '.”');
+    return '';
+  }
+  function saveLayoutChanges() {
+    var L = activeSavedLayout(); if (!L) return;
+    L.items = snapshotLayoutItems();
+    saveLayoutsStore();
+    renderLayouts();
+    announce('Saved changes to ' + L.name);
+    note('Saved changes to “' + L.name + '.”');
+  }
+  function applySavedLayout(L) {
+    if (!L) return;
+    state.layout = sanitizeLayout(clone(L.items));
+    layoutsStore.active = L.id;
+    layoutsRenaming = '';
+    saveLayoutsStore();
+    saveNow();
+    editing = {};
+    renderGrid();
+    renderLibrary();
+    renderLayouts();
+    announce('Switched to ' + L.name);
+    note('Switched to “' + L.name + '.”');
+  }
+  function renameSavedLayout(id, name) {
+    var L = layoutsStore.layouts.filter(function (x) { return x.id === id; })[0];
+    name = cleanLayoutName(name);
+    if (!L || !name) return false;
+    L.name = name;
+    saveLayoutsStore();
+    layoutsRenaming = '';
+    renderLayouts();
+    announce('Renamed layout to ' + name);
+    return true;
+  }
+  function deleteSavedLayout(id) {
+    var L = layoutsStore.layouts.filter(function (x) { return x.id === id; })[0]; if (!L) return;
+    layoutsStore.layouts = layoutsStore.layouts.filter(function (x) { return x.id !== id; });
+    if (layoutsStore.active === id) layoutsStore.active = '';
+    if (layoutsRenaming === id) layoutsRenaming = '';
+    saveLayoutsStore();
+    renderLayouts();
+    announce('Deleted layout ' + L.name);
+    note('Deleted “' + L.name + '.” The widgets on the dashboard are unchanged.');
+  }
+  function confirmDeleteLayout(L, opener) {
+    var old = $('#layoutDelConfirm'); if (old) old.remove();
+    function close() { scrim.remove(); document.removeEventListener('keydown', onKey, true); try { if (opener) opener.focus(); } catch (e) {} }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    var go = h('button', { type: 'button', class: 'btn primary danger-btn', id: 'layoutDelYes', text: 'Delete layout', onclick: function () { close(); deleteSavedLayout(L.id); } });
+    var scrim = h('div', { class: 'confirm-scrim', id: 'layoutDelConfirm' }, h('div', { class: 'confirm-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'layoutDelT', 'aria-describedby': 'layoutDelD' },
+      h('h2', { id: 'layoutDelT', text: 'Delete “' + L.name + '”?' }),
+      h('p', { id: 'layoutDelD', text: 'This removes the saved layout only. The widgets on the dashboard stay as they are.' }),
+      h('div', { class: 'btn-row' }, go, h('button', { type: 'button', class: 'btn', id: 'layoutDelNo', text: 'Cancel', onclick: close }))));
+    document.body.appendChild(scrim); document.addEventListener('keydown', onKey, true); $('#layoutDelNo').focus();
+  }
+
+  function renderLayouts() {
+    var list = $('#layoutsList'), empty = $('#layoutsEmpty'), form = $('#layoutsSaveForm'), cap = $('#layoutsCap'), dirtyBox = $('#layoutsDirty');
+    if (!list) return;
+    list.textContent = '';
+    var full = layoutsStore.layouts.length >= LAYOUTS_MAX;
+    if (empty) empty.hidden = layoutsStore.layouts.length > 0;
+    if (cap) cap.hidden = !full;
+    if (form) {
+      var nameIn = $('#layoutsName'), btn = $('#layoutsSaveBtn');
+      if (nameIn) nameIn.disabled = full;
+      if (btn) btn.disabled = full;
+    }
+    var active = activeSavedLayout(), dirty = layoutsDirty();
+    if (dirtyBox) {
+      dirtyBox.hidden = !dirty;
+      if (dirty && active) {
+        var msg = $('#layoutsDirtyMsg');
+        if (msg) msg.textContent = '“' + active.name + '” has been edited since you switched to it. Save these changes, or save as a new layout?';
+      }
+    }
+    layoutsStore.layouts.forEach(function (L) {
+      var isA = L.id === layoutsStore.active, isD = isA && dirty, renaming = layoutsRenaming === L.id;
+      var li = h('li', { class: 'layouts-item' + (isA ? ' is-active' : '') + (isD ? ' is-modified' : ''), 'data-id': L.id });
+      var main = h('div', { class: 'layouts-item-main' });
+      if (renaming) {
+        var inp = h('input', { type: 'text', class: 'layouts-rename-in', maxlength: String(LAYOUTS_NAME_MAX), value: L.name, 'aria-label': 'New name for ' + L.name });
+        main.appendChild(inp);
+        var actions = h('div', { class: 'layouts-item-actions' },
+          h('button', { type: 'button', class: 'btn primary', text: 'Save name', onclick: function () { if (!renameSavedLayout(L.id, inp.value)) inp.focus(); } }),
+          h('button', { type: 'button', class: 'btn ghost', text: 'Cancel', onclick: function () { layoutsRenaming = ''; renderLayouts(); } })
+        );
+        li.appendChild(main); li.appendChild(actions); list.appendChild(li); setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 0);
+        return;
+      }
+      main.appendChild(h('strong', { class: 'layouts-item-name', text: L.name }));
+      if (isA) main.appendChild(h('span', { class: 'layouts-badge', text: 'Active' }));
+      if (isD) main.appendChild(h('span', { class: 'layouts-badge layouts-badge-mod', text: 'Modified' }));
+      var actions = h('div', { class: 'layouts-item-actions' });
+      if (!isA) actions.appendChild(h('button', { type: 'button', class: 'btn primary layouts-switch', text: 'Switch', 'aria-label': 'Switch to ' + L.name, onclick: function () { applySavedLayout(L); } }));
+      actions.appendChild(h('button', { type: 'button', class: 'btn ghost layouts-rename', text: 'Rename', 'aria-label': 'Rename ' + L.name, onclick: function () { layoutsRenaming = L.id; renderLayouts(); } }));
+      actions.appendChild(h('button', { type: 'button', class: 'btn ghost layouts-delete', text: 'Delete', 'aria-label': 'Delete ' + L.name, onclick: function () { confirmDeleteLayout(L, this); } }));
+      li.appendChild(main); li.appendChild(actions); list.appendChild(li);
+    });
+  }
+
+  if ($('#layoutsSaveForm')) {
+    $('#layoutsSaveForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var err = saveLayoutAs($('#layoutsName').value);
+      if (err) { note(err); announce(err); return; }
+      $('#layoutsName').value = '';
+    });
+  }
+  if ($('#layoutsSaveChanges')) $('#layoutsSaveChanges').addEventListener('click', function () { saveLayoutChanges(); });
+  if ($('#layoutsSaveAsNew')) $('#layoutsSaveAsNew').addEventListener('click', function () { var n = $('#layoutsName'); if (n) { n.focus(); n.select(); } if ($('#layoutsSaveForm')) $('#layoutsSaveForm').scrollIntoView({ block: 'nearest' }); });
+
+  window.MALayouts = { KEY: LAYOUTS_KEY, MAX: LAYOUTS_MAX, NAME_MAX: LAYOUTS_NAME_MAX };
 
   /* ---------- present mode ---------- */
   var wake;

@@ -26,8 +26,8 @@
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<script src="js/theme.js?v=31"></script>
-<link rel="stylesheet" href="css/site.css?v=31">
+<script src="js/theme.js?v=32"></script>
+<link rel="stylesheet" href="css/site.css?v=32">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the dashboard</a>
@@ -49,7 +49,7 @@
     </div>
   </nav>
 </header>
-<script src="js/teacher-name.js?v=31"></script>
+<script src="js/teacher-name.js?v=32"></script>
 
 <main id="main">
   <h1 class="sr">Mrs. Ardagna's classroom dashboard</h1>
@@ -63,6 +63,27 @@
     </div>
     <p class="panel-note" id="editNote" role="status"></p>
     <p class="panel-note">Your layout and everything you type are saved in this browser on this device only.</p>
+    <section class="layouts" id="layoutsPanel" aria-labelledby="layoutsTitle">
+      <h2 id="layoutsTitle" class="layouts-title">Layouts</h2>
+      <p class="layouts-lead">Save this arrangement of widgets (which ones, their sizes and their order) and switch back to it with one click. Layouts stay in this browser on this device only.</p>
+      <p class="layouts-empty" id="layoutsEmpty">No saved layouts yet. Try saving “Morning” or “After Lunch.”</p>
+      <ul class="layouts-list" id="layoutsList"></ul>
+      <div class="layouts-dirty" id="layoutsDirty" hidden>
+        <p class="layouts-dirty-msg" id="layoutsDirtyMsg"></p>
+        <div class="layouts-dirty-row">
+          <button type="button" class="btn primary" id="layoutsSaveChanges">Save changes</button>
+          <button type="button" class="btn ghost" id="layoutsSaveAsNew">Save as new</button>
+        </div>
+      </div>
+      <form class="layouts-save" id="layoutsSaveForm">
+        <label for="layoutsName" class="layouts-save-label">Save current as new</label>
+        <div class="layouts-save-row">
+          <input type="text" id="layoutsName" maxlength="30" placeholder="e.g. Morning" autocomplete="off">
+          <button type="submit" class="btn primary" id="layoutsSaveBtn">Save</button>
+        </div>
+        <p class="layouts-cap hint" id="layoutsCap" hidden>You already have 12 layouts, the maximum. Delete one to save another.</p>
+      </form>
+    </section>
   </div>
   <div class="panel library" id="library" hidden role="group" aria-labelledby="libTitle">
     <div class="lib-head"><h2 id="libTitle">Widget library</h2><button type="button" class="btn small ghost" id="libClose">Close</button></div>
@@ -79,13 +100,13 @@
 <button type="button" class="btn exit-present" id="exitPresent" hidden>Exit present mode</button>
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="js/calendar-data.js?v=31"></script>
-<script src="js/countdown-core.js?v=31"></script>
-<script src="js/countdown-view.js?v=31"></script>
-<script src="js/weather.js?v=31"></script>
-<script src="js/lunch.js?v=31"></script>
-<script src="js/tool-icons.js?v=31"></script>
-<script src="js/dashboard.js?v=31"></script>
-<script src="js/season.js?v=31"></script>
+<script src="js/calendar-data.js?v=32"></script>
+<script src="js/countdown-core.js?v=32"></script>
+<script src="js/countdown-view.js?v=32"></script>
+<script src="js/weather.js?v=32"></script>
+<script src="js/lunch.js?v=32"></script>
+<script src="js/tool-icons.js?v=32"></script>
+<script src="js/dashboard.js?v=32"></script>
+<script src="js/season.js?v=32"></script>
 </body>
 </html>
