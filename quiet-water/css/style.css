@@ -287,3 +287,7 @@ button{cursor:pointer}
 .pic .pgrip{right:-12px;bottom:-12px;background:#1f62d1;font-size:30px;cursor:nwse-resize}
 .pic.sel .pdel,.pic.sel .pgrip{display:flex}
 #app.dropping::after{content:"Drop the picture here";position:absolute;inset:14px;z-index:60;border:6px dashed #ffd23f;border-radius:24px;background:#0a2c4d99;color:#fff;font-size:44px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none}
+
+.define-status{margin:4px 0 0;font-size:15px;font-weight:700;color:var(--muted)}
+.define-status[data-define=busy]{color:var(--accent, #0A545B)}
+.define-lookup{margin:2px 0 6px;align-self:flex-start}

@@ -230,6 +230,8 @@
   function flushSave() { if (saveT) { clearTimeout(saveT); doSave(); } }
   function queueSave() { showStats(parseLines($('#edText').value), false); clearTimeout(saveT); saveT = setTimeout(doSave, 350); }
   $('#edText').addEventListener('input', queueSave); $('#edName').addEventListener('input', queueSave);
+  if (window.MADefine) MADefine.wirePairEditor();
+
   function startCustom() {
     flushSave(); if (S.units.length >= MAXU) { announce('That is the most units this page keeps.'); return; }
     var u = { id: newId(), name: 'My new unit', icon: '📝', pairs: [], builtin: false }; S.units.push(u); save(); editId = u.id; show('edit'); $('#edName').focus(); $('#edName').select();

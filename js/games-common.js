@@ -167,6 +167,8 @@
               h('button', { type: 'button', class: 'tbtn', id: 'edAllNo', text: 'Keep my units', onclick: function () { $('#edAllPanel').hidden = true; $('#edAll').hidden = false; } })))))
     );
     $('#edText').addEventListener('input', queueSave); $('#edName').addEventListener('input', queueSave);
+    if (window.MADefine) MADefine.wirePairEditor();
+
     if (!editId && pack.units[0]) editId = pack.units[0].id;
     renderEdit();
   }

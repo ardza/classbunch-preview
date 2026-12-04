@@ -194,6 +194,8 @@
       const w = sel, draft = { term: w.term, def: w.def, rarity: w.rarity, art: w.art };
       const term = el('input', { type: 'text', id: 'fTerm', value: draft.term, oninput: e => { draft.term = e.target.value; } });
       const def = el('textarea', { id: 'fDef', oninput: e => { draft.def = e.target.value; } }); def.value = draft.def;
+      const defStatus = el('p', { class: 'define-status', id: 'fDefStatus', 'aria-live': 'polite' }); defStatus.hidden = true;
+      const look = el('button', { type: 'button', class: 'btn define-lookup', id: 'fLookUp', text: 'Look up' });
       const rar = el('select', { id: 'fRarity', onchange: e => { draft.rarity = e.target.value; } }, ...['common', 'uncommon', 'rare'].map(r => el('option', { value: r, selected: draft.rarity === r ? 'selected' : null, text: t('tier_' + r) })));
       const grid = el('div', { class: 'art-grid', id: 'fArt' });
       const btns = Art.ids.map(id => { const c = el('canvas', { width: 96, height: 96 }); UI.drawArtTo(c, id, false); const b = el('button', { 'aria-pressed': String(draft.art === id), title: id, 'data-art': id, onclick: () => { draft.art = id; btns.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.art === id))); } }, c); return b; });
@@ -208,11 +210,16 @@
         commit(t('savedOk')); err.textContent = ''; drawList();
       };
       const del = () => UI.confirm(t('deleteWord'), t('deleteWordQ', { w: w.term }), t('deleteYes'), () => { data.words = data.words.filter(x => x !== w); sel = null; commit(t('deleted')); drawList(); drawForm(); }, true);
-      f.append(el('div', { class: 'field' }, t('term'), term), el('div', { class: 'field' }, t('definition'), def),
+      f.append(el('div', { class: 'field' }, t('term'), term), el('div', { class: 'field' }, t('definition'), def, defStatus, look),
         el('div', { class: 'field' }, t('rarity'), rar),
         el('div', { class: 'field' }, t('picture'), grid), err,
         el('div', { class: 'row' }, el('button', { class: 'btn pri', id: 'fSave', onclick: save }, t('save')), el('button', { class: 'btn', id: 'fDup', onclick: () => { const c = Object.assign({}, w); delete c.x; delete c.y; c._new = true; c.term = w.term + ' (copy)'; sel = c; drawForm(); drawList(); } }, t('duplicate')),
           w._new ? null : el('button', { class: 'btn danger', id: 'fDel', onclick: del }, t('delete'))));
+      if (window.MADefine) {
+        const api = MADefine.bindFields(term, def, defStatus, { onFilled: function (text) { draft.def = text; } });
+        look.onclick = function () { if (api) api.lookup(); };
+      } else look.hidden = true;
+
     }
     function exportJson() {
       const out = JSON.stringify(data, null, 2); const blob = new Blob([out], { type: 'application/json' }); const a = el('a', { href: URL.createObjectURL(blob), download: 'quiet-time-words.json' });
