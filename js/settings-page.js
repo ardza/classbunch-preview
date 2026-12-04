@@ -2,7 +2,27 @@
 (function () {
   'use strict';
   var T = window.MATheme, grid = document.getElementById('themeGrid'), note = document.getElementById('themeNote');
+  var toggleBtn = document.getElementById('themeToggle'), panel = document.getElementById('themePanel');
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function themeMeta(id) { return T.THEMES.filter(function (x) { return x.id === id; })[0] || T.THEMES[0]; }
+  function themesOpen() { return panel && !panel.hidden; }
+  function setThemesOpen(open) {
+    if (!panel || !toggleBtn) return;
+    panel.hidden = !open;
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var caret = document.getElementById('themeCurrentCaret');
+    if (caret) caret.textContent = open ? 'Hide' : 'Change';
+  }
+  function paintThemeToggle() {
+    if (!toggleBtn) return;
+    var meta = themeMeta(T.get()), nameEl = document.getElementById('themeCurrentName'), sw = document.getElementById('themeCurrentSwatch');
+    if (nameEl) nameEl.textContent = meta.name;
+    toggleBtn.className = 'theme-current tp-' + meta.id;
+    if (sw) {
+      sw.textContent = '';
+      ['s1', 's2', 's3', 's4'].forEach(function (c) { sw.appendChild(el('i', c)); });
+    }
+  }
   var HINTS = {
     fall: 'Leaves fall slowly, with a few drifting over the boxes. Turn off for a calmer page.',
     winter: 'Snow falls slowly, with a little snow on top of the boxes. Turn off for a calmer page.',
@@ -31,6 +51,12 @@
     inp.addEventListener('change', function () {
       if (!inp.checked) return; T.set(t.id); note.textContent = 'Theme changed to ' + t.name + '.'; if (window.renderLavaThemePanel) window.renderLavaThemePanel();
       var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = 'Theme changed to ' + t.name; }, 30);
+      paintThemeToggle(); setThemesOpen(false);
+    });
+    /* Clicking the already-selected card also closes the list. */
+    lab.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.fx-toggle')) return;
+      if (inp.checked && t.id === T.get()) setThemesOpen(false);
     });
     if (HINTS[t.id]) {
       var wrap = el('span', 'fx-toggle snow-toggle');
@@ -51,6 +77,12 @@
       lab.appendChild(wrap);
     }
     grid.appendChild(lab);
+  });
+  paintThemeToggle();
+  setThemesOpen(false);
+  if (toggleBtn) toggleBtn.addEventListener('click', function () { setThemesOpen(!themesOpen()); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && themesOpen()) { setThemesOpen(false); toggleBtn && toggleBtn.focus(); }
   });
   /* school district: saved as soon as you pick one; lunch and countdown listen for the change */
   (function () {
@@ -81,7 +113,7 @@
   window.addEventListener('storage', function (e) {
     if (e.key !== T.KEY) return;
     var c = T.get(); Array.prototype.forEach.call(grid.querySelectorAll('input[name=theme]'), function (i) { i.checked = i.value === c; });
-    syncToggles();
+    syncToggles(); paintThemeToggle();
   });
   function el2(tag, attrs) {
     var e = document.createElement(tag); attrs = attrs || {};
@@ -95,7 +127,7 @@
     return e;
   }
   var lavaBox = el2('div', { class: 'lava-theme-panel', id: 'lavaThemePanel', hidden: true });
-  grid.parentNode.insertBefore(lavaBox, note);
+  note.parentNode.insertBefore(lavaBox, note);
   function swatchBg(p) {
     if (p.rainbow) return 'linear-gradient(135deg,#ff4e50,#ffd000,#2cdc7c,#4facfe,#a45cff)';
     return 'radial-gradient(circle at 32% 74%,' + p.wax1 + ' 0 18%,transparent 20%),radial-gradient(circle at 66% 42%,' + p.wax2 + ' 0 15%,transparent 17%),linear-gradient(180deg,' + p.glow + '55,' + p.liquid + ')';

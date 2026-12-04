@@ -20,8 +20,8 @@
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../js/theme.js?v=35"></script>
-<link rel="stylesheet" href="../css/site.css?v=35">
+<script src="../js/theme.js?v=36"></script>
+<link rel="stylesheet" href="../css/site.css?v=36">
 </head>
 <body class="page-settings">
 <a class="skip" href="#main">Skip to the settings</a>
@@ -39,8 +39,8 @@
     </ul>
   </nav>
 </header>
-<script src="../js/teacher-name.js?v=35"></script>
-<script src="../js/district.js?v=35"></script>
+<script src="../js/teacher-name.js?v=36"></script>
+<script src="../js/district.js?v=36"></script>
 
 <main id="main" class="cdp settings">
   <div class="cdp-hero">
@@ -50,9 +50,19 @@
   <noscript><p class="noscript">Settings need JavaScript turned on.</p></noscript>
 
   <section class="cdp-card set-sec" aria-labelledby="h-theme">
-    <h2 id="h-theme">Choose a theme</h2>
-    <p class="hint">Tap a card. The whole site changes right away, and Present mode uses it too. Quiet Time keeps its own look.</p>
-    <fieldset class="theme-grid" id="themeGrid"><legend class="sr">Theme</legend></fieldset>
+    <h2 id="h-theme">Theme</h2>
+    <p class="hint">The whole site uses this look, including Present mode. Quiet Time keeps its own look.</p>
+    <button type="button" class="theme-current" id="themeToggle" aria-expanded="false" aria-controls="themePanel">
+      <span class="theme-current-swatch" id="themeCurrentSwatch" aria-hidden="true"></span>
+      <span class="theme-current-text">
+        <span class="theme-current-kicker">Current theme</span>
+        <strong class="theme-current-name" id="themeCurrentName">Default</strong>
+      </span>
+      <span class="theme-current-caret" id="themeCurrentCaret">Change</span>
+    </button>
+    <div id="themePanel" class="theme-panel" hidden>
+      <fieldset class="theme-grid" id="themeGrid"><legend class="sr">Theme</legend></fieldset>
+    </div>
     <p class="panel-note" id="themeNote" role="status"></p>
   </section>
 
@@ -61,7 +71,7 @@
     <p class="hint">It shows in the top bar, the page titles and the footer. Leave it blank to use “Mrs. Ardagna”.</p>
     <div class="name-row">
       <label class="field name-field"><span>Name to show</span><input type="text" id="teacherName" maxlength="40" autocomplete="off" placeholder="Mrs. Ardagna"></label>
-      <button type="button" class="btn big" id="nameReset">Use the default name</button>
+      <button type="button" class="btn" id="nameReset">Use the default name</button>
     </div>
     <p class="name-preview">The top bar will read: <strong id="namePreview"></strong></p>
     <p class="panel-note" id="nameNote" role="status"></p>
@@ -90,7 +100,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../js/settings-page.js?v=35"></script>
-<script src="../js/season.js?v=35"></script>
+<script src="../js/settings-page.js?v=36"></script>
+<script src="../js/season.js?v=36"></script>
 </body>
 </html>
