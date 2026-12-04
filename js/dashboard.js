@@ -147,6 +147,14 @@
     return defaultState();
   }
   var state = load();
+  function pullRoster() { if (window.MAClasses) state.roster = MAClasses.students(); }
+  function pushRoster() { if (window.MAClasses) MAClasses.setStudents(state.roster); }
+  pullRoster();
+  document.addEventListener('ma:classes', function () {
+    var prev = state.roster.slice();
+    pullRoster();
+    if (JSON.stringify(prev) !== JSON.stringify(state.roster) && grid) renderGrid();
+  });
   if (upgraded) { upgraded = false; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
   var saveT;
   function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); }
@@ -503,12 +511,18 @@
   /* student picker (the class list is shared with Class jobs) */
   var spinning = false;
   BUILD.picker = function (it) {
-    var body = h('div', { class: 'body' }), privacy = h('p', { class: 'privacy', text: 'Names stay on this device only. Nothing is sent anywhere.' });
+    var body = h('div', { class: 'body' }), privacy = h('p', { class: 'privacy', text: 'Names are saved on this computer. If you are signed in, they follow your account.' });
     if (editing[it.id]) {
       var t = h('textarea', { class: 'edit-first roster-in', rows: '6', 'aria-label': 'Student names, one per line', placeholder: 'One name per line', maxlength: '4000' }); t.value = state.roster.join('\n');
-      t.addEventListener('input', function () { state.roster = cleanRoster(t.value.split('\n')); state.used = state.used.filter(function (n) { return state.roster.indexOf(n) >= 0; }); save(); });
+      t.addEventListener('input', function () { state.roster = cleanRoster(t.value.split('\n')); state.used = state.used.filter(function (n) { return state.roster.indexOf(n) >= 0; }); pushRoster(); save(); });
       var nr = h('input', { type: 'checkbox' }); nr.checked = !!state.noRepeat; nr.addEventListener('change', function () { state.noRepeat = nr.checked; if (!nr.checked) state.used = []; save(); });
-      body.append(h('label', { class: 'field' }, h('span', { text: 'Student names (one per line)' }), t), h('label', { class: 'check' }, nr, h('span', { text: 'Everyone gets a turn before names repeat' })), privacy);
+      if (window.MAClasses && MAClasses.classes().length > 1) {
+        var sel = h('select', { 'aria-label': 'Which class', id: 'pickerClass' });
+        MAClasses.classes().forEach(function (c) { var o = h('option', { value: c.id, text: c.name }); if (c.id === MAClasses.currentId()) o.selected = true; sel.appendChild(o); });
+        sel.addEventListener('change', function () { MAClasses.setCurrent(sel.value); pullRoster(); t.value = state.roster.join('\n'); state.used = state.used.filter(function (n) { return state.roster.indexOf(n) >= 0; }); save(); });
+        body.append(h('label', { class: 'field' }, h('span', { text: 'Class' }), sel));
+      }
+      body.append(h('label', { class: 'field' }, h('span', { text: 'Student names (one per line)' }), t), h('label', { class: 'check' }, nr, h('span', { text: 'Everyone gets a turn before names repeat' })), h('p', { class: 'hint' }, h('a', { href: 'settings/#classListSettings', text: 'Open the class list in Settings' })), privacy);
     } else {
       body.append(h('div', { class: 'picked', id: 'pickedBox', 'aria-hidden': 'true', text: state.last || '?' }), h('p', { class: 'sr', id: 'pickedLive', role: 'status' }),
         h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn primary big', id: 'pickBtn', onclick: pickStudent, text: 'Pick a student' })),
@@ -516,10 +530,10 @@
     }
     return card(it, body);
   };
-  function pickInfoText(note) { return note + (state.roster.length ? (state.noRepeat ? (state.roster.length - state.used.length) + ' of ' + state.roster.length + ' still waiting for a turn' : state.roster.length + ' students') : 'Press ✎ to add your class list.'); }
+  function pickInfoText(note) { return note + (state.roster.length ? (state.noRepeat ? (state.roster.length - state.used.length) + ' of ' + state.roster.length + ' still waiting for a turn' : state.roster.length + ' students') : 'Add your class list in Settings, or press ✎ here.'); }
   function pickStudent() {
     if (spinning) return;
-    if (!state.roster.length) { var i = $('#pickInfo'); if (i) i.textContent = 'Press ✎ to add your class list first.'; return; }
+    if (!state.roster.length) { var i = $('#pickInfo'); if (i) i.textContent = 'Add your class list in Settings, or press ✎ on the Student picker first.'; return; }
     var pool = state.roster.filter(function (n) { return !state.noRepeat || state.used.indexOf(n) < 0; }), note = '';
     if (!pool.length) { state.used = []; pool = state.roster.slice(); note = 'Everyone has had a turn. Starting a new round. '; }
     var choice = pool[rnd(pool.length)], box = $('#pickedBox'), live = $('#pickedLive'), btn = $('#pickBtn');
@@ -544,14 +558,14 @@
         var w = h('input', { type: 'text', class: 'who-in', 'aria-label': 'Who has job ' + (idx + 1), placeholder: 'Who?', maxlength: '40', value: j.who || '' }); w.addEventListener('input', function () { j.who = w.value; save(); });
         li.append(n, w, iconBtn('', 'Remove job ' + (idx + 1), '✕', function () { D.jobs.splice(idx, 1); save(); rerender(it.id); }));
       } else li.append(h('span', { class: 'job-name', text: j.name || '(untitled)' }), h('span', { class: 'job-who', text: j.who || '–' }),
-        h('button', { type: 'button', class: 'btn small job-pick', 'aria-label': 'Pick a student for ' + (j.name || 'this job'), text: 'Pick', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in the Student picker first.'); return; } j.who = state.roster[rnd(state.roster.length)]; save(); rerender(it.id, '.card-jobs li:nth-child(' + (idx + 1) + ') .job-pick'); } }));
+        h('button', { type: 'button', class: 'btn small job-pick', 'aria-label': 'Pick a student for ' + (j.name || 'this job'), text: 'Pick', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in Settings, or press ✎ on the Student picker first.'); return; } j.who = state.roster[rnd(state.roster.length)]; save(); rerender(it.id, '.card-jobs li:nth-child(' + (idx + 1) + ') .job-pick'); } }));
       list.appendChild(li);
     });
     body.appendChild(D.jobs.length ? list : empty(ed ? 'No jobs. Add one below, or reset to the default.' : 'No class jobs yet. Press ✎ to add one.'));
     if (ed) {
       var armed = false, rb = h('button', { type: 'button', class: 'btn small ghost', text: 'Reset to default jobs', onclick: function () { if (!armed) { armed = true; rb.textContent = 'Click again to replace all jobs'; return; } D.jobs = defaultJobs(); save(); rerender(it.id); } });
       body.append(h('div', { class: 'job-tools' }, h('button', { type: 'button', class: 'btn small', text: '+ Add job', onclick: function () { D.jobs.push({ id: uid(), name: '', who: '' }); save(); rerender(it.id); var ins = $$('.card[data-id="' + it.id + '"] .job-in'); if (ins.length) ins[ins.length - 1].focus(); } }), rb));
-    } else if (D.jobs.length) body.append(h('button', { type: 'button', class: 'btn small ghost', text: 'Shuffle helpers', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in the Student picker first.'); return; } var names = shuffle(state.roster); D.jobs.forEach(function (j, i) { j.who = names[i % names.length]; }); save(); rerender(it.id, '.card-jobs .btn.ghost'); say(it, D.jobs.length > names.length ? 'More jobs than students, so some names repeat.' : 'Helpers shuffled.'); } }), h('p', { class: 'hint jobs-msg', role: 'status' }));
+    } else if (D.jobs.length) body.append(h('button', { type: 'button', class: 'btn small ghost', text: 'Shuffle helpers', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in Settings, or press ✎ on the Student picker first.'); return; } var names = shuffle(state.roster); D.jobs.forEach(function (j, i) { j.who = names[i % names.length]; }); save(); rerender(it.id, '.card-jobs .btn.ghost'); say(it, D.jobs.length > names.length ? 'More jobs than students, so some names repeat.' : 'Helpers shuffled.'); } }), h('p', { class: 'hint jobs-msg', role: 'status' }));
     return card(it, body);
   };
   function say(it, m) { var c = $('.card[data-id="' + it.id + '"]', grid), e = c && $('.jobs-msg', c); if (!e && c) { e = h('p', { class: 'hint jobs-msg', role: 'status' }); $('.body', c).appendChild(e); } if (e) e.textContent = m; }
@@ -749,7 +763,7 @@
       if (it.type === 'notes' && !d.message && !d.notes.length) { d.message = 'Sample message: Remember your water bottle today!'; d.notes = [{ id: uid(), text: 'Sample note: library books are due Friday.', color: 'yellow' }]; n++; }
       if (it.type === 'jobs' && !d.jobs.length) { d.jobs = ['Line leader', 'Door holder', 'Paper passer'].map(function (x) { return { id: uid(), name: x, who: '' }; }); n++; }
     });
-    if (!state.roster.length && state.layout.some(function (x) { return x.type === 'picker' || x.type === 'jobs'; })) { state.roster = 'Student A,Student B,Student C,Student D,Student E,Student F'.split(','); n++; }
+    if (!state.roster.length && state.layout.some(function (x) { return x.type === 'picker' || x.type === 'jobs'; })) { state.roster = 'Student A,Student B,Student C,Student D,Student E,Student F'.split(','); pushRoster(); n++; }
     saveNow(); renderGrid(); note(n ? 'Sample content added to empty widgets.' : 'Nothing to fill: every widget already has content.');
     if (n) toast('Added sample content.', function () { state = normalize(snap); saveNow(); renderGrid(); });
   });
