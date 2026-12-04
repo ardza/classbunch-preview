@@ -175,24 +175,24 @@
   }
 
   /* ---------- layout: balloons in a growing bouquet above the roof ---------- */
-  function bouquet(i, t) {
+  function bouquet(i, t, stable) {
     const g = Math.PI * (3 - Math.sqrt(5));
     const rad = 26 * Math.sqrt(i + 0.4);
     const ang = i * g + 0.15;
     let x = Math.cos(ang) * rad + (balloons[i] && balloons[i].jitter || 0);
     let y = -(HOUSE_H + ROOF) - 24 - rad * 0.9;
-    if (!reduceMotion) {
+    if (!reduceMotion && !stable) {
       y += Math.sin((t || tAbs) * 1.35 + i * 0.7) * 3.2;
       x += Math.sin((t || tAbs) * 0.9 + i * 1.1) * 1.6;
     }
     return { x, y, r: (balloons[i] && balloons[i].r) || 20 };
   }
 
-  function clusterBox(n, t) {
+  function clusterBox(n, t, stable) {
     n = Math.max(0, n);
     let minX = -HOUSE_W / 2, maxX = HOUSE_W / 2, minY = -(HOUSE_H + ROOF), maxY = 8;
     for (let i = 0; i < n; i++) {
-      const p = bouquet(i, t);
+      const p = bouquet(i, t, stable);
       const r = p.r + 4;
       if (p.x - r < minX) minX = p.x - r;
       if (p.x + r > maxX) maxX = p.x + r;
@@ -205,10 +205,12 @@
   /* House lives at world (0, -alt). +y is down. Ground surface is y = 0. */
   function houseY() { return -alt; }
 
+  /* Frame the current house (eased altitude), not the balloon-count notch, and
+     ignore bouquet wobble so the camera does not chase the balloons. */
   function targetCam(vw, vh, n) {
     n = n == null ? balloons.length : n;
-    const box = clusterBox(n, tAbs);
-    const hy = -altitudeOf(n);
+    const box = clusterBox(n, 0, true);
+    const hy = houseY();
     const padX = 50, padTop = 40, padBot = n <= 2 ? 90 : 50;
     const worldW = (box.maxX - box.minX) + padX * 2;
     const worldH = (box.maxY - box.minY) + padTop + padBot;
@@ -228,15 +230,25 @@
     return t;
   }
 
+  /* After any scale change, put (0, houseY()) at a fixed viewport point so the
+     house does not slide with the scrolling ground and fence. Zoom may still ease. */
+  function pinHouseCam(vw, vh, scale) {
+    const box = clusterBox(balloons.length, 0, true);
+    const viewH = Math.max(120, vh - TOP_UI - BOT_UI);
+    const midX = (box.minX + box.maxX) / 2;
+    const midY = houseY() + (box.minY + box.maxY) / 2;
+    cam.ox = vw * 0.5 - midX * scale;
+    cam.oy = TOP_UI + viewH * 0.5 - midY * scale;
+  }
+
   function tickCam(dt, vw, vh) {
     const t = targetCam(vw, vh);
-    if (cam.snapped || reduceMotion) { cam.scale = t.scale; cam.ox = t.ox; cam.oy = t.oy; cam.snapped = false; return t; }
+    if (cam.snapped || reduceMotion) { cam.scale = t.scale; pinHouseCam(vw, vh, cam.scale); cam.snapped = false; return t; }
     const zoomingOut = t.scale < cam.scale * 0.998;
     const tau = zoomingOut ? 0.08 : 0.45;
     const k = 1 - Math.exp(-Math.max(0, dt) / tau);
     cam.scale += (t.scale - cam.scale) * k;
-    cam.ox += (t.ox - cam.ox) * k;
-    cam.oy += (t.oy - cam.oy) * k;
+    pinHouseCam(vw, vh, cam.scale);
     return t;
   }
 
@@ -676,7 +688,7 @@
     const hs = toScreen(0, hy);
     const houseOn = hs.y - HOUSE_H * cam.scale >= -8 && hs.y <= vh + 8;
     const all = (n === 0 ? houseOn : boxes.every(b => b.on)) && houseOn;
-    return { count: n, scale: cam.scale, all, boxes, houseOn };
+    return { count: n, scale: cam.scale, all, boxes, houseOn, house: hs };
   }
 
   const Balloons = window.Balloons = {
