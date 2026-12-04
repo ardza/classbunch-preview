@@ -20,8 +20,8 @@
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../js/theme.js?v=34"></script>
-<link rel="stylesheet" href="../css/site.css?v=34">
+<script src="../js/theme.js?v=35"></script>
+<link rel="stylesheet" href="../css/site.css?v=35">
 </head>
 <body class="page-settings">
 <a class="skip" href="#main">Skip to the settings</a>
@@ -39,7 +39,8 @@
     </ul>
   </nav>
 </header>
-<script src="../js/teacher-name.js?v=34"></script>
+<script src="../js/teacher-name.js?v=35"></script>
+<script src="../js/district.js?v=35"></script>
 
 <main id="main" class="cdp settings">
   <div class="cdp-hero">
@@ -66,6 +67,18 @@
     <p class="panel-note" id="nameNote" role="status"></p>
   </section>
 
+  <section class="cdp-card set-sec" id="districtSettings" aria-labelledby="h-district">
+    <h2 id="h-district">School district</h2>
+    <p class="hint">This picks the school calendar for the countdown and the menu for Today’s Lunch. The change happens right away, with no reload.</p>
+    <label class="field district-field"><span>District</span>
+      <select id="districtSelect" aria-label="School district">
+        <option value="cajon">Cajon Valley Unified School District</option>
+        <option value="ramona">Ramona Unified School District</option>
+      </select>
+    </label>
+    <p class="panel-note" id="districtNote" role="status"></p>
+  </section>
+
   <section class="cdp-card set-sec" id="moreSettings" aria-labelledby="h-more">
     <h2 id="h-more">Other settings</h2>
     <p class="hint">Nothing else to change for now. New settings will show up here.</p>
@@ -77,7 +90,7 @@
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../js/settings-page.js?v=34"></script>
-<script src="../js/season.js?v=34"></script>
+<script src="../js/settings-page.js?v=35"></script>
+<script src="../js/season.js?v=35"></script>
 </body>
 </html>

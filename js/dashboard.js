@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   var KEY = 'ma:dashboard:v2', OLD_KEY = 'ma:dashboard:v1';
-  var C = window.MACount, W = window.MAWeather, L = window.MALunch, CV = window.MACountView;
+  var C = window.MACount, W = window.MAWeather, L = window.MALunch, CV = window.MACountView, D = window.MADistrict;
+  function activeCalendar() { return (D && D.calendar()) || window.MA_CALENDAR; }
 
   /* ---------- tiny helpers ---------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -35,7 +36,7 @@
     timer: { title: 'Timer', icon: '⏱️', desc: 'Countdown timer with presets and a chime.', single: true, size: 's', editable: false, init: function () { return { mins: 5, sound: true, endAt: 0, rem: 300000, running: false, done: false }; } },
     countdown: { title: 'Countdown', icon: '🎒', desc: 'Pick which countdowns to show: last day of school, next break, any break or day off, or your own dates.', single: true, size: 'm', editable: true, init: function () { return { items: ['last', 'next'] }; } },
     weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
-    lunch: { title: "Today's Lunch", icon: '🍽️', desc: 'Today’s elementary school lunch menu from Cajon Valley Child Nutrition.', single: true, size: 's', editable: false, init: function () { return {}; } },
+    lunch: { title: "Today's Lunch", icon: '🍽️', desc: 'Today’s elementary school lunch menu for the selected school district.', single: true, size: 's', editable: false, init: function () { return {}; } },
     notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', single: true, size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
     picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. Names stay on this device only.', single: true, size: 's', editable: true, init: function () { return {}; } },
     jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
@@ -443,7 +444,7 @@
   BUILD.countdown = function (it) {
     var D = it.d, body = h('div', { class: 'body' });
     if (editing[it.id]) {
-      var u = C.loadUser(), cal = C.build(window.MA_CALENDAR, u), r = C.compute(cal, C.todayPT()), cat = C.catalog(r), groups = [];
+      var u = C.loadUser(), cal = C.build(activeCalendar(), u), r = C.compute(cal, C.todayPT()), cat = C.catalog(r), groups = [];
       cat.forEach(function (c) { var g = groups.filter(function (x) { return x.name === c.group; })[0]; if (!g) { g = { name: c.group, items: [] }; groups.push(g); } g.items.push(c); });
       body.appendChild(h('p', { class: 'hint', text: 'Tick the countdowns to show on this card.' }));
       groups.forEach(function (g) {
@@ -470,8 +471,8 @@
     var c = card(it, body); setTimeout(updateCountdowns, 0); return c;
   };
   function updateCountdowns() {
-    if (!C || !window.MA_CALENDAR) return;
-    var u = C.loadUser(), cal = C.build(window.MA_CALENDAR, u), r = C.compute(cal, C.todayPT());
+    if (!C || !activeCalendar()) return;
+    var u = C.loadUser(), cal = C.build(activeCalendar(), u), r = C.compute(cal, C.todayPT());
     state.layout.forEach(function (it) {
       if (it.type !== 'countdown') return; var box = $('.card[data-id="' + it.id + '"] .cd-blocks', grid); if (!box) return;
       var n = CV.renderRefs(box, r, it.d.items, { compact: true });
@@ -598,8 +599,15 @@
     });
     return e;
   }
-  function lunchCredit() {
-    return h('p', { class: 'lunch-credit' }, h('a', { href: L.PAGE, target: '_blank', rel: 'noopener noreferrer', text: L.CREDIT }));
+  function lunchCredit(res) {
+    var href = (res && res.page) || (L.page && L.page()) || L.PAGE;
+    var text = (res && res.credit) || (L.credit && L.credit()) || L.CREDIT;
+    return h('p', { class: 'lunch-credit' }, h('a', { href: href, target: '_blank', rel: 'noopener noreferrer', text: text }));
+  }
+  function lunchEmptyMessage(res) {
+    if (res && res.status === 'no-school') return 'No school';
+    if (res && res.status === 'not-posted') return 'Menu not posted yet';
+    return 'No school lunch today';
   }
   function paintLunch(res) {
     $$('.card-lunch .body', grid).forEach(function (body) {
@@ -608,7 +616,7 @@
         body.append(
           h('p', { class: 'lunch-fail', role: 'status', text: 'Can’t load the lunch menu right now.' }),
           h('button', { type: 'button', class: 'btn small', text: 'Try again', onclick: function () { loadLunch(true); } }),
-          lunchCredit()
+          lunchCredit(res)
         );
         return;
       }
@@ -618,21 +626,30 @@
       if (todayMains.length) {
         body.append(lunchList(todayMains));
       } else {
-        body.append(h('p', { class: 'lunch-status', role: 'status', text: 'No school lunch today' }));
+        body.append(h('p', { class: 'lunch-status', role: 'status', text: lunchEmptyMessage(res) }));
         if (nextMains.length) body.append(lunchList(nextMains));
       }
-      body.append(lunchCredit());
+      body.append(lunchCredit(res));
     });
   }
-  var lunchBusy = false;
+  var lunchBusy = false, lunchGen = 0;
   function loadLunch(force) {
-    if (!$('.card-lunch', grid) || lunchBusy || !L) return; lunchBusy = true;
-    L.get({ force: force }).then(function (r) { lunchBusy = false; paintLunch(r); });
+    if (!$('.card-lunch', grid) || !L) return;
+    var gen = ++lunchGen; lunchBusy = true;
+    L.get({ force: force }).then(function (r) {
+      if (gen !== lunchGen) return;
+      lunchBusy = false;
+      if (r && r.district && D && r.district !== D.id()) return;
+      paintLunch(r);
+    });
   }
   function maybeRefreshLunch() {
     if (!$('.card-lunch', grid) || !L) return;
     if (L.cachedAge() >= L.TTL || (L.cachedDate() && L.cachedDate() !== L.todayISO())) loadLunch(false);
   }
+  function onDistrictChange() { updateCountdowns(); loadLunch(true); }
+  document.addEventListener('ma:district', onDistrictChange);
+  window.addEventListener('storage', function (e) { if (e.key === 'ma:settings:v1') onDistrictChange(); });
 
   /* weather (optional outside request) */
   BUILD.weather = function (it) {

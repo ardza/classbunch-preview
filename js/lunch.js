@@ -95,9 +95,10 @@
      COLD: Munch A Lunch, Uncrustable, Power Up, Snack Pack, Combo Sandwich,
      sandwich, salad, wrap, yogurt.
      HOT_OVERRIDE: "Patty Sandwich" (e.g. Veggie Patty Sandwich) is a cooked
-     burger-style sandwich and is hot, even though the name includes "sandwich". */
+     burger-style sandwich and is hot, even though the name includes "sandwich".
+     "Grilled Cheese" (Ramona elementary) is a cooked sandwich and is also hot. */
   var COLD = ['munch a lunch', 'uncrustable', 'power up', 'snack pack', 'combo sandwich', 'sandwich', 'salad', 'wrap', 'yogurt'];
-  var HOT_OVERRIDE = ['patty sandwich'];
+  var HOT_OVERRIDE = ['patty sandwich', 'grilled cheese'];
   function isCold(name) {
     var n = String(name || '').toLowerCase(), i;
     for (i = 0; i < HOT_OVERRIDE.length; i++) if (n.indexOf(HOT_OVERRIDE[i]) !== -1) return false;
@@ -132,9 +133,22 @@
     return null;
   }
 
+  function districtId() { return (root.MADistrict && root.MADistrict.id()) || 'cajon'; }
+  function credit() {
+    if (districtId() === 'ramona' && root.MALunchRamona) return root.MALunchRamona.CREDIT;
+    return CREDIT;
+  }
+  function page() {
+    if (districtId() === 'ramona' && root.MALunchRamona) return root.MALunchRamona.PAGE;
+    return PAGE;
+  }
+
   var inflight = null;
-  /* resolves {ok, stale, at, today, lunch, next} or {ok:false}; never rejects */
+  /* resolves {ok, stale, at, today, lunch, next, district, credit, page, status?} or {ok:false}; never rejects */
   function get(opts) {
+    if (districtId() === 'ramona' && root.MALunchRamona) {
+      return root.MALunchRamona.get(opts).then(function (r) { r.district = 'ramona'; r.credit = r.credit || credit(); r.page = r.page || page(); return r; });
+    }
     var force = opts && opts.force, today = todayISO(), cached = read();
     if (!force && cached && cached.date === today && Date.now() - cached.at < TTL) return Promise.resolve(shape(cached, false));
     if (inflight) return inflight;
@@ -173,7 +187,7 @@
     if (!lunch && !next) {
       (s.days || []).forEach(function (d) { if (!next && d.items && d.items.length) next = d; });
     }
-    return { ok: true, stale: stale, at: s.at, today: s.date, lunch: lunch, next: lunch ? null : next };
+    return { ok: true, stale: stale, at: s.at, today: s.date, lunch: lunch, next: lunch ? null : next, district: 'cajon', credit: CREDIT, page: PAGE };
   }
 
   function cachedAge() { var c = read(); return c ? Date.now() - c.at : Infinity; }
@@ -182,6 +196,6 @@
   root.MALunch = {
     SCHOOL: SCHOOL, HOST: HOST, PAGE: PAGE, CREDIT: CREDIT, TTL: TTL, KEY: KEY, MAX_SPAN: MAX_SPAN,
     todayISO: todayISO, addDays: addDays, urlFor: urlFor, prettyDate: prettyDate, parse: parse, mains: mains, tidy: tidy, COLD: COLD, HOT_OVERRIDE: HOT_OVERRIDE, tempOf: tempOf, iconHot: iconHot, iconCold: iconCold,
-    get: get, cachedAge: cachedAge, cachedDate: cachedDate
+    get: get, cachedAge: cachedAge, cachedDate: cachedDate, credit: credit, page: page, districtId: districtId
   };
 })(window);

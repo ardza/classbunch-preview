@@ -574,6 +574,9 @@ body.present #seasonFx,body.present #snowFx{z-index:40}
 .settings .name-row .name-field span{font-size:1.2rem;font-weight:800}
 .settings .name-row .name-field input{max-width:none;width:100%}
 .settings .name-preview{font-size:1.3rem;margin:1rem 0 0}
+.settings .district-field{display:grid;gap:.3rem;margin:0;max-width:40rem}
+.settings .district-field span{font-size:1.2rem;font-weight:800}
+.settings .district-field select{font-size:1.4rem;min-height:3.2rem;width:100%;font-weight:700;font-family:inherit;padding:.35rem .7rem;border-radius:.5rem;border:.2rem solid var(--teal-d);background:var(--card,#fff);color:var(--ink)}
 .settings #moreSettings .hint{margin-bottom:0}
 @media (max-width:30rem){
   .settings{padding-left:.8rem;padding-right:.8rem}

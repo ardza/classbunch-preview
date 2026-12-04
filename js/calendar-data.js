@@ -52,3 +52,48 @@ window.MA_CALENDAR = {
     'Elementary students also have minimum days during parent conferences, Nov 9-19, 2026.'
   ]
 };
+
+
+/* Same shape, one object per district. MA_CALENDAR stays the Cajon default so older pages and tests keep working. */
+window.MA_CALENDARS = { cajon: window.MA_CALENDAR };
+window.MA_CALENDAR.changeNote = 'Winter Break runs Dec 21 – Jan 11 on the district calendar (Jan 11 is an all-staff professional development day), so students are back Tue Jan 12. Some other websites list Jan 8 as the end of the break; that is the last weekday of the holiday week, not the first day of school.';
+
+/* Ramona Unified School District, Ramona, California (ramonausd.net)
+   VERIFIED against the district’s board-approved calendar PDF (downloaded, text extracted, dates checked):
+     https://drive.google.com/file/d/1eYJZKKTDrsy8oQYKh4aVay4VPY4zvfwA/view
+     "RAMONA UNIFIED SCHOOL DISTRICT, 2026-2027 School Calendar, Board Approved: August 14, 2025"
+   Cross-check: weekdays between the first and last student day, minus every day off below, give 180 school days
+   (the total printed on the PDF). Oct 12 is a staff development / non-student day and is included so the count is 180. */
+window.MA_CALENDARS.ramona = {
+  district: 'Ramona Unified School District',
+  place: 'Ramona, California',
+  schoolYear: '2026-27',
+  timezone: 'America/Los_Angeles',
+  sourceTitle: 'RUSD School Year Calendar 2026-2027 (Board approved Aug 14, 2025)',
+  sourceUrl: 'https://drive.google.com/file/d/1eYJZKKTDrsy8oQYKh4aVay4VPY4zvfwA/view',
+  districtPageUrl: 'https://www.ramonausd.net/en-US/district-calendars-fc057502',
+  asOf: '2026-12-03',
+  firstDay: '2026-08-24',
+  lastDay: '2027-06-10',
+  changeNote: 'Winter Break runs Dec 21 – Jan 1 on the district calendar, so students are back Mon Jan 4.',
+  breaks: [
+    { id: 'thanksgiving', name: 'Fall Break / Thanksgiving Recess', start: '2026-11-23', end: '2026-11-27', note: 'No school Mon Nov 23 through Fri Nov 27' },
+    { id: 'winter', name: 'Winter Break', start: '2026-12-21', end: '2027-01-01', note: 'Winter Break, Dec 21 – Jan 1 (students return Mon Jan 4)' },
+    { id: 'spring', name: 'Spring Break', start: '2027-03-29', end: '2027-04-02', note: 'Spring Holiday is Fri Mar 26, just before the break' }
+  ],
+  holidays: [
+    { id: 'labor', name: 'Labor Day', date: '2026-09-07' },
+    { id: 'oct12', name: 'Staff Development Day', date: '2026-10-12' },
+    { id: 'veterans', name: 'Veterans Day', date: '2026-11-11' },
+    { id: 'admissions', name: 'Admissions Day', date: '2026-11-20' },
+    { id: 'mlk', name: 'Martin Luther King Jr. Day', date: '2027-01-18' },
+    { id: 'lincoln', name: "Lincoln's Birthday", date: '2027-02-12' },
+    { id: 'presidents', name: "Presidents' Day", date: '2027-02-15' },
+    { id: 'springHoliday', name: 'Spring Holiday', date: '2027-03-26' },
+    { id: 'memorial', name: 'Memorial Day', date: '2027-05-31' }
+  ],
+  notes: [
+    'Oct 12, 2026 is a staff development day (no school for students).',
+    'TK–6 parent conference days Oct 26–30 are minimum days, not days off.'
+  ]
+};

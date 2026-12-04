@@ -52,6 +52,19 @@
     }
     grid.appendChild(lab);
   });
+  /* school district: saved as soon as you pick one; lunch and countdown listen for the change */
+  (function () {
+    var D = window.MADistrict, sel = document.getElementById('districtSelect'); if (!D || !sel) return;
+    var nn = document.getElementById('districtNote');
+    sel.value = D.id();
+    sel.addEventListener('change', function () {
+      var id = D.set(sel.value);
+      var name = D.label();
+      nn.textContent = 'Saved. Countdown and Today’s Lunch now use ' + name + '.';
+      var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function () { a.textContent = 'District changed to ' + name; }, 30);
+    });
+    window.addEventListener('storage', function (e) { if (e.key === D.KEY) sel.value = D.id(); });
+  })();
   /* teacher name: saved as you type, applied to this page's header right away */
   (function () {
     var N = window.MATeacher, inp = document.getElementById('teacherName'); if (!N || !inp) return;

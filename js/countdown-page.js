@@ -1,7 +1,8 @@
-/* Countdown page: Cajon Valley Union School District. Dates live in js/calendar-data.js; edits made here are saved in this browser only. */
+/* Countdown page. Dates live in js/calendar-data.js (one calendar per district); edits made here are saved in this browser only. */
 (function () {
   'use strict';
-  var C = window.MACount, CV = window.MACountView, BASE = window.MA_CALENDAR;
+  var C = window.MACount, CV = window.MACountView;
+  function BASE() { return (window.MADistrict && window.MADistrict.calendar()) || window.MA_CALENDAR; }
   function $(s, r) { return (r || document).querySelector(s); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function announce(m) { var a = $('#announce'); a.textContent = ''; setTimeout(function () { a.textContent = m; }, 30); }
@@ -11,13 +12,13 @@
   function longDate(s) { var d = new Date(C.num(s) * 86400000); return LONG_WD[d.getUTCDay()] + ', ' + LONG_MO[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); }
   function range(a, b) { return b && b !== a ? C.fmt(a) + ' – ' + C.fmt(b) : C.fmt(a); }
 
-  function recompute() { cal = C.build(BASE, user); lastToday = C.todayPT(); res = C.compute(cal, lastToday); }
+  function recompute() { cal = C.build(BASE(), user); lastToday = C.todayPT(); res = C.compute(cal, lastToday); }
   function persist() { C.saveUser(user); }
 
   /* ---------- results ---------- */
   function renderAll() {
     recompute();
-    $('#cdpSub').textContent = BASE.district + ' · ' + BASE.place + ' · ' + BASE.schoolYear + ' school year';
+    $('#cdpSub').textContent = BASE().district + ' · ' + BASE().place + ' · ' + BASE().schoolYear + ' school year';
     $('#cdpToday').textContent = 'Today is ' + longDate(lastToday) + ' (Pacific time).';
     CV.render($('#bigBlocks'), res, { compact: false });
     renderProgress(); renderBreaks(); renderHolidays(); renderMine(); renderMineBlocks(); renderSource();
@@ -63,11 +64,11 @@
   }
   function renderSource() {
     var s = $('#sourceText'); s.textContent = '';
-    s.append('Dates for the ', BASE.schoolYear, ' school year come from the district’s board-approved calendar: ');
-    var a = el('a', null, BASE.sourceTitle); a.href = BASE.sourceUrl; a.rel = 'noopener'; s.append(a, '. The district’s own calendar page is ');
-    var b = el('a', null, BASE.districtPageUrl.replace('https://', '')); b.href = BASE.districtPageUrl; b.rel = 'noopener'; s.append(b, '. These dates were last checked on ' + longDate(BASE.asOf) + '. ');
+    s.append('Dates for the ', BASE().schoolYear, ' school year come from the district’s board-approved calendar: ');
+    var a = el('a', null, BASE().sourceTitle); a.href = BASE().sourceUrl; a.rel = 'noopener'; s.append(a, '. The district’s own calendar page is ');
+    var b = el('a', null, BASE().districtPageUrl.replace('https://', '')); b.href = BASE().districtPageUrl; b.rel = 'noopener'; s.append(b, '. These dates were last checked on ' + longDate(BASE().asOf) + '. ');
     s.append('The district can change its calendar, so please confirm anything important with the school.');
-    $('#changeNote').textContent = 'Winter Break runs Dec 21 – Jan 11 on the district calendar (Jan 11 is an all-staff professional development day), so students are back Tue Jan 12. Some other websites list Jan 8 as the end of the break; that is the last weekday of the holiday week, not the first day of school.';
+    $('#changeNote').textContent = BASE().changeNote || '';
   }
 
   /* ---------- my events ---------- */
@@ -127,7 +128,7 @@
   function markEdited() { document.querySelectorAll('#editDates [data-edit]').forEach(function (r) { var b = r.querySelector('button'); if (b) b.hidden = !user.overrides[r.getAttribute('data-edit')]; }); }
   function renderEditPanel() {
     var box = $('#editDates'); box.textContent = '';
-    var B = BASE, ov = user.overrides;
+    var B = BASE(), ov = user.overrides;
     box.appendChild(dateRow('First day of school', 'firstDay', [{ key: 'date', label: 'Date', current: cal.firstDay, base: B.firstDay }]));
     box.appendChild(dateRow('Last day of school', 'lastDay', [{ key: 'date', label: 'Date', current: cal.lastDay, base: B.lastDay }]));
     cal.breaks.forEach(function (b, i) { var bb = B.breaks[i]; box.appendChild(dateRow(b.name, b.id, [{ key: 'start', label: 'First day off', current: b.start, base: bb.start }, { key: 'end', label: 'Last day off', current: b.end, base: bb.end }])); });
@@ -143,6 +144,9 @@
   document.querySelectorAll('input[name=target]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { user.target = r.value; persist(); refreshResults(); announce('Counting to ' + (r.value === 'firstOff' ? 'the first day off' : 'the last school day')); } }); });
 
   /* ---------- go ---------- */
+  function onDistrictChange() { renderAll(); if (editing) renderEditPanel(); }
+  document.addEventListener('ma:district', onDistrictChange);
+  window.addEventListener('storage', function (e) { if (e.key === 'ma:settings:v1') onDistrictChange(); });
   renderAll();
   setInterval(function () { if (C.todayPT() !== lastToday) { renderAll(); if (editing) renderEditPanel(); } }, 15000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && C.todayPT() !== lastToday) renderAll(); });
