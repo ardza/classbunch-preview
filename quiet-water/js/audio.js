@@ -45,11 +45,20 @@
     /* call every frame with dt in real seconds */
     sample(dt) {
       let db = -80;
-      if (this.mode === 'mic' && this.analyser) {
-        this.analyser.getFloatTimeDomainData(this.buf);
-        // loudest of four quarter-windows (~10 ms each): a syllable burst registers at once
+      if (this.mode === 'mic' && this.analyser && this.buf) {
+        // RMS of the waveform with the DC bias removed. A quiet mic often sits at a
+        // constant offset (not zero); counting that offset as loudness made a silent
+        // room look loud, so the lava lamp never heated and other quiet-time scenes
+        // stayed in the "too loud" state.
+        try { this.analyser.getFloatTimeDomainData(this.buf); } catch (e) { this.rawDb = -80; this.fastDb = -80; this.fastLevel = this.level = 0; return this.level; }
         const B = this.buf, q = B.length >> 2; let rms = 0;
-        for (let b = 0; b < 4; b++) { let s = 0; for (let i = b * q; i < (b + 1) * q; i++) s += B[i] * B[i]; rms = Math.max(rms, Math.sqrt(s / q)); }
+        for (let b = 0; b < 4; b++) {
+          const i0 = b * q, i1 = i0 + q; let mean = 0, s = 0;
+          for (let i = i0; i < i1; i++) mean += B[i];
+          mean /= q || 1;
+          for (let i = i0; i < i1; i++) { const v = B[i] - mean; s += v * v; }
+          rms = Math.max(rms, Math.sqrt(s / (q || 1)));
+        }
         db = rms > 1e-6 ? 20 * Math.log10(rms) : -80;
       } else if (this.mode === 'sim') {
         db = DB_FLOOR + this.simLevel / 100 * (DB_CEIL - DB_FLOOR);

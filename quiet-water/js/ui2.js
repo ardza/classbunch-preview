@@ -44,6 +44,8 @@
     body.append(el('div', { class: 'set-sec meterbox' }, el('h3', { text: t('noiseMeter') }),
       sw(t('showOnScreen'), S.showMeter, v => { S.showMeter = v; again(); }, 'swMeter'),
       el('p', { class: 'hint', text: t('showMeterHint') }),
+      el('button', { class: 'btn sm', id: 'resetMeterPos', type: 'button', onclick: () => { UI.resetMeterPos(); UI.toast(t('resetMeterPosHint')); } }, t('resetMeterPos')),
+      el('p', { class: 'hint', text: t('resetMeterPosHint') }),
       el('div', { style: 'margin:18px 4px 4px' }, mm.root, mm.ticks), el('div', { class: 'status', id: 'setcap', style: 'text-align:center' }),
       el('div', { style: 'margin-top:8px', id: 'goalSeg' }, seg(['silent', 'independent', 'partner'].map(k => ({ key: k, label: t('goal_' + k), hint: t('goalHint_' + k) })), S.goalPreset, k => { A.setGoal(Store.GOALS[k]); })),
       el('div', { class: 'row', style: 'margin-top:10px' }, el('span', { class: 'status' + (cal ? ' ok' : ''), text: cal ? '✓ ' + t('calibrated') : t('calFit') }), el('button', { class: 'btn sm', id: 'calBtn', onclick: () => UI.calibrate() }, cal ? t('recalibrate') : t('calibrate')),
@@ -124,6 +126,7 @@
       $('#meterbar').hidden = !(A.running && A.S.showMeter && !A.paused); $('#pausedBadge').hidden = !(A.running && A.paused);
       $('#simPanel').hidden = !(A.running && QAudio.mode === 'sim');
       if (!$('#meterbar').hidden && !$('#meterbar').firstChild) UI.buildBarMeter();
+      if (!$('#meterbar').hidden) UI.applyMeterPos();
     }
     if (!$('#simPanel').hidden && !$('#simPanel').firstChild) UI.buildSim();
   };

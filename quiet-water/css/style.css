@@ -42,14 +42,25 @@ button{cursor:pointer}
 /* overlays on the stage */
 .chip{position:absolute;left:14px;top:70px;z-index:12;background:#0d3b66d9;color:#fff;border:2px solid #fff;border-radius:999px;padding:8px 18px;font-weight:800;font-size:clamp(18px,2.4vw,34px)}
 .badge{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:12;background:#fff;color:var(--navy);border-radius:999px;padding:8px 22px;font-weight:800;font-size:clamp(18px,2vw,30px);box-shadow:0 4px 14px #0005}
-#meterbar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:min(720px,86vw);z-index:12;background:#0d3b66d9;border:2px solid #ffffffcc;border-radius:16px;padding:16px 18px 12px;color:#fff}
-.meter{position:relative;height:28px;border-radius:14px;background:#ffffff30;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
-.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:17px;background:linear-gradient(90deg,#6fe3d4,#3fb6f0);width:0;transition:background .3s}
-.meter.over .fill{background:linear-gradient(90deg,#8f9bd8,#7a7fb8)}
+#meterbar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;width:min(520px,84vw);z-index:12;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 8px;background:rgba(16,22,32,.45);border:0;border-radius:999px;color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#meterbar.moved{left:auto;transform:none;bottom:auto}
+#meterbar.dragging{cursor:grabbing}
+#meterbar .meter-icon{flex:0 0 24px;width:24px;height:24px;display:grid;place-items:center;opacity:.92;pointer-events:none;color:#fff}
+#meterbar .meter-icon svg{display:block}
+#meterbar .meter{flex:1;min-width:80px;height:10px;border-radius:999px;background:rgba(255,255,255,.18)}
+#meterbar .meter .fill,#meterbar .meter .fill-grad{border-radius:999px}
+#meterbar .meter .goal{top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;border-radius:1px;box-shadow:none}
+#meterbar .meter .goal::after{top:-5px;width:8px;height:8px;margin-left:-4px;background:#fff;border:0;box-shadow:none}
+#meterbar .meter-reset{appearance:none;-webkit-appearance:none;flex:0 0 auto;margin:0;border:0;background:transparent;color:#fff;font:inherit;font-size:16px;font-weight:700;line-height:1;padding:4px 6px;border-radius:999px;cursor:pointer;opacity:.9}
+#meterbar .meter-reset:hover,#meterbar .meter-reset:focus{background:rgba(255,255,255,.14);outline:none}
+.meter{position:relative;container-type:inline-size;height:28px;border-radius:14px;background:#ffffff30;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:17px;width:0;overflow:hidden;background:transparent}
+.meter .fill-grad{position:absolute;left:0;top:0;bottom:0;width:var(--mw,100cqi);background:linear-gradient(90deg,#3dcc7a 0%,#f0c43a 55%,#e85d4c 100%)}
+.meter.over .fill-grad{filter:saturate(1.15)}
 .meter .zone{position:absolute;left:0;top:0;bottom:0;border-radius:17px 0 0 17px;border-right:0;background:#ffffff14;pointer-events:none}
 .meter .goal{position:absolute;top:-8px;bottom:-8px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 0 2px #0d3b66;pointer-events:none}
 .meter .goal::after{content:"";position:absolute;left:50%;top:-8px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:3px solid #0d3b66}
-.meter-cap{font-size:clamp(12px,1.3vw,16px);margin-top:4px;text-align:center}
+.meter-cap{font-size:clamp(16px,1.3vw,16px);margin-top:4px;text-align:center}
 .ticks{position:relative;height:16px;font-size:11px;opacity:.85;margin-top:2px}
 .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 
@@ -94,6 +105,7 @@ button{cursor:pointer}
 .btn.pri{background:var(--navy);color:#fff}.btn.pri:hover{background:#14558d}
 .btn.danger{border-color:#a33;color:#a33}.btn.danger.on{background:#a33;color:#fff}
 .btn.sm{padding:4px 10px;font-size:14px}
+#resetMeterPos{font-size:16px;padding:6px 12px}
 .set-sec{border:2px solid #d5e4f3;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px}
 .set-sec h3{margin:0 0 8px;font-size:18px;color:var(--navy)}
 .set-sec p.hint{margin:4px 0 0;color:var(--muted);font-size:14px}

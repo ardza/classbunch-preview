@@ -71,7 +71,8 @@
   UI.toggleFull = function () {
     const d = document; if (d.fullscreenElement) d.exitFullscreen(); else (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => {})).call(d.documentElement);
   };
-  document.addEventListener('fullscreenchange', () => { UI.renderTopbar(); });
+  document.addEventListener('fullscreenchange', () => { UI.renderTopbar(); UI.applyMeterPos && UI.applyMeterPos(); });
+  window.addEventListener('resize', () => { UI.applyMeterPos && UI.applyMeterPos(); });
 
   /* ---------- overlays that depend on state ---------- */
   UI.syncOverlays = function () {
@@ -83,6 +84,7 @@
     $('#simPanel').hidden = !(run && QAudio.mode === 'sim' && !A.S.showAll);
     UI.syncCounter();
     if (!$('#meterbar').hidden && !$('#meterbar').firstChild) UI.buildBarMeter();
+    if (!$('#meterbar').hidden) UI.applyMeterPos();
   };
   UI.syncCounter = function () {
     const A = App, c = $('#counter'); c.hidden = !(A.running && A.S.showCounter && !A.S.showAll);
@@ -95,21 +97,82 @@
   const meters = [];
   UI.makeMeter = function (opts) {
     opts = opts || {};
-    const fill = el('div', { class: 'fill' }), goal = el('div', { class: 'goal' });
+    const fill = el('div', { class: 'fill' }, el('div', { class: 'fill-grad' })), goal = el('div', { class: 'goal' });
     const root = el('div', { class: 'meter', role: 'slider', tabindex: '0', 'aria-label': t('goalLine'), 'aria-valuemin': 5, 'aria-valuemax': 95 }, fill, goal);
     let down = false;
     const setFrom = e => { const r = root.getBoundingClientRect(); App.setGoal((e.clientX - r.left) / r.width * 100); };
-    root.addEventListener('pointerdown', e => { down = true; root.setPointerCapture(e.pointerId); setFrom(e); });
+    root.addEventListener('pointerdown', e => { e.stopPropagation(); down = true; try { root.setPointerCapture(e.pointerId); } catch (err) {} setFrom(e); });
     root.addEventListener('pointermove', e => { if (down) setFrom(e); });
     root.addEventListener('pointerup', () => { down = false; });
     root.addEventListener('pointercancel', () => { down = false; });
     root.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { App.setGoal(App.S.goal - 1); e.preventDefault(); } if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { App.setGoal(App.S.goal + 1); e.preventDefault(); } });
     const ticks = el('div', { class: 'ticks' }, ...[['silent', 15], ['independent', 30], ['partner', 50]].map(([k, v]) => el('span', { style: `left:${v}%`, text: t('goal_' + k) })));
-    const m = { root, ticks, update(level, goalV, over) { fill.style.width = level + '%'; goal.style.left = goalV + '%'; root.classList.toggle('over', over); root.setAttribute('aria-valuenow', goalV); } };
+    const m = { root, ticks, update(level, goalV, over) { fill.style.width = level + '%'; goal.style.left = goalV + '%'; root.style.setProperty('--mw', root.clientWidth + 'px'); root.classList.toggle('over', over); root.setAttribute('aria-valuenow', goalV); } };
     meters.push(m); return m;
   };
   UI.buildBarMeter = function () {
-    const bar = $('#meterbar'); bar.textContent = ''; const m = UI.makeMeter(); bar.append(m.root);   // HUD = the meter and its goal line only (preset names live in Settings)
+    const bar = $('#meterbar'); bar.textContent = '';
+    const icon = el('span', { class: 'meter-icon', 'aria-hidden': 'true' });
+    icon.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h3l4 4V6L6 10H3z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 7a7 7 0 0 1 0 10"/></svg>';
+    const m = UI.makeMeter();
+    const reset = el('button', { type: 'button', class: 'meter-reset', id: 'meterReset', 'aria-label': t('resetMeterPos'), text: t('reset'), hidden: 'hidden', onclick: () => UI.resetMeterPos() });
+    bar.append(icon, m.root, reset);
+    UI.bindMeterDrag(bar);
+    UI.applyMeterPos();
+  };
+  function meterBounds(bar) {
+    const stage = $('#stage');
+    const tb = $('#topbar');
+    const topbarOn = tb && getComputedStyle(tb).display !== 'none' && getComputedStyle(tb).pointerEvents !== 'none';
+    const minY = topbarOn ? Math.min(tb.offsetHeight || 0, 88) : 0;
+    const w = bar.offsetWidth || 0, h = bar.offsetHeight || 0;
+    return { minX: 0, minY, maxX: Math.max(0, stage.clientWidth - w), maxY: Math.max(minY, stage.clientHeight - h) };
+  }
+  UI.resetMeterPos = function () {
+    App.S.meterX = null; App.S.meterY = null; App.save(); UI.applyMeterPos();
+  };
+  UI.applyMeterPos = function () {
+    const bar = $('#meterbar'); if (!bar) return;
+    const stage = $('#stage'); if (!stage) return;
+    const moved = App.S.meterX != null && App.S.meterY != null;
+    const reset = bar.querySelector('.meter-reset');
+    bar.classList.toggle('moved', moved);
+    if (!moved) {
+      bar.style.left = bar.style.top = bar.style.right = bar.style.bottom = bar.style.transform = '';
+      if (reset) reset.hidden = true;
+      return;
+    }
+    bar.style.transform = 'none'; bar.style.bottom = 'auto'; bar.style.right = 'auto';
+    const bds = meterBounds(bar);
+    const x = Math.max(bds.minX, Math.min(App.S.meterX, bds.maxX));
+    const y = Math.max(bds.minY, Math.min(App.S.meterY, bds.maxY));
+    if (x !== App.S.meterX || y !== App.S.meterY) { App.S.meterX = x; App.S.meterY = y; App.save(); }
+    bar.style.left = x + 'px'; bar.style.top = y + 'px';
+    if (reset) reset.hidden = false;
+  };
+  UI.bindMeterDrag = function (bar) {
+    if (bar.dataset.dragBound === '1') return;
+    bar.dataset.dragBound = '1';
+    let drag = null;
+    bar.addEventListener('pointerdown', e => {
+      if (e.button != null && e.button !== 0) return;
+      if (e.target.closest('.meter, button, input, select, a')) return;
+      const stage = $('#stage').getBoundingClientRect(), r = bar.getBoundingClientRect();
+      drag = { sx: e.clientX, sy: e.clientY, ox: r.left - stage.left, oy: r.top - stage.top };
+      try { bar.setPointerCapture(e.pointerId); } catch (err) {} bar.classList.add('dragging'); e.preventDefault();
+    });
+    bar.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const bds = meterBounds(bar);
+      const x = Math.max(bds.minX, Math.min(drag.ox + e.clientX - drag.sx, bds.maxX));
+      const y = Math.max(bds.minY, Math.min(drag.oy + e.clientY - drag.sy, bds.maxY));
+      bar.classList.add('moved'); bar.style.transform = 'none'; bar.style.bottom = 'auto'; bar.style.right = 'auto';
+      bar.style.left = x + 'px'; bar.style.top = y + 'px';
+      App.S.meterX = x; App.S.meterY = y;
+      const reset = bar.querySelector('.meter-reset'); if (reset) reset.hidden = false;
+    });
+    const up = () => { if (!drag) return; drag = null; bar.classList.remove('dragging'); App.save(); UI.applyMeterPos(); };
+    bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
   };
   function captionText() { const A = App; return A.engine.tooLoud ? t('meterTooLoud') : t('meterArriving') + ' - ' + t('meterGoal', { goal: A.S.goal }); }
   UI.tick = function (level) {

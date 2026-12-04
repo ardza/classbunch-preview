@@ -6,6 +6,7 @@
     goalPreset: 'independent', goal: 30,
     paceKey: 'normal', paceMin: 5,
     loudMode: 'flee', showMeter: false, showCounter: false, counterMode: 'arrived',
+    meterX: null, meterY: null,   // on-screen meter position (px from the stage); null = default bottom-center
     chances: { common: 70, uncommon: 24, rare: 6 },
     cardSecs: 15, speak: false, lang: 'en', showAll: false
   };
