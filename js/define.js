@@ -12,7 +12,7 @@
   }
   function isWord(w) {
     w = norm(w);
-    return w.length >= 2 && /^[a-z][a-z0-9' -]{1,39}$/.test(w);
+    return w.length >= 2 && /^[a-z][a-z0-9'-]*( [a-z][a-z0-9'-]*)?$/.test(w) && w.length <= 40;
   }
   function readCache() {
     try {

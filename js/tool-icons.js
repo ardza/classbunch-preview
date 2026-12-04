@@ -65,5 +65,11 @@ window.MAToolIcons = {
   "href": "classroom-tools/document/",
   "desc": "Open a picture, PDF or Word file and write on it.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M42 8h52l24 24v62a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z\" fill=\"#fff\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M94 8v24h24\" fill=\"#DCEBFF\" stroke=\"#26243A\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M50 44h56M50 56h40M50 68h48\" stroke=\"#8791A6\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M48 82c10-10 14 6 24-2s14 4 22-4\" fill=\"none\" stroke=\"#D92B1B\" stroke-width=\"4\" stroke-linecap=\"round\"/><g transform=\"rotate(35 120 62)\"><rect x=\"112\" y=\"30\" width=\"14\" height=\"46\" rx=\"3\" fill=\"#F2C200\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M112 76h14l-7 14z\" fill=\"#FFE9B0\" stroke=\"#26243A\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M116 84h6l-3 6z\" fill=\"#26243A\"/></g></svg>"
+ },
+ "whiteboard": {
+  "title": "Whiteboard",
+  "href": "classroom-tools/whiteboard/",
+  "desc": "Draw, write and add pictures on a board, then present it full screen.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"14\" y=\"8\" width=\"132\" height=\"74\" rx=\"7\" fill=\"#fff\" stroke=\"#26243A\" stroke-width=\"3\"/><rect x=\"22\" y=\"16\" width=\"116\" height=\"58\" rx=\"3\" fill=\"#F4F8FF\"/><path d=\"M30 58c10-22 18-24 26-8s14 14 22-6\" fill=\"none\" stroke=\"#1B4FD8\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"104\" cy=\"36\" r=\"13\" fill=\"none\" stroke=\"#D92B1B\" stroke-width=\"4.5\"/><path d=\"M92 62l22 0\" stroke=\"#2E9E5E\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><path d=\"M110 56l8 6-8 6\" fill=\"none\" stroke=\"#2E9E5E\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 86h60l6 8H44z\" fill=\"#C9D2E0\" stroke=\"#26243A\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"58\" y=\"87\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#D92B1B\"/><rect x=\"80\" y=\"87\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#1B4FD8\"/></svg>"
  }
 };

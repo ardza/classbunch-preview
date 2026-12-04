@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Whiteboard · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A free whiteboard for the projector and touch screens: draw, highlight, add text, shapes and pictures, use a picture as the background, and download or present it. Everything stays in your browser.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/classroom-tools/whiteboard/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Whiteboard · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="A free whiteboard for the projector and touch screens: draw, highlight, add text, shapes and pictures, use a picture as the background, and download or present it. Everything stays in your browser.">
+<meta property="og:url" content="https://mrsardagna.com/classroom-tools/whiteboard/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=38"></script>
+<link rel="stylesheet" href="../../css/site.css?v=38">
+<link rel="stylesheet" href="../../css/tools.css?v=38">
+</head>
+<body class="page-tool page-wb">
+<a class="skip" href="#main">Skip to the whiteboard</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li><a href="../../quiet-water/">Quiet Time</a></li>
+      <li><a href="../../classroom-tools/" aria-current="page">Tools</a></li>
+      <li><a href="../../games/">Games</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=38"></script>
+
+<main id="main" class="tools-main">
+  <div class="tool-head compact" id="wbHead">
+    <div>
+      <p class="tool-crumb"><a href="../">← Classroom tools</a></p>
+      <h1>Whiteboard</h1>
+    </div>
+    <div class="tool-actions">
+      <button type="button" class="tbtn primary" id="wbPresent" title="Present: full screen with a small floating toolbar (Esc to exit)">▶ Present</button>
+      <button type="button" class="tbtn" id="wbPng" title="Download this board as a picture (PNG)">⬇ Download PNG</button>
+    </div>
+  </div>
+  <section class="stage wb-stage" id="wbStage" aria-label="Whiteboard">
+    <div class="wb-bars" id="wbBars">
+      <div class="wb-bar" id="wbTools" role="toolbar" aria-label="Drawing tools"></div>
+      <div class="wb-bar" id="wbOpts" role="toolbar" aria-label="Color and size"></div>
+      <div class="wb-bar" id="wbBoardBar" role="toolbar" aria-label="Boards, background and zoom"></div>
+    </div>
+    <div class="wb-board" id="wbBoard">
+      <canvas id="wbCanvas" class="touch-none" aria-label="Whiteboard drawing area" role="img"></canvas>
+      <textarea id="wbEdit" class="wb-edit" aria-label="Text on the whiteboard" spellcheck="true" hidden></textarea>
+      <div class="wb-confirm" id="wbConfirm" role="alertdialog" aria-labelledby="wbConfirmMsg" hidden>
+        <span id="wbConfirmMsg"></span>
+        <button type="button" class="tbtn warn" id="wbConfirmYes">Yes</button>
+        <button type="button" class="tbtn" id="wbConfirmNo">No, keep working</button>
+      </div>
+      <div class="wb-bgpanel" id="wbBgPanel" role="dialog" aria-label="Board background" hidden></div>
+      <div class="wb-drop" id="wbDrop" hidden><span id="wbDropMsg">Drop a picture here</span></div>
+      <button type="button" class="tbtn wb-barshow" id="wbBarShow" hidden title="Show the toolbar">✎ Tools</button>
+    </div>
+    <div class="wb-foot"><p class="wb-msg" id="wbMsg" role="status" aria-live="polite"></p><p class="wb-save" id="wbSave" aria-live="off"></p></div>
+  </section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · Your boards stay in this browser; nothing is uploaded.</p>
+</footer>
+
+<button type="button" class="btn exit-present" id="wbExit" hidden>Exit present mode</button>
+<input type="file" id="wbFile" accept="image/*" multiple hidden>
+<input type="file" id="wbBgFile" accept="image/*" hidden>
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=38"></script>
+<script src="../../js/tool-whiteboard.js?v=38"></script>
+</body>
+</html>
