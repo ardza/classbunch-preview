@@ -93,6 +93,8 @@ window.WATER_PART2_DEFAULT = {
      3. add a scene:   Scenes.register('space', function (ctx, t) { ...draw 1920x1080... });
      4. add i18n key   chapter_space  (EN/ES/FR)
      5. add a Units item that calls App.openUnit('space')
+   The grade 3-5 Unit Library (js/units-data.js, js/units-tab.js) registers its own chapters, and each teacher's own units
+   (key qw:units:v1) are registered as chapters with custom:true, so the same start screen runs them.
    The app shows one chapter at a time (Chapters.current()).
    ========================================================================== */
 (function () {
@@ -102,7 +104,8 @@ window.WATER_PART2_DEFAULT = {
     get(id) { return list[id]; },
     all() { return Object.keys(list).map(k => list[k]); },
     current() { return list[cur] || list.water; },
-    setCurrent(id) { if (list[id]) cur = id; }
+    setCurrent(id) { if (list[id]) cur = id; },
+    remove(id) { if (id === 'water' || id === 'water-p2') return; delete list[id]; if (cur === id) cur = 'water'; }   // used when a teacher deletes their own unit
   };
   window.Chapters.add({ id: 'water', name: 'Water - Part 1', scene: 'water', data: window.WATER_DEFAULT });
   window.Chapters.add({ id: 'water-p2', name: 'Water - Part 2', scene: 'water', data: window.WATER_PART2_DEFAULT });

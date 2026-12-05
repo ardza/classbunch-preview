@@ -29,7 +29,7 @@
 
     const fun = A.isFun;
     const fm = fun ? A.funMeta() : null;
-    body.append(el('p', { class: 'chapter-line', id: 'chapterSettings', text: fun ? fm.name : t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }));
+    body.append(el('p', { class: 'chapter-line', id: 'chapterSettings', text: fun ? fm.name : UI.chapterLine() }));
     if (fun) body.append(el('div', { class: 'set-sec' }, el('button', { class: 'btn pri', id: fm.setBtnId, onclick: () => { UI.closeAll(); fm.options(); } }, fm.optionsIcon + ' ' + fm.optionsLabel)));
     /* microphone */
     const devSel = el('select', { id: 'micSel', 'aria-label': t('microphone'), onchange: async e => { const ok = await A.connectMic(e.target.value); UI.toast(ok ? t('micConnected') : t('blockedDenied')); UI.refreshSettings(true); } }, el('option', { value: '', text: t('micDefault') }));

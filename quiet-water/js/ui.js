@@ -79,9 +79,20 @@
     sim.style.top = (top + 8) + 'px';
     if (window.Balloons && Balloons.placeChrome) Balloons.placeChrome();
   };
-  /* The site footer (privacy line + legal links) is taller on phones; keep the chooser and start screens scrollable above it. */
+  /* The site footer (privacy line + legal links) is taller on phones. Above 600px it stays pinned and --qw-foot pads the scroll area; below 600px the footer scrolls with the page (see style.css). */
   (function () {
-    const set = () => { const f = document.getElementById('sitefoot'); if (!f) return; const h = f.offsetHeight; if (h) document.documentElement.style.setProperty('--qw-foot', h + 'px'); };
+    const set = UI.syncFoot = function () {
+      const f = document.getElementById('sitefoot'); if (!f) return;
+      const h = f.offsetHeight;
+      if (h) document.documentElement.style.setProperty('--qw-foot', h + 'px');
+      const ch = document.getElementById('chooser');
+      const narrow = window.matchMedia('(max-width: 600px)').matches;
+      if (ch) {
+        if (narrow) ch.style.paddingBottom = '';
+        else if (ch.classList.contains('lib-open') && h) ch.style.paddingBottom = (h + 12) + 'px';
+        else ch.style.paddingBottom = '';
+      }
+    };
     if (window.ResizeObserver) { const f = document.getElementById('sitefoot'); if (f) new ResizeObserver(set).observe(f); }
     window.addEventListener('resize', set); set();
   })();
@@ -244,6 +255,16 @@
   };
 
   /* ---------- start screen ---------- */
+  /* "Chapter: Water - Part 1" / "Chapter: Grade 3: Helping Others - Part 2" / a teacher's own unit. Names only, never unit numbers. */
+  UI.chapterLine = function () {
+    const ch = Chapters.current();
+    let name;
+    if (I18N.dicts.en['chapter_' + ch.id]) name = t('chapter_' + ch.id);
+    else if (ch.custom) name = ch.name;
+    else if (ch.unitName) name = t('gradeUnitName', { g: ch.grade, name: ch.unitName + ' - ' + t(ch.part === 'both' ? 'partBoth' : 'part' + ch.part) });
+    else name = ch.name;
+    return t('chapterLabel', { name });
+  };
   UI.renderStart = function () {
     const s = $('#start'); s.textContent = '';
     const A = App;
@@ -258,9 +279,9 @@
     });
     const langSel = el('select', { class: 'langsel', 'aria-label': t('language'), onchange: e => A.setLang(e.target.value) }, ...I18N.langs.map(l => el('option', { value: l.id, selected: A.S.lang === l.id ? 'selected' : null, text: l.name })));
     s.append(el('div', { class: 'start-in' },
-      el('div', { class: 'start-top' }, el('button', { class: 'sec back', id: 'backChoose', onclick: () => App.showChooser() }, '← ' + t('backChoose')), langSel),
+      el('div', { class: 'start-top' }, el('button', { class: 'sec back', id: 'backChoose', onclick: () => App.showChooser() }, '← ' + (window.Hub && Hub.wantLibrary ? t('backToUnits') : t('backChoose'))), langSel),
       el('h1', { text: t('appTitle') }),
-      el('div', { class: 'chapter-line', id: 'chapterStart', text: t('chapterLabel', { name: t('chapter_' + Chapters.current().id) }) }),
+      el('div', { class: 'chapter-line', id: 'chapterStart', text: UI.chapterLine() }),
       el('p', { class: 'sub', text: t('appSub') }),
       el('div', { class: 'unit-title', text: A.data.title }),
       el('p', { class: 'journey', text: t('journeyHint') }),
@@ -269,7 +290,7 @@
       el('p', { class: 'micnote', text: t('micNote') }),
       el('button', { class: 'sec', id: 'demoBtn', onclick: () => A.start('sim') }, t('tryNoMic')),
       el('div', { class: 'start-links' },
-        el('button', { onclick: () => UI.wordWall() }, t('wordWall')), el('button', { onclick: () => UI.editor() }, t('editWords')),
+        el('button', { onclick: () => UI.wordWall() }, t('wordWall')), Chapters.current().custom ? el('button', { id: 'editUnitBtn', onclick: () => Units.openEditor(Chapters.current().customId) }, t('editThisUnit')) : el('button', { onclick: () => UI.editor() }, t('editWords')),
         el('button', { onclick: () => UI.classesDialog() }, t('changeClass') + ': ' + A.className), el('button', { onclick: () => UI.settings() }, t('settings')),
         el('button', { onclick: () => UI.help() }, t('howItWorks')))
     ));

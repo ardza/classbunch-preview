@@ -843,6 +843,7 @@
     bannerPick(pass, seed) { return pickBanner(seed == null ? seedVal : seed, pass); },
     constants: { GROUND_MAX, SKY_END, SUN_END, SPACE_IN0, ALIEN_FIRST, BANNER_RED, BANNER_MAX, BANNER_LIMIT, DEFAULT_BANNERS },
     cleanBannerInput, bannerBlocked, displayBanner,
+    blockWords: BANNER_BLOCK.slice(),               // read-only copy: Unit Library's "Create your own unit" checks its text against the same list
     altitudeFor: altitudeOf,
     visibility,
     reset() { resetHouse(0); lastMode = 'idle'; previewed = false; snapCam(lastVw, lastVh, 0); },

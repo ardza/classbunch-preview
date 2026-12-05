@@ -93,7 +93,7 @@
   }
   function needImg(key) {
     if (imgs[key] || loading[key]) return imgs[key] || null; loading[key] = true;
-    kv('img', 'readonly', function (st) { return st.get(key); }).then(function (blob) { if (!blob) throw new Error('none'); return decode(blob); }).then(function (d) { var dm = dimsOf(d); imgs[key] = { img: d, w: dm.w, h: dm.h }; delete loading[key]; draw(); }, function () { delete loading[key]; imgs[key] = { img: null, w: 0, h: 0, missing: true }; draw(); });
+    kv('img', 'readonly', function (st) { return st.get(key); }).then(function (blob) { if (!blob) throw new Error('none'); return decode(blob); }).then(function (d) { var dm = dimsOf(d); imgs[key] = { img: d, w: dm.w, h: dm.h }; delete loading[key]; draw(); }, function () { delete loading[key]; if (!(imgs[key] && imgs[key].img)) imgs[key] = { img: null, w: 0, h: 0, missing: true }; draw(); });
     return null;
   }
 
@@ -706,7 +706,17 @@
     },
     clean: function (o) { return cleanObj(o); },
     say: function (t, bad) { say(t, bad); },
-    count: function (b) { return (b || board()).objs.length; }
+    count: function (b) { return (b || board()).objs.length; },
+    /* pictures: the stored Blob for a key (to send it), whether a key is drawable here, and adding one that came from another device */
+    imageBlob: function (key) { return kv('img', 'readonly', function (st) { return st.get(key); }).then(function (b) { return b || null; }, function () { return null; }); },
+    hasImage: function (key) { return !!(imgs[key] && imgs[key].img); },
+    addImage: function (key, blob) {
+      return decode(blob).then(function (d) {
+        var dm = dimsOf(d); imgs[key] = { img: d, w: dm.w, h: dm.h }; delete loading[key];
+        kv('img', 'readwrite', function (st) { return st.put(blob, key); }).catch(function () { });
+        draw(); return true;
+      });
+    }
   };
   buildBars(); paintBars();
   function boot(rec) {

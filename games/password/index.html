@@ -23,7 +23,7 @@
 <script src="../../js/theme.js?v=44"></script>
 <link rel="stylesheet" href="../../css/site.css?v=46">
 <link rel="stylesheet" href="../../css/tools.css?v=44">
-<link rel="stylesheet" href="../../css/games.css?v=44">
+<link rel="stylesheet" href="../../css/games.css?v=45">
 </head>
 <body class="page-tool page-games page-password ">
 <a class="skip" href="#main">Skip to the game</a>
@@ -62,6 +62,11 @@
     <div class="mt-opts">
       <div class="mt-optrow"><span class="mt-lab" id="playLab">How many teams?</span><span class="mt-grp" id="teamCountBtns" role="group" aria-labelledby="playLab"></span></div>
       <div class="mt-optrow"><span class="mt-lab" id="timeLab">Seconds on the clock</span><span class="mt-grp" id="timerBtns" role="group" aria-labelledby="timeLab"></span></div>
+      <div class="mt-optrow mt-optstack">
+        <span class="mt-lab" id="modeLab">How do teams play?</span>
+        <span class="mt-grp" id="modeBtns" role="group" aria-labelledby="modeLab"></span>
+        <p class="mt-opthint" id="modeHint"></p>
+      </div>
     </div>
     <h2 class="mt-h2" id="unitsH">Pick a unit</h2>
     <div class="mt-units" id="unitGrid" role="group" aria-labelledby="unitsH"></div>
@@ -79,9 +84,9 @@
     <div class="mt-teams" id="teamBar" hidden role="group" aria-label="Teams"></div>
     <div class="pw-stage">
       <div class="pw-ready" id="pwReady">
-        <p class="pw-kicker">Pass the device · look away, guesser</p>
-        <p class="pw-teamline"><span id="pwReadyTeam">Red</span> is up</p>
-        <p class="pw-help">The student who is guessing should face the class or look away from the projector. Clue-givers, tap Show word when you are ready. Give <strong>one-word clues</strong> only.</p>
+        <p class="pw-kicker" id="pwReadyKicker">Pass the device · look away, guesser</p>
+        <p class="pw-teamline" id="pwReadyLine"><span id="pwReadyTeam">Red</span> is up</p>
+        <p class="pw-help" id="pwReadyHelp">The student who is guessing should face the class or look away from the projector. Clue-givers, tap Show word when you are ready. Give <strong>one-word clues</strong> only.</p>
       </div>
       <div class="pw-card" id="pwBack" hidden>Word is hidden</div>
       <div class="pw-card on" id="pwFace" hidden><span id="pwWord"></span></div>
@@ -118,6 +123,6 @@
 <script src="../../js/games-data.js?v=44"></script>
 <script src="../../js/define.js?v=44"></script>
 <script src="../../js/games-common.js?v=44"></script>
-<script src="../../js/game-password.js?v=44"></script>
+<script src="../../js/game-password.js?v=45"></script>
 </body>
 </html>

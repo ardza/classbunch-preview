@@ -7,6 +7,9 @@
 .mt-lab{font-weight:900;font-size:1.3rem;min-width:11rem}
 .mt-grp{display:inline-flex;gap:.5rem;flex-wrap:wrap;align-items:center}
 .mt-opts .tbtn{font-size:1.25rem;min-height:3.2rem}
+.mt-optstack{align-items:flex-start}
+.mt-optstack .mt-opthint{flex-basis:100%}
+.mt-opthint{margin:0;font-size:1.15rem;font-weight:700;color:var(--muted);line-height:1.35;max-width:46rem}
 .mt-h2{margin:.2rem 0 .6rem;font-size:1.7rem;color:var(--on-bg-accent)}
 :root[data-theme=lava] .mt-h2{background:var(--hero-wash);display:inline-block;padding:.35rem .8rem;border-radius:.8rem;box-shadow:var(--shadow)}
 .mt-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(20rem,100%),1fr));gap:1rem}
@@ -97,8 +100,13 @@
 #vPlay[hidden]{display:none}
 
 /* Password */
-.pw-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+.page-password .mt-teams{flex-shrink:0;margin:0 0 .55rem}
+.pw-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding-top:.15rem}
+@media (max-width:600px){
+  .pw-stage{justify-content:flex-start;padding:.4rem 0 1rem}
+}
 .pw-ready{text-align:center;max-width:52rem;background:var(--card);border:.18rem dashed var(--line);border-radius:1.4rem;padding:1.4rem 1.8rem}
+.pw-ready.pw-handoff{border-style:solid;border-color:var(--teal);box-shadow:var(--shadow)}
 .pw-kicker{margin:0;font-size:1.25rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .pw-teamline{margin:.4rem 0 .6rem;font-size:clamp(2.2rem,6vw,4.2rem);font-weight:900;line-height:1.05}
 .pw-help{margin:0;font-size:1.35rem;font-weight:700;line-height:1.35}

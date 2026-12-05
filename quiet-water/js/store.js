@@ -43,13 +43,14 @@
       return out;
     },
     data() {
+      if (window.Chapters && Chapters.current().custom) return Store.defaultData();   // a teacher's own unit: its words live in qw:units:v1 (see units-tab.js)
       const d = read(Store.dataKey(), null);
       if (!d || !Array.isArray(d.words)) return Store.defaultData();
       const m = Store.migrate(d);
       if (d.scenes || (d.words[0] && 'scene' in d.words[0])) write(Store.dataKey(), m);
       return m;
     },
-    saveData(d) { write(Store.dataKey(), Store.migrate(d)); },
+    saveData(d) { if (window.Chapters && Chapters.current().custom) return; write(Store.dataKey(), Store.migrate(d)); },
     resetData() { try { localStorage.removeItem(Store.dataKey()); } catch (e) {} },
     isCustom() { return !!read(Store.dataKey(), null); },
     validate(d) {
