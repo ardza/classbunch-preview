@@ -63,7 +63,7 @@
   function queueSave() { saveEl.textContent = 'Saving…'; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); }
   function saveNow() {
     saveT = 0; if (!S.ready) return Promise.resolve();
-    var rec = { v: 1, cur: S.cur, boards: S.boards.map(function (b) { return { id: b.id, bg: b.bg, bgImg: b.bgImg, objs: b.objs }; }) };
+    var rec = { v: 1, cur: S.cur, boards: S.boards.map(function (b) { var r = { id: b.id, bg: b.bg, bgImg: b.bgImg, objs: b.objs }; if (b.live) r.live = true; return r; }) };
     return kv('kv', 'readwrite', function (st) { return st.put(rec, 'state'); }).then(function () { idbOk = true; saveEl.textContent = 'Saved on this computer ✓'; MAWB.lastSave = Date.now(); }, function () { idbOk = false; saveEl.textContent = 'Could not save here (private window or full disk).'; });
   }
   window.addEventListener('pagehide', function () { if (saveT) saveNow(); });
@@ -100,11 +100,12 @@
   /* ---------- boards and history ---------- */
   function newBoard() { var b = { id: uid(), bg: 'white', bgImg: null, objs: [], hist: [], hi: -1 }; pushHist(b, true); return b; }
   function snapOf(b) { return { objs: b.objs.slice(), bg: b.bg, bgImg: b.bgImg }; }
-  function pushHist(b, first) { if (!first) { b.hist.length = b.hi + 1; } b.hist.push(snapOf(b)); if (b.hist.length > HIST) b.hist.shift(); b.hi = b.hist.length - 1; }
+  function pushHist(b, first) { if (!first) { b.hist.length = b.hi + 1; } b.hist.push(snapOf(b)); if (b.hist.length > HIST) b.hist.shift(); b.hi = b.hist.length - 1; if (!first && !quietHist && MAWB && MAWB.onChange) MAWB.onChange(b); }
+  var quietHist = false;   // true while the Live whiteboard applies changes from another device (they must not be sent back)
   function changed() { pushHist(board()); queueSave(); paintBars(); draw(); }
   function restore(b) { var s = b.hist[b.hi]; b.objs = s.objs.slice(); b.bg = s.bg; b.bgImg = s.bgImg; if (S.sel && !b.objs.some(function (o) { return o.id === S.sel; })) S.sel = null; }
-  function undo() { commitEdit(); var b = board(); if (b.hi <= 0) return; b.hi--; restore(b); queueSave(); paintBars(); draw(); say('Undone.'); }
-  function redo() { commitEdit(); var b = board(); if (b.hi >= b.hist.length - 1) return; b.hi++; restore(b); queueSave(); paintBars(); draw(); say('Redone.'); }
+  function undo() { commitEdit(); var b = board(); if (b.hi <= 0) return; b.hi--; restore(b); queueSave(); paintBars(); draw(); say('Undone.'); if (MAWB && MAWB.onChange) MAWB.onChange(b); }
+  function redo() { commitEdit(); var b = board(); if (b.hi >= b.hist.length - 1) return; b.hi++; restore(b); queueSave(); paintBars(); draw(); say('Redone.'); if (MAWB && MAWB.onChange) MAWB.onChange(b); }
   function findObj(id) { var o = board().objs; for (var i = 0; i < o.length; i++) if (o[i].id === id) return i; return -1; }
   function selObj() { if (!S.sel) return null; var i = findObj(S.sel); return i < 0 ? null : board().objs[i]; }
   function replaceObj(o) { var i = findObj(o.id); if (i >= 0) board().objs[i] = o; }
@@ -121,6 +122,7 @@
   }
   function cleanBoard(r) {
     var b = { id: typeof r.id === 'string' ? r.id : uid(), bg: BGS.some(function (x) { return x[0] === r.bg; }) ? r.bg : 'white', bgImg: null, objs: [], hist: [], hi: -1 };
+    if (r.live === true) b.live = true;   // the Live whiteboard page
     if (r.bgImg && typeof r.bgImg.key === 'string') b.bgImg = { key: r.bgImg.key.slice(0, 60), fit: ['fit', 'fill', 'center'].indexOf(r.bgImg.fit) >= 0 ? r.bgImg.fit : 'fit' };
     (Array.isArray(r.objs) ? r.objs : []).slice(0, MAXOBJS).forEach(function (o) { var c = cleanObj(o); if (c) b.objs.push(c); });
     pushHist(b, true); return b;
@@ -407,7 +409,7 @@
   function paintBars() {
     Object.keys(toolBtns).forEach(function (t) { toolBtns[t].setAttribute('aria-pressed', String(S.tool === t)); });
     var b = board(); if (!b) return; undoBtn.disabled = b.hi <= 0; redoBtn.disabled = b.hi >= b.hist.length - 1;
-    navLab.textContent = 'Board ' + (S.cur + 1) + ' of ' + S.boards.length; $('#prevBoard').disabled = S.cur === 0; $('#nextBoard').disabled = S.cur >= S.boards.length - 1; delBoardBtn.title = S.boards.length > 1 ? 'Delete this board (asks first)' : 'Clear this board (asks first)';
+    navLab.textContent = 'Board ' + (S.cur + 1) + ' of ' + S.boards.length + (b.live ? ' · Live' : ''); $('#prevBoard').disabled = S.cur === 0; $('#nextBoard').disabled = S.cur >= S.boards.length - 1; delBoardBtn.title = S.boards.length > 1 ? 'Delete this board (asks first)' : 'Clear this board (asks first)';
     zoomLab.textContent = Math.round(S.view.s * 100) + '%'; $('#bgBtn').setAttribute('aria-expanded', String(!bgPanel.hidden));
     paintOpts(); cv.style.cursor = S.tool === 'hand' || space ? 'grab' : S.tool === 'select' ? 'default' : S.tool === 'text' ? 'text' : S.tool === 'erase' ? 'cell' : 'crosshair';
   }
@@ -677,6 +679,34 @@
     exportCanvas: exportCanvas,
     pixel: function (x, y) { var c = exportCanvas(), d = c.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data; return [d[0], d[1], d[2], d[3]]; },
     hist: function () { var b = board(); return { i: b.hi, n: b.hist.length }; }
+  };
+  /* Hooks for the Live whiteboard (js/tool-whiteboard-live.js, Premium, signed-in copies only). One board page is the Live board
+     (b.live): what is drawn there is sent to the other devices on the same account, and what they draw lands there. */
+  MAWB.liveApi = {
+    idle: function () { return S.ready && !cur && !drag && !pend && !editing && !pinch; },
+    liveBoard: function () { for (var i = 0; i < S.boards.length; i++) if (S.boards[i].live) return S.boards[i]; return null; },
+    isCurrent: function (b) { return board() === b; },
+    /* the Live board, made from this board when it is empty, else a new page after the last one; shown on screen */
+    ensure: function () {
+      if (!S.ready) return null; commitEdit();
+      var lb = MAWB.liveApi.liveBoard();
+      if (!lb) {
+        if (!board().objs.length && !board().bgImg) lb = board();
+        else if (S.boards.length < MAXBOARDS) { lb = newBoard(); lb.bg = board().bg; lb.hist = []; lb.hi = -1; pushHist(lb, true); S.boards.push(lb); }
+        else lb = board();
+        lb.live = true;
+      }
+      var i = S.boards.indexOf(lb); if (i !== S.cur) { S.cur = i; S.sel = null; } paintBars(); draw(); queueSave(); return lb;
+    },
+    /* apply changes that came from another device: fn edits b.objs / b.bg; one undo step; never sent back */
+    apply: function (b, fn) {
+      fn(b); if (S.sel && b === board() && findObj(S.sel) < 0) S.sel = null;
+      quietHist = true; try { pushHist(b); } finally { quietHist = false; }
+      queueSave(); paintBars(); draw();
+    },
+    clean: function (o) { return cleanObj(o); },
+    say: function (t, bad) { say(t, bad); },
+    count: function (b) { return (b || board()).objs.length; }
   };
   buildBars(); paintBars();
   function boot(rec) {
