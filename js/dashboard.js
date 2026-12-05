@@ -589,7 +589,7 @@
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
       h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
       h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart, scoreboard, x-y grid, spinning wheel, dice, document, whiteboard' })),
-      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: "Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Tick-Tock Tower and Lily Pad Leap" })),
+      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { 'data-ma-game-list': '', text: "Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Tick-Tock Tower and Lily Pad Leap" })),
       h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })))));
   };
 
