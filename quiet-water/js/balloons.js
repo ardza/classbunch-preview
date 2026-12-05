@@ -1017,7 +1017,7 @@
             el('div', { class: 'lp-fieldset', id: 'bh_banner' },
               el('h3', { text: 'Banners on the plane' }),
               el('p', { class: 'lp-note', id: 'bh_bannerList', text: bannerSummary() }),
-              el('button', { type: 'button', class: 'lp-reset', id: 'bh_editBanners', onclick: () => Balloons.openEditor() }, 'Edit banner text')),
+              el('button', { type: 'button', class: 'lp-reset', id: 'bh_editBanners', 'data-ma-edit': 'edit-qt-banners', 'data-ma-edit-badge': 'no', onclick: () => Balloons.openEditor() }, 'Edit banner text')),
             el('button', { type: 'button', class: 'lp-reset', id: 'bhStartOver', 'aria-label': 'Start over: send the house back to the ground with no balloons', onclick: () => Balloons.startOver() }, 'Start over'),
             el('button', { class: 'lp-reset', onclick: () => { L.interval = DEFAULTS.interval; save(); draw(); } }, 'Back to 1 minute')));
         panel.querySelector('.lp-body').scrollTop = st;
@@ -1051,7 +1051,7 @@
     if (!root) return;
     const el = UI.el;
     if (!bannerBtn) {
-      bannerBtn = el('button', { type: 'button', id: 'bhBannerBtn', class: 'bh-banner-btn', 'aria-label': 'Edit banner text', 'aria-haspopup': 'dialog', onclick: () => Balloons.openEditor() },
+      bannerBtn = el('button', { type: 'button', id: 'bhBannerBtn', 'data-ma-edit': 'edit-qt-banners', 'data-ma-edit-badge': 'no', class: 'bh-banner-btn', 'aria-label': 'Edit banner text', 'aria-haspopup': 'dialog', onclick: () => Balloons.openEditor() },
         el('span', { class: 'bh-banner-btn-icon', 'aria-hidden': 'true', text: '\u270e' }),
         el('span', { class: 'bh-banner-btn-lbl', text: 'Banners' }));
       root.append(bannerBtn);
@@ -1078,6 +1078,7 @@
     if (bannerBtn) bannerBtn.setAttribute('aria-expanded', 'false');
   }
   function openBannerEditor() {
+    if (window.Store && Store.editBlocked && Store.editBlocked(true, 'edit-qt-banners')) return;   /* switch edit-qt-banners */
     const el = UI.el;
     const root = document.getElementById('app');
     if (!root) return;

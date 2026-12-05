@@ -1,0 +1,10 @@
+/* Sandy's Slice Shop (builds on css/math-games.css). */
+.ps-slice{cursor:pointer;outline:none}
+.ps-slice:hover .hit{fill:rgba(255,255,255,.28)}
+.ps-slice:focus-visible .hit{stroke:#26243A;stroke-width:12}
+.ps-ticket{transform:rotate(.8deg);text-align:center}
+.ps-tickhead{display:flex;justify-content:space-between;gap:.5rem;font-size:1.2rem;font-weight:900;color:var(--mg-teal-d);border-bottom:.25rem dashed #c9bfa5;padding-bottom:.4rem}
+.ps-frac{margin:0;font-size:clamp(3.4rem,8vw,6.4rem);font-weight:900;line-height:1;color:var(--mg-coral-d)}
+.ps-slices{margin:0;font-size:clamp(1.15rem,1.8vw,1.5rem);font-weight:800}
+.ps-count{margin:0;display:inline-flex;align-self:center;align-items:center;gap:.4rem;font-size:1.15rem;font-weight:900;background:#FFF0C2;border:.16rem solid #C99A1E;border-radius:999px;padding:.2rem .9rem}
+.ps-ticket .mg-row{justify-content:center}

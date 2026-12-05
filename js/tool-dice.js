@@ -35,6 +35,10 @@
   }
   var S = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: still works */ } }
+  /* Console switch edit-dice (Premium / Off): your own faces (Custom die) and the team names. Without the accounts scripts nothing is blocked. */
+  function blk(show) { return !!(window.MAFeatures && MAFeatures.blocked && MAFeatures.blocked('edit-dice', show)); }
+  ['#cNums', '#cVals', '#cSides', '#cList', '#quickFaces'].forEach(function (q) { var e = document.querySelector(q); if (e) { e.setAttribute('data-ma-edit', 'edit-dice'); e.setAttribute('data-ma-edit-badge', 'no'); } });
+  var customDie = document.querySelector('#kinds [data-k="custom"]'); if (customDie) customDie.setAttribute('data-ma-edit', 'edit-dice');
   function lum(hex) { var c = [1, 3, 5].map(function (k) { var v = parseInt(hex.substr(k, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function textOn(hex) { var l = lum(hex); return (1.05 / (l + .05)) >= (l + .05) / (lum('#26243A') + .05) ? '#FFFFFF' : '#26243A'; }
   function colorName(hex) { for (var i = 0; i < COLORS.length; i++) if (COLORS[i][1] === hex) return COLORS[i][0]; return 'colored'; }
@@ -218,18 +222,18 @@
     var r = e.target.closest('.dc-troll'); if (r) { rollGroup(r.dataset.t); return; }
     var d = e.target.closest('.dc-die'); if (d) rollGroup(d.dataset.group, +d.dataset.i);
   });
-  $('#teams').addEventListener('input', function (e) { var i = e.target.closest('.dc-tname'); if (!i) return; var t = +i.dataset.t; S.teams[t].name = i.value.replace(/\s+/g, ' ').slice(0, 20) || 'Team ' + (t + 1); save(); });
-  $('#teams').addEventListener('change', function (e) { var i = e.target.closest('.dc-tname'); if (!i) return; var t = +i.dataset.t; i.value = S.teams[t].name = i.value.replace(/\s+/g, ' ').trim().slice(0, 20) || 'Team ' + (t + 1); save(); });
+  $('#teams').addEventListener('input', function (e) { var i = e.target.closest('.dc-tname'); if (!i || blk(false)) return; var t = +i.dataset.t; S.teams[t].name = i.value.replace(/\s+/g, ' ').slice(0, 20) || 'Team ' + (t + 1); save(); });
+  $('#teams').addEventListener('change', function (e) { var i = e.target.closest('.dc-tname'); if (!i) return; if (blk(true)) { render(); return; } var t = +i.dataset.t; i.value = S.teams[t].name = i.value.replace(/\s+/g, ' ').trim().slice(0, 20) || 'Team ' + (t + 1); save(); });
   $('#teams').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList.contains('dc-tname')) e.target.blur(); });
   $('#modeFree').addEventListener('click', function () { S.mode = 'free'; save(); render(); });
   $('#modeTeams').addEventListener('click', function () { S.mode = 'teams'; save(); render(); });
-  $('#kinds').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; S.kind = b.dataset.k; save(); resetRolls(); render(); });
-  $('#cNums').addEventListener('click', function () { S.cmode = 'nums'; save(); resetRolls(); render(); });
-  $('#cVals').addEventListener('click', function () { S.cmode = 'vals'; save(); resetRolls(); render(); });
-  $('#cSides').addEventListener('change', function () { S.sides = Math.max(2, Math.min(100, Math.round(+this.value) || 6)); this.value = S.sides; save(); resetRolls(); render(); });
-  $('#cList').addEventListener('change', function () { S.list = this.value.slice(0, 400); save(); resetRolls(); render(); });
-  $('#cList').addEventListener('input', function () { S.list = this.value.slice(0, 400); save(); faces(); this.classList.toggle('bad', listHint); });
-  $('#quickFaces').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; S.list = b.dataset.q; save(); resetRolls(); render(); });
+  $('#kinds').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'custom' && blk(true)) return; S.kind = b.dataset.k; save(); resetRolls(); render(); });
+  $('#cNums').addEventListener('click', function () { if (blk(true)) return; S.cmode = 'nums'; save(); resetRolls(); render(); });
+  $('#cVals').addEventListener('click', function () { if (blk(true)) return; S.cmode = 'vals'; save(); resetRolls(); render(); });
+  $('#cSides').addEventListener('change', function () { if (blk(true)) { this.value = S.sides; return; } S.sides = Math.max(2, Math.min(100, Math.round(+this.value) || 6)); this.value = S.sides; save(); resetRolls(); render(); });
+  $('#cList').addEventListener('change', function () { if (blk(true)) { this.value = S.list; return; } S.list = this.value.slice(0, 400); save(); resetRolls(); render(); });
+  $('#cList').addEventListener('input', function () { if (blk(false)) return; S.list = this.value.slice(0, 400); save(); faces(); this.classList.toggle('bad', listHint); });
+  $('#quickFaces').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; if (blk(true)) return; S.list = b.dataset.q; save(); resetRolls(); render(); });
   function step(btn, fn) { $(btn).addEventListener('click', function () { fn(); save(); resetRolls(); render(); }); }
   step('#nDown', function () { S.count = Math.max(1, S.count - 1); }); step('#nUp', function () { S.count = Math.min(MAXD, S.count + 1); });
   $('#tDown').addEventListener('click', function () { S.nt = Math.max(2, S.nt - 1); save(); render(); }); $('#tUp').addEventListener('click', function () { S.nt = Math.min(MAXT, S.nt + 1); save(); render(); });

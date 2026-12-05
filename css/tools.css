@@ -451,7 +451,8 @@ body[data-doc=text] .doc-dl .only-text,body[data-doc=image] .doc-dl .only-page,b
 .wb-nav{font-weight:900;font-size:17px;min-width:8.5rem;text-align:center;color:var(--ink)}
 .wb-zoom{font-weight:900;font-size:16px;min-width:3.4rem;text-align:center;color:var(--ink)}
 .wb-board{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;background:#8A93A1}
-#wbCanvas{position:absolute;left:0;top:0;display:block;touch-action:none}
+#wbBoard{touch-action:none;-webkit-user-select:none;user-select:none}
+#wbCanvas{position:absolute;left:0;top:0;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
 .wb-edit{position:absolute;box-sizing:border-box;margin:0;border:2px dashed #1B4FD8;background:rgba(255,255,255,.4);font-family:system-ui,"Segoe UI",Arial,sans-serif;font-weight:600;resize:none;overflow:hidden;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;z-index:4;border-radius:4px}
 .wb-confirm{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:8;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--sun-l);border:3px solid var(--sun);border-radius:14px;padding:10px 16px;font-weight:800;font-size:18px;color:var(--ink);box-shadow:var(--shadow);max-width:94%}
 .wb-confirm .tbtn{min-height:48px;font-size:17px}
@@ -475,7 +476,9 @@ body[data-doc=text] .doc-dl .only-text,body[data-doc=image] .doc-dl .only-page,b
 .wb-bar-hidden .wb-bars{display:none}
 /* present mode */
 body.wb-present{overflow:hidden}
-body.wb-present .tool-head,body.wb-present .site-header,body.wb-present .site-footer,body.wb-present .wb-foot,body.wb-present .wb-np{display:none!important}
+body.wb-present .tool-head,body.wb-present .site-header,body.wb-present .wb-foot,body.wb-present .wb-np{display:none!important}
+/* a locked (Premium) page shows the lock screen with the site header, even though the whiteboard script opens in Present mode */
+html.ma-prem-page body.wb-present .site-header{display:block!important}
 body.wb-present .tools-main{padding:0;max-width:none}
 body.wb-present .wb-stage{position:fixed;inset:0;z-index:60;height:100vh;height:100dvh;border:0;border-radius:0;padding:0;background:#8A93A1}
 body.wb-present .wb-board{position:absolute;inset:0;border-radius:0}
@@ -485,8 +488,28 @@ body.wb-present .wb-btn,body.wb-present .wb-btn.wb-h{min-width:56px;min-height:5
 body.wb-present .wb-btn svg,body.wb-present .wb-btn.wb-h svg{width:32px;height:32px}
 body.wb-present .wb-lab{display:none}
 body.wb-present .wb-pr{display:inline-flex}
-body.wb-present .exit-present{top:12px;bottom:auto;right:12px;z-index:70;opacity:.8}
+body.wb-present .exit-present{top:12px;bottom:auto;right:12px;z-index:70;opacity:.8;min-height:48px;min-width:44px;font-size:16px}
 body.wb-present .wb-confirm{top:12px}
+body.wb-present .wb-bgpanel{top:64px;right:12px;left:auto;width:min(400px,calc(100% - 24px));max-height:calc(100% - 160px);z-index:80}
+body.wb-present .wb-bgpanel .tbtn,body.wb-present .wb-bgpanel .tbtn.sq{min-height:48px;min-width:44px;font-size:16px}
+body.wb-present .wb-bgh,body.wb-present .wb-bgnote{font-size:16px}
+body.wb-present #wbLiveBox{position:absolute;top:12px;left:12px;z-index:70;background:none;border:0;padding:0;max-width:calc(100vw - 24px)}
+body.wb-present .wb-live-row{max-width:100%;flex-wrap:nowrap;align-items:center}
+body.wb-present .tbtn.wb-live-btn{white-space:nowrap;height:auto;min-height:48px;max-width:100%;text-align:left;line-height:1.2}
+body.wb-present #wbLiveLab{white-space:nowrap}
+body.wb-present .wb-live-status{max-width:100%;min-width:0;overflow-wrap:break-word}
+body.wb-present #wbLive{min-height:48px}
+body.wb-present .wb-lab2{flex:none;margin:0 10px 0 4px;padding:0;white-space:nowrap;font-size:16px;line-height:1.2}
+body.wb-present .wb-colors{gap:8px;margin-left:0}
+body.wb-present .wb-sw[aria-pressed=true],body.wb-present .wb-custom[aria-pressed=true]{transform:none}
+body.wb-present .wb-sw,body.wb-present .wb-custom{width:44px;height:44px;min-width:44px;min-height:44px}
+body.wb-present .wb-custom input{min-width:44px;min-height:44px}
+/* Keep the footer legal links reachable in Present (the rest of the footer stays hidden). Same nav as the site footer, so MA_HOLD_LEGAL strips it the same way. Parked in the bottom-left chrome, above the toolbar. */
+body.wb-present .site-footer,body.wb-present.present .site-footer{display:block!important;position:fixed;left:8px;bottom:8px;right:auto;top:auto;z-index:68;margin:0;padding:0;max-width:min(22rem,calc(100vw - 24px));background:none;border:0;border-radius:0;box-shadow:none;color:var(--ink,#26243a)}
+body.wb-present .site-footer p{display:none!important}
+body.wb-present .site-footer .legal-links{margin:0;gap:0 4px;align-items:center}
+body.wb-present .site-footer .legal-links a{font-size:16px;font-weight:700;line-height:1.2;min-height:44px;min-width:44px;display:inline-flex;align-items:center;padding:0 8px;color:var(--ink,#26243a);text-decoration:underline;background:none}
+body.wb-present .site-footer:not(:has(.legal-links a)){display:none!important}
 @media (max-width:760px){
   .wb-stage{height:auto;min-height:0}
   .wb-board{flex:none;height:min(72vw,60dvh);min-height:260px}

@@ -541,7 +541,9 @@ body.resizing{user-select:none;cursor:nwse-resize}
 
 /* seasonal effects (canvas is inserted by js/season.js) */
 #seasonFx,#snowFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}
+#tumbleweedFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:28}
 body.present #seasonFx,body.present #snowFx{z-index:40}
+body.present #tumbleweedFx{z-index:45}
 .fx-toggle,.snow-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .4rem;position:relative;z-index:2;margin:.6rem 0 0;padding:.45rem .55rem;background:var(--card);border:.1rem solid var(--line);border-radius:.55rem;font-weight:700;font-size:1rem;color:var(--ink)}
 .fx-toggle input[type=checkbox],.snow-toggle input[type=checkbox]{position:static;opacity:1;inset:auto;width:1.2rem;height:1.2rem;margin:0;flex:none;accent-color:var(--teal-d);cursor:pointer}
 .fx-toggle .hint,.snow-toggle .hint{flex:1 1 100%;display:block;font-weight:600;font-size:1rem;color:var(--muted);margin:.1rem 0 0}

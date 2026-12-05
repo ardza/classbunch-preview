@@ -13,6 +13,8 @@
   function range(a, b) { return b && b !== a ? C.fmt(a) + ' – ' + C.fmt(b) : C.fmt(a); }
 
   function recompute() { cal = C.build(BASE(), user); lastToday = C.todayPT(); res = C.compute(cal, lastToday); }
+  /* Console switch edit-countdown-dates (Premium / Off): changing the district dates. Without the accounts scripts nothing is blocked. */
+  function blk(show) { return !!(window.MAFeatures && MAFeatures.blocked && MAFeatures.blocked('edit-countdown-dates', show)); }
   function persist() { C.saveUser(user); }
 
   /* ---------- results ---------- */
@@ -108,6 +110,7 @@
 
   /* ---------- edit district dates ---------- */
   function setOverride(id, field, value, baseValue) {
+    if (blk(true)) { renderEditPanel(); return; }
     var o = user.overrides[id] || (user.overrides[id] = {});
     if (C.isIso(value) && value !== baseValue) o[field] = value; else delete o[field];
     if (!Object.keys(o).length) delete user.overrides[id];
@@ -123,7 +126,7 @@
       lab.appendChild(inp); row.appendChild(lab);
     });
     var rs = el('button', 'btn small ghost', 'Use district date'); rs.type = 'button'; rs.setAttribute('aria-label', 'Reset ' + label + ' to the district date'); rs.hidden = !user.overrides[id];
-    rs.addEventListener('click', function () { delete user.overrides[id]; persist(); refreshResults(); renderEditPanel(); announce(label + ' reset to the district date'); });
+    rs.addEventListener('click', function () { if (blk(true)) return; delete user.overrides[id]; persist(); refreshResults(); renderEditPanel(); announce(label + ' reset to the district date'); });
     row.appendChild(rs); return row;
   }
   function markEdited() { document.querySelectorAll('#editDates [data-edit]').forEach(function (r) { var b = r.querySelector('button'); if (b) b.hidden = !user.overrides[r.getAttribute('data-edit')]; }); }
@@ -135,10 +138,12 @@
     cal.breaks.forEach(function (b, i) { var bb = B.breaks[i]; box.appendChild(dateRow(b.name, b.id, [{ key: 'start', label: 'First day off', current: b.start, base: bb.start }, { key: 'end', label: 'Last day off', current: b.end, base: bb.end }])); });
     cal.holidays.forEach(function (h, i) { box.appendChild(dateRow(h.name, h.id, [{ key: 'date', label: 'Date', current: h.date, base: B.holidays[i].date }])); });
     var all = el('button', 'btn ghost', 'Reset all dates to the district’s'); all.type = 'button';
-    all.addEventListener('click', function () { user.overrides = {}; persist(); refreshResults(); renderEditPanel(); announce('All dates reset to the district calendar'); });
+    all.addEventListener('click', function () { if (blk(true)) return; user.overrides = {}; persist(); refreshResults(); renderEditPanel(); announce('All dates reset to the district calendar'); });
     box.appendChild(all);
   }
+  $('#editToggle').setAttribute('data-ma-edit', 'edit-countdown-dates');
   $('#editToggle').addEventListener('click', function () {
+    if (!editing && blk(true)) return;
     editing = !editing; this.setAttribute('aria-expanded', editing ? 'true' : 'false'); this.textContent = editing ? 'Done' : 'Edit dates'; $('#editDates').hidden = !editing;
     if (editing) { renderEditPanel(); var f = $('#editDates input'); if (f) f.focus(); }
   });

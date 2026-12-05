@@ -27,6 +27,10 @@
     s.removed = clean(raw.removed); s.removeWinner = !!raw.removeWinner; s.sound = !!raw.sound; return s;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: keep working */ } }
+  /* Console switch edit-spinner (Free by default, so the wheel stays fully editable unless the console says otherwise). */
+  function blk(show) { return !!(window.MAFeatures && MAFeatures.blocked && MAFeatures.blocked('edit-spinner', show)); }
+  ['#addIn', '#manyBtn', '#clearAll'].forEach(function (q) { var e = document.querySelector(q); if (e) { e.setAttribute('data-ma-edit', 'edit-spinner'); e.setAttribute('data-ma-edit-badge', 'no'); } });
+  document.querySelectorAll('[data-list]').forEach(function (b) { b.setAttribute('data-ma-edit', 'edit-spinner'); b.setAttribute('data-ma-edit-badge', 'no'); });
   function say(t) { MATools.announce(t || ''); }
   function lum(hex) { var c = [1, 3, 5].map(function (k) { var v = parseInt(hex.substr(k, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function textOn(hex) { var l = lum(hex); return (1.05 / (l + .05)) >= (l + .05) / (lum('#26243A') + .05) ? '#FFFFFF' : '#26243A'; }
@@ -122,10 +126,10 @@
       var li = document.createElement('li'); li.className = 'sp-item'; li.style.setProperty('--ic', colorOf(i, n));
       var sw = document.createElement('span'); sw.className = 'sp-sw'; sw.setAttribute('aria-hidden', 'true');
       var inp = document.createElement('input'); inp.type = 'text'; inp.value = t; inp.maxLength = 40; inp.setAttribute('aria-label', 'Entry ' + (i + 1));
-      inp.addEventListener('change', function () { var v = inp.value.replace(/\s+/g, ' ').trim(); if (!v) { S.entries.splice(i, 1); } else S.entries[i] = v.slice(0, 40); save(); render(); draw(); });
+      inp.addEventListener('change', function () { if (blk(true)) { render(); return; } var v = inp.value.replace(/\s+/g, ' ').trim(); if (!v) { S.entries.splice(i, 1); } else S.entries[i] = v.slice(0, 40); save(); render(); draw(); });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
       var x = document.createElement('button'); x.type = 'button'; x.className = 'sp-x'; x.textContent = '\u00D7'; x.setAttribute('aria-label', 'Remove ' + t);
-      x.addEventListener('click', function () { S.entries.splice(i, 1); glowIdx = -1; save(); render(); draw(); say('Removed ' + t); });
+      x.addEventListener('click', function () { if (blk(true)) return; S.entries.splice(i, 1); glowIdx = -1; save(); render(); draw(); say('Removed ' + t); });
       li.appendChild(sw); li.appendChild(inp); li.appendChild(x); list.appendChild(li);
     });
     $('#count').textContent = n + (n === 1 ? ' entry' : ' entries');
@@ -134,6 +138,7 @@
     $('#clearAll').disabled = !n;
   }
   function addMany(arr) {
+    if (blk(true)) return 0;
     var added = 0; clean(arr).forEach(function (t) { if (S.entries.length < MAX_ENTRIES) { S.entries.push(t); added++; } });
     if (added) { glowIdx = -1; save(); render(); draw(); say(added + ' added'); } return added;
   }
@@ -149,6 +154,7 @@
 
   /* quick lists and clear (confirm when something would be lost) */
   function ask(kind, opener) {
+    if (blk(true)) return;
     pendingList = kind; lastFocus = opener;
     $('#modalTitle').textContent = kind === 'clear' ? 'Clear all entries?' : 'Replace the entries?';
     $('#modalText').textContent = kind === 'clear' ? 'The wheel will be empty.' : 'The entries on the wheel will be replaced by ' + NAMES[kind] + '.';
@@ -157,11 +163,12 @@
   }
   function closeModal() { $('#modal').hidden = true; pendingList = null; if (lastFocus) lastFocus.focus(); }
   function applyList(kind) {
+    if (blk(false)) return;
     S.entries = kind === 'clear' ? [] : LISTS[kind].slice(); S.removed = []; glowIdx = -1; save(); render(); draw();
     bannerSet(kind === 'names' ? 'Type or paste your class names' : kind === 'clear' ? 'Add some entries' : 'Tap the wheel or press SPIN', null);
     if (kind === 'names' || kind === 'clear') $('#addIn').focus();
   }
-  document.querySelectorAll('[data-list]').forEach(function (b) { b.addEventListener('click', function () { if (S.entries.length || S.removed.length) ask(b.dataset.list, b); else applyList(b.dataset.list); }); });
+  document.querySelectorAll('[data-list]').forEach(function (b) { b.addEventListener('click', function () { if (blk(true)) return; if (S.entries.length || S.removed.length) ask(b.dataset.list, b); else applyList(b.dataset.list); }); });
   $('#clearAll').addEventListener('click', function () { ask('clear', this); });
   $('#modalNo').addEventListener('click', closeModal);
   $('#modal').addEventListener('pointerdown', function (e) { if (e.target === this) closeModal(); });

@@ -43,6 +43,7 @@
       this.save(); UI.syncGoalSeg && UI.syncGoalSeg();
     },
     setData(d) {
+      if (Store.editBlocked(false)) return;
       this.data = Store.migrate(d); Store.saveData(this.data);
       const ids = new Set(this.data.words.map(w => w.id));
       const S = this.engine.S;

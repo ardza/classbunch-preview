@@ -103,7 +103,10 @@
     var prev = document.getElementById('namePreview'), nn = document.getElementById('nameNote');
     function show() { prev.textContent = N.school(); }
     inp.value = N.isDefault() ? '' : N.get(); show();
+    inp.setAttribute('data-ma-edit', 'edit-teacher-name'); inp.setAttribute('data-ma-edit-badge', 'no'); document.getElementById('nameReset').setAttribute('data-ma-edit', 'edit-teacher-name');
+    function nameBlocked() { var F = window.MAFeatures; return !!(F && F.blocked && F.blocked('edit-teacher-name', false)); }
     inp.addEventListener('input', function () {
+      if (nameBlocked()) { inp.value = N.isDefault() ? '' : N.get(); show(); return; }
       var used = N.set(inp.value); show();
       nn.textContent = inp.value.trim() ? 'Saved. The top bar now reads “' + N.school() + '”.' : 'Blank, so the default name is used.';
     });

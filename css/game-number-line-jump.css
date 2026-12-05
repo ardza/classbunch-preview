@@ -1,0 +1,18 @@
+/* Lily Pad Leap (builds on css/math-games.css). */
+.nl-stage{grid-template-columns:minmax(0,1fr);gap:.6rem;align-items:start}
+.nl-prompt{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4rem 1.2rem;text-align:center}
+.nl-lead{margin:0;font-size:clamp(1.2rem,2.2vw,1.7rem);font-weight:900;color:var(--mg-teal-d)}
+.nl-target{display:inline-flex;align-items:center;justify-content:center;margin:0;min-width:7rem;padding:0 1.4rem .2rem;background:#fff;border:.3rem solid var(--mg-ink);border-radius:1.6rem;box-shadow:0 .4rem 0 rgba(38,36,58,.16);font-size:clamp(2.8rem,5.5vw,4.4rem);line-height:1.15;font-weight:900;color:var(--mg-coral-d);font-variant-numeric:tabular-nums}
+.nl-target.long{font-size:clamp(2.2rem,4.4vw,3.4rem)}
+.nl-scroll{overflow-x:hidden;border-radius:1rem;max-width:min(100%,calc((100vh - 23rem) * 1000 / 520));min-width:0;width:100%;justify-self:center}
+@media (max-height:700px){.nl-scroll{max-width:100%}}
+.nl-board{position:relative;min-width:0;width:100%}
+.nl-board svg{display:block;width:100%;height:auto;aspect-ratio:1000/520}
+.nl-pads{position:absolute;inset:0}
+.nl-pad{position:absolute;top:75.4%;width:44px;height:52px;min-width:44px;transform:translate(-50%,-50%);margin:0;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.nl-pad:hover:not(:disabled){background:rgba(255,201,74,.35)}
+.nl-pad:focus-visible{outline:.25rem solid var(--mg-ink);outline-offset:.1rem}
+.nl-pad:disabled{cursor:default}
+.nl-after{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem 1.2rem;min-height:3.2rem;text-align:center}
+@media (min-width:1100px){.nl-pad{width:5.2%;height:72px}}
+.nl-scroll:focus-visible{outline:.25rem solid var(--mg-ink);outline-offset:.15rem}

@@ -27,6 +27,8 @@
     return s;
   }
   var S = load();
+  /* Console switch edit-scoreboard (Premium / Off): renaming the tables and teams. Scores can always be changed. */
+  function blk(show) { return !!(window.MAFeatures && MAFeatures.blocked && MAFeatures.blocked('edit-scoreboard', show)); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: keep working in memory */ } }
   function say(t) { MATools.announce(t || ''); }
   function word() { return S.mode === 'teams' ? 'Team' : 'Table'; }
@@ -71,7 +73,8 @@
     });
     var conf = el('div', 'sb-confetti'); conf.setAttribute('aria-hidden', 'true');
     c.appendChild(head); c.appendChild(pal); c.appendChild(mid); c.appendChild(btns); c.appendChild(conf);
-    inp.addEventListener('input', function () { S.groups[i].name = inp.value.slice(0, 20); save(); c.setAttribute('aria-label', nameOf(i)); fixButtonLabels(i); });
+    inp.setAttribute('data-ma-edit', 'edit-scoreboard'); inp.setAttribute('data-ma-edit-badge', 'no');
+    inp.addEventListener('input', function () { if (blk(false)) { inp.value = nameOf(i); return; } S.groups[i].name = inp.value.slice(0, 20); save(); c.setAttribute('aria-label', nameOf(i)); fixButtonLabels(i); });
     inp.addEventListener('change', function () { fixName(i); });
     inp.addEventListener('blur', function () { fixName(i); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
@@ -82,6 +85,7 @@
   }
   function badge(cls, icon, text) { var b = el('span', 'sb-badge ' + cls); b.appendChild(el('span', 'ic', icon)); b.lastChild.setAttribute('aria-hidden', 'true'); b.appendChild(el('span', 't', text)); return b; }
   function fixName(i) {
+    if (blk(false)) { var c0 = cards[i]; if (c0) c0._.inp.value = nameOf(i); return; }
     var g = S.groups[i], t = (g.name || '').replace(/\s+/g, ' ').trim(), c = cards[i];
     g.name = (t === defName(i)) ? '' : t; save();
     if (c) { c._.inp.value = nameOf(i); c.setAttribute('aria-label', nameOf(i)); fixButtonLabels(i); }

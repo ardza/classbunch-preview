@@ -81,6 +81,10 @@
     if (type === 'notes') out.notes.forEach(function (n) { if (NOTE_COLORS.indexOf(n.color) < 0) n.color = 'yellow'; });
     return out;
   }
+  /* Console switches (Premium / Off) for editing: a person who is locked out, or a switch that is Off, cannot change things.
+     Without the accounts scripts nothing is blocked. */
+  function blk(key, show) { return !!(window.MAFeatures && MAFeatures.blocked && MAFeatures.blocked(key, show)); }
+  var WIDGET_EDIT = { focus: 'edit-widget-focus', agenda: 'edit-widget-agenda', notes: 'edit-widget-notes', picker: 'edit-widget-picker', jobs: 'edit-widget-jobs', countdown: 'edit-widget-countdown' };
   function mk(type, size) { return { id: uid(), type: type, size: size || TYPES[type].size, d: TYPES[type].init() }; }
   function sanitizeLayout(arr) {
     var seen = {}, singles = {}, out = [];
@@ -257,7 +261,7 @@
     }
     if (!isHeader) {
       var head = h('div', { class: 'card-head' }, h('h2', { id: 'h-' + it.id, text: title }));
-      if (T.editable) head.appendChild(h('div', { class: 'card-actions' }, iconBtn('edit' + (isEd ? ' on' : ''), (isEd ? 'Done editing ' : 'Edit ') + title, isEd ? '✓' : '✎', function () { editing[it.id] = !editing[it.id]; rerender(it.id, isEd ? null : '.edit-first'); }, { 'aria-pressed': isEd ? 'true' : 'false' })));
+      if (T.editable) head.appendChild(h('div', { class: 'card-actions' }, iconBtn('edit' + (isEd ? ' on' : ''), (isEd ? 'Done editing ' : 'Edit ') + title, isEd ? '✓' : '✎', function () { var wk = WIDGET_EDIT[it.type]; if (!editing[it.id] && wk && blk(wk, true)) return; editing[it.id] = !editing[it.id]; rerender(it.id, isEd ? null : '.edit-first'); }, WIDGET_EDIT[it.type] ? { 'aria-pressed': isEd ? 'true' : 'false', 'data-ma-edit': WIDGET_EDIT[it.type], 'data-ma-edit-badge': 'no' } : { 'aria-pressed': isEd ? 'true' : 'false' })));
       sec.appendChild(head);
     }
     sec.appendChild(body); return sec;
@@ -278,6 +282,7 @@
 
   /* ---------- arrange: move, size, remove, add ---------- */
   function moveTo(id, to) {
+    if (blk('edit-dashboard-layout', true)) return;
     var i = state.layout.indexOf(inst(id)); if (i < 0) return; to = Math.max(0, Math.min(state.layout.length - 1, to)); if (to === i) return;
     var it = state.layout.splice(i, 1)[0]; state.layout.splice(to, 0, it); save(); renderGrid();
     var hd = $('.card[data-id="' + id + '"] .drag-handle'); if (hd) hd.focus();
@@ -285,6 +290,7 @@
   }
   function moveBy(id, d) { var i = state.layout.indexOf(inst(id)); if (i >= 0) moveTo(id, i + d); }
   function setSize(id, z) {
+    if (blk('edit-dashboard-layout', true)) return;
     var it = inst(id); if (!it || (it.size === z && !it.w && !it.h)) return; it.size = z; delete it.w; delete it.h; save();
     var c = $('.card[data-id="' + id + '"]', grid);
     if (c) { applyDims(c, it); syncSizeBtns(c, it); }
@@ -297,6 +303,7 @@
     t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 12000);
   }
   function removeInst(id) {
+    if (blk('edit-dashboard-layout', true)) return;
     var it = inst(id); if (!it) return; var i = state.layout.indexOf(it), title = titleOf(it);
     state.layout.splice(i, 1); delete editing[id]; save(); renderGrid();
     var next = state.layout[Math.min(i, state.layout.length - 1)], f = next && $('.card[data-id="' + next.id + '"] .drag-handle'); if (f) f.focus(); else { var ab = $('#addBtn'); if (ab) ab.focus(); }
@@ -304,9 +311,10 @@
     toast('Removed ' + title + '.', function () { if (state.layout.some(function (x) { return x.type === it.type && TYPES[it.type].single; })) return; state.layout.splice(Math.min(i, state.layout.length), 0, it); save(); renderGrid(); renderLibrary(); announce(title + ' restored'); });
   }
   function addType(type) {
+    if (blk('edit-dashboard-layout', true)) return;
     var T = TYPES[type]; if (T.single && state.layout.some(function (x) { return x.type === type; })) return;
     var it = mk(type), pos = type === 'header' ? 0 : state.layout.length;
-    if (type === 'countdown' && state.layout.some(function (x) { return x.type === 'countdown'; })) { it.d.items = []; editing[it.id] = true; }   // a second countdown card starts by asking what to count down to
+    if (type === 'countdown' && state.layout.some(function (x) { return x.type === 'countdown'; })) { it.d.items = []; editing[it.id] = !blk('edit-widget-countdown', false); }   // a second countdown card starts by asking what to count down to
     state.layout.splice(pos, 0, it); save(); renderGrid(); renderLibrary();
     var c = $('.card[data-id="' + it.id + '"]'); if (c) { c.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); var hd = $('.drag-handle', c); if (hd) hd.focus({ preventScroll: true }); }
     announce(titleOf(it) + ' added'); toast('Added ' + titleOf(it) + '.');
@@ -413,8 +421,8 @@
   BUILD.timer = function (it) {
     var T = it.d, pid = 'tm-' + it.id;
     var presets = h('div', { class: 'chips', role: 'group', 'aria-label': 'Timer length in minutes' });
-    [1, 5, 10].forEach(function (m) { presets.appendChild(h('button', { type: 'button', class: 'chip' + (T.mins === m ? ' on' : ''), 'aria-pressed': T.mins === m ? 'true' : 'false', text: m + ' min', onclick: function () { setMins(it, m); } })); });
-    var custom = h('input', { type: 'number', id: pid + '-in', min: '1', max: '180', value: String(T.mins), 'aria-label': 'Custom timer minutes' });
+    [1, 5, 10].forEach(function (m) { presets.appendChild(h('button', { type: 'button', class: 'chip' + (T.mins === m ? ' on' : ''), 'aria-pressed': T.mins === m ? 'true' : 'false', text: m + ' min', 'data-ma-edit': 'edit-timer-presets', 'data-ma-edit-badge': 'no', onclick: function () { setMins(it, m); } })); });
+    var custom = h('input', { type: 'number', id: pid + '-in', min: '1', max: '180', value: String(T.mins), 'aria-label': 'Custom timer minutes', 'data-ma-edit': 'edit-timer-presets', 'data-ma-edit-badge': 'no' });
     custom.addEventListener('change', function () { setMins(it, Math.max(1, Math.min(180, parseInt(custom.value, 10) || 5))); });
     var chk = h('input', { type: 'checkbox' }); chk.checked = !!T.sound; chk.addEventListener('change', function () { T.sound = chk.checked; save(); if (chk.checked) chime(true); });
     var art = h('div', { class: 'ring-art', 'aria-hidden': 'true' });
@@ -427,7 +435,7 @@
       h('div', { class: 'timer-opts' }, h('label', { class: 'inline', for: pid + '-in', text: 'Custom minutes' }), custom, h('label', { class: 'check' }, chk, h('span', { text: 'Chime' }))));
     var c = card(it, body); return c;
   };
-  function setMins(it, m) { var T = it.d; T.mins = m; T.running = false; T.done = false; T.rem = m * 60000; save(); rerender(it.id, '.t-go'); }
+  function setMins(it, m) { if (blk('edit-timer-presets', true)) { rerender(it.id, '.t-go'); return; } var T = it.d; T.mins = m; T.running = false; T.done = false; T.rem = m * 60000; save(); rerender(it.id, '.t-go'); }
   function toggleTimer(it) {
     var T = it.d;
     if (T.running) { T.rem = Math.max(0, T.endAt - Date.now()); T.running = false; }
@@ -581,7 +589,7 @@
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
       h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
       h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart, scoreboard, x-y grid, spinning wheel, dice, document, whiteboard' })),
-      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: 'Matching, Password, Word Guess, Word Scramble and Bingo' })),
+      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: "Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Tick-Tock Tower and Lily Pad Leap" })),
       h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })))));
   };
 
@@ -704,11 +712,13 @@
   /* ---------- edit dashboard: library, erase content, sample content ---------- */
   var editBar = $('#editBar'), lib = $('#library'), editBtn = $('#editBtn');
   function setLayoutEdit(on) {
+    if (on && blk('edit-dashboard-layout', true)) return;
     layoutEdit = on; editBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); editBtn.textContent = on ? 'Done editing' : 'Edit dashboard';
     editBar.hidden = !on; if (!on) { lib.hidden = true; $('#addBtn').setAttribute('aria-expanded', 'false'); }
     document.body.classList.toggle('editing-layout', on); renderGrid(); announce(on ? 'Edit mode on. Use the handles to drag or the arrow keys to reorder widgets.' : 'Edit mode off');
     if (on) { renderLayouts(); var a = $('#addBtn'); if (a) a.focus(); }
   }
+  editBtn.setAttribute('data-ma-edit', 'edit-dashboard-layout');
   editBtn.addEventListener('click', function () { setLayoutEdit(!layoutEdit); });
   $('#editDone').addEventListener('click', function () { setLayoutEdit(false); editBtn.focus(); });
   $('#addBtn').addEventListener('click', function () { var o = lib.hidden; lib.hidden = !o; this.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) { renderLibrary(); var f = $('.lib-add:not([disabled])', lib); if (f) f.focus(); } });

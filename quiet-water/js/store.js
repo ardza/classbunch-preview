@@ -16,8 +16,20 @@
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full / blocked */ } }
   const clone = o => JSON.parse(JSON.stringify(o));
 
+  /* Editing word lists and units is Premium (admin switch "edit-qt-words" by default, other editors pass their own key; admins and Premium plans always may). The account scripts
+     (window.MAFeatures / window.MASwitches) only exist on account-enabled pages; without them nothing is gated. A switch that is Off
+     blocks it for everybody. Returns true when blocked; with showDialog it opens the Premium dialog for a locked person. */
+  function editBlocked(showDialog, key) {
+    key = key || 'edit-qt-words';
+    const F = window.MAFeatures, Sw = window.MASwitches;
+    if (Sw && typeof Sw.isOff === 'function' && Sw.isOff(key)) return true;
+    if (Sw && typeof Sw.isSoon === 'function' && Sw.isSoon(key)) { if (showDialog && typeof Sw.showSoon === 'function') Sw.showSoon(key); return true; }
+    if (F && typeof F.locked === 'function' && F.locked(key)) { if (showDialog && typeof F.showModal === 'function') F.showModal(key); return true; }
+    return false;
+  }
+
   const Store = {
-    GOALS, PACES, DEF_SETTINGS,
+    GOALS, PACES, DEF_SETTINGS, editBlocked,
     settings() {
       const s = Object.assign(clone(DEF_SETTINGS), read(K.settings, {}));
       if ('scene' in s) { delete s.scene; write(K.settings, s); }   // migrate: old builds stored a scene choice
@@ -32,7 +44,7 @@
     defaultData() { return Store.migrate(clone(window.Chapters ? window.Chapters.current().data : window.WATER_DEFAULT)); },
     migrate(d) {
       if (!d || typeof d !== 'object') return d;
-      const fallback = (window.Chapters && Chapters.current().data && Chapters.current().data.title) || 'Water - Part 1';
+      const fallback = (window.Chapters && Chapters.current().data && Chapters.current().data.title) || 'Water - Topic words';
       const out = { title: d.title || fallback, words: [] };
       for (const w of (d.words || [])) {
         if (!w) continue;
@@ -50,8 +62,8 @@
       if (d.scenes || (d.words[0] && 'scene' in d.words[0])) write(Store.dataKey(), m);
       return m;
     },
-    saveData(d) { if (window.Chapters && Chapters.current().custom) return; write(Store.dataKey(), Store.migrate(d)); },
-    resetData() { try { localStorage.removeItem(Store.dataKey()); } catch (e) {} },
+    saveData(d) { if (editBlocked(false)) return; if (window.Chapters && Chapters.current().custom) return; write(Store.dataKey(), Store.migrate(d)); },
+    resetData() { if (editBlocked(false)) return; try { localStorage.removeItem(Store.dataKey()); } catch (e) {} },
     isCustom() { return !!read(Store.dataKey(), null); },
     validate(d) {
       if (!d || typeof d !== 'object' || !Array.isArray(d.words)) return 'This file does not look like a word list (no "words").';

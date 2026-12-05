@@ -6,7 +6,7 @@
    sequence number it saw. Every 1.2 s while active, 2 s when quiet; backs off on errors and when the server says 429.
    Pictures: the picture itself is shrunk here (longest side 1600 px, WebP or JPEG, aiming under 400 KB) and sent once with
    wb-live-img-put; then a normal put {t:'image', key, x, y, w, h} moves it around like any other item. Other devices fetch it
-   with GET wb-live-img (same account only) and keep it in their own IndexedDB. A picture background stays on this device.
+   with GET wb-live-img (same account only) and keep it in their own IndexedDB. A picture used as the page background uses the same path (upload the picture, then a bg event carries {key, fit}).
    Test hook: MAWB.live. */
 (function () {
   'use strict';
@@ -24,25 +24,32 @@
     up: {}, upTries: {}, upBusy: false, down: [], downBusy: {}, downDone: {}, downWait: 0, downTimer: 0, imgsUp: 0, imgsDown: 0
   };
 
-  /* ---------- UI: the Live switch next to Present, plus a small chip on the board for Present mode ---------- */
+  /* ---------- UI: the Live On/Off switch (green light when connected) and a ? tip, in the header and in Present ---------- */
   var css = [
-    '.wb-live{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}',
+    '.wb-live{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;position:relative;background:none;border:0;padding:0}',
     '.wb-live[hidden]{display:none!important}',
+    '.wb-live-row{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;background:none}',
     '.tbtn.wb-live-btn{min-height:48px;min-width:44px;font-size:18px;gap:8px}',
     '.wb-live-dot{width:14px;height:14px;border-radius:50%;background:#9aa3ad;box-shadow:inset 0 0 0 2px #0002;flex:none}',
-    '.wb-live-btn[aria-pressed=true] .wb-live-dot{background:#3ddc6a}',
-    '.wb-live[data-state=reconnecting] .wb-live-dot,.wb-live[data-state=connecting] .wb-live-dot{background:#f2c200}',
-    '.wb-live-status{font-size:16px;font-weight:700;color:var(--ink,#26243a)}',
-    '.wb-live[data-state=connected] .wb-live-status{color:#176b3a}',
-    '.wb-live[data-state=reconnecting] .wb-live-status,.wb-live[data-state=error] .wb-live-status{color:#9a3a00}',
+    '.wb-live[data-state=connected] .wb-live-dot{background:#3ddc6a}',
+    '.wb-live[data-state=connecting] .wb-live-dot,.wb-live[data-state=reconnecting] .wb-live-dot,.wb-live[data-state=error] .wb-live-dot{background:#f2c200}',
+    '.wb-live-status{font-size:16px;font-weight:700;line-height:1.3;color:#9a3a00;max-width:min(22rem,calc(100vw - 24px));min-width:0;overflow-wrap:anywhere;background:none}',
+    '.wb-live-status:empty{display:none}',
     '.wb-live-btn.ma-locked{border-style:dashed}',
     '.wb-live-lock{font:700 16px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff3c4;color:#5a4300;border:2px solid #e0b100;border-radius:999px;padding:3px 10px;white-space:nowrap}',
-    '.wb-live-chip{position:absolute;top:10px;right:10px;z-index:5;display:inline-flex;align-items:center;gap:8px;font:800 16px/1 system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:#176b3a;border:2px solid #176b3a;border-radius:999px;padding:6px 12px;pointer-events:none;box-shadow:0 2px 8px #0003}',
-    '.wb-live-chip[hidden]{display:none!important}',
-    '.wb-live-chip i{width:12px;height:12px;border-radius:50%;background:#3ddc6a}',
-    '.wb-live-chip[data-state=reconnecting]{color:#9a3a00;border-color:#9a3a00}.wb-live-chip[data-state=reconnecting] i{background:#f2c200}'
+    '.tbtn.wb-live-help{min-width:44px;min-height:44px;width:44px;height:44px;padding:0;margin:0;border:0;background:transparent;box-shadow:none;border-radius:0;flex:none;display:inline-flex;align-items:center;justify-content:center}',
+    '.tbtn.wb-live-help:hover,.tbtn.wb-live-help:focus{background:transparent;box-shadow:none}',
+    '.wb-live-help-mark{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;line-height:1;color:var(--teal-d,#0a6);background:color-mix(in srgb, #fff 82%, var(--teal-d, #0a6) 18%)}',
+    '.wb-live-tip{position:absolute;top:calc(100% + 8px + var(--wb-exit-shift, 0px));left:0;z-index:90;width:min(22rem,calc(100vw - 24px));padding:12px 14px;font-size:16px;font-weight:700;line-height:1.4;background:var(--card,#fff);color:var(--ink,#26243a);border:2px solid var(--teal-d,#0a6);border-radius:14px;box-shadow:0 6px 24px #0005}',
+    '.wb-live-tip[hidden]{display:none!important}',
+    '#wbLiveTipText{margin:0}',
+    '#wbLiveTipBug{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;min-height:44px;min-width:44px;padding:0 14px;font-size:16px;font-weight:700;line-height:1.2;font-family:inherit;border:2px solid var(--teal-d,#0a6);border-radius:12px;background:var(--card,#fff);color:var(--teal-d,#0a6);cursor:pointer}',
+    '#wbLiveTipBug[hidden]{display:none!important}',
+    'body.wb-present .tbtn.wb-live-help{min-width:44px;min-height:44px;width:44px;height:44px;border:0;background:transparent}',
+    'body.wb-present .wb-live-help-mark{width:32px;height:32px;font-size:16px;background:color-mix(in srgb, #fff 76%, var(--teal-d, #0a6) 24%)}',
+    'body.wb-present .wb-live-tip{font-size:16px;z-index:90}'
   ].join('\n');
-  var box, btn, lab, stat, lock, chip;
+  var box, btn, lab, stat, lock, help, tip, tipBug, tipSticky, tipCloseT;
   function build() {
     if (box) return;
     var sty = document.createElement('style'); sty.id = 'wbLiveCss'; sty.textContent = css; document.head.appendChild(sty);
@@ -54,34 +61,121 @@
     lock = document.createElement('span'); lock.className = 'wb-live-lock'; lock.textContent = '🔒 Premium'; lock.hidden = true;
     btn.appendChild(dot); btn.appendChild(lab); btn.appendChild(lock);
     stat = document.createElement('span'); stat.className = 'wb-live-status'; stat.id = 'wbLiveStatus'; stat.setAttribute('role', 'status'); stat.setAttribute('aria-live', 'polite');
-    box.appendChild(btn); box.appendChild(stat);
+    help = document.createElement('button'); help.type = 'button'; help.className = 'tbtn wb-live-help'; help.id = 'wbLiveHelp';
+    var helpMark = document.createElement('span'); helpMark.className = 'wb-live-help-mark'; helpMark.setAttribute('aria-hidden', 'true'); helpMark.textContent = '?';
+    help.appendChild(helpMark);
+    help.setAttribute('aria-label', 'What is Live?');
+    help.setAttribute('aria-expanded', 'false');
+    help.setAttribute('aria-controls', 'wbLiveTip');
+    tip = document.createElement('div'); tip.className = 'wb-live-tip'; tip.id = 'wbLiveTip'; tip.setAttribute('role', 'region'); tip.setAttribute('aria-label', 'What is Live?'); tip.hidden = true;
+    var tipText = document.createElement('p'); tipText.id = 'wbLiveTipText';
+    tipText.textContent = 'Live shares Board 1 between your devices. Sign in on your computer and your iPad, turn Live on for both, and anything you draw or add to Board 1 shows up on the other screen in a second or two. Other boards stay on the device where you made them.';
+    tipBug = document.createElement('button'); tipBug.type = 'button'; tipBug.id = 'wbLiveTipBug'; tipBug.hidden = true;
+    tipBug.textContent = 'Report a Bug';
+    tip.appendChild(tipText); tip.appendChild(tipBug);
+    var row = document.createElement('div'); row.className = 'wb-live-row';
+    row.appendChild(btn); row.appendChild(help);
+    box.appendChild(row); box.appendChild(stat); box.appendChild(tip);
     var acts = $('#wbHead .tool-actions'); if (acts) acts.insertBefore(box, acts.firstChild); else document.body.appendChild(box);
-    chip = document.createElement('div'); chip.className = 'wb-live-chip'; chip.id = 'wbLiveChip'; chip.hidden = true; chip.setAttribute('aria-hidden', 'true');
-    chip.appendChild(document.createElement('i')); chip.appendChild(document.createTextNode('Live'));
-    var host = $('#wbBoard'); if (host) host.appendChild(chip);
+    /* Present mode hides the page header: keep the Live switch on the board so it can still be turned on. */
+    if (document.body.classList.contains('wb-present')) { var stage = $('#wbStage'); if (stage) stage.appendChild(box); }
     btn.addEventListener('click', function () {
       if (locked()) { if (window.MAFeatures && window.MAFeatures.showModal) window.MAFeatures.showModal(KEY); return; }
       st.on ? turnOff(true) : turnOn(true);
     });
+    function hasBugReport() { return !!(window.MABugReport && typeof window.MABugReport.open === 'function'); }
+    function syncBugLink() { if (tipBug) tipBug.hidden = !hasBugReport(); }
+    function cancelTipClose() { if (tipCloseT) { clearTimeout(tipCloseT); tipCloseT = 0; } }
+    function openTip(sticky) {
+      if (!tip) return;
+      cancelTipClose();
+      syncBugLink();
+      if (sticky) tipSticky = true;
+      tip.hidden = false;
+      help.setAttribute('aria-expanded', 'true');
+    }
+    function closeTip() {
+      if (!tip) return;
+      cancelTipClose();
+      tipSticky = false;
+      tip.hidden = true;
+      help.setAttribute('aria-expanded', 'false');
+    }
+    function maybeCloseFromPointer() {
+      if (tipSticky) return;
+      cancelTipClose();
+      tipCloseT = setTimeout(function () {
+        tipCloseT = 0;
+        if (tipSticky) return;
+        if ((help && help.matches(':hover')) || (tip && !tip.hidden && tip.matches(':hover'))) return;
+        if (document.activeElement === help || (tip && tip.contains(document.activeElement))) return;
+        closeTip();
+      }, 150);
+    }
+    help.addEventListener('mouseenter', function () { openTip(false); });
+    tip.addEventListener('mouseenter', function () { if (!tip.hidden) openTip(tipSticky); });
+    help.addEventListener('mouseleave', maybeCloseFromPointer);
+    tip.addEventListener('mouseleave', maybeCloseFromPointer);
+    help.addEventListener('focus', function () { openTip(false); });
+    help.addEventListener('blur', function () { setTimeout(function () { if (!tipSticky && document.activeElement !== help && (!tip || !tip.contains(document.activeElement))) closeTip(); }, 0); });
+    help.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (tip && !tip.hidden && tipSticky) closeTip(); else openTip(true);
+    });
+    tipBug.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (!hasBugReport()) return;
+      closeTip();
+      window.MABugReport.open();
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (!tip || tip.hidden) return;
+      if (help.contains(e.target) || tip.contains(e.target)) return;
+      closeTip();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !tip || tip.hidden) return;
+      closeTip();
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   }
   function signedIn() { return !!(A() && A().user); }
   function switchedOff() { return !!(window.MASwitches && (window.MASwitches.isOff(KEY) || window.MASwitches.isOff('tool-whiteboard'))); }
   function locked() { return !(A() && A().can && A().can(KEY)); }
-  var TEXT = { off: 'Live is off', connecting: 'Live, connecting…', connected: 'Live, connected', paused: 'Paused (tab hidden)', reconnecting: 'Live, reconnecting…', locked: 'Live is part of Premium', error: '' };
   function setStatus(s, msg) {
     st.status = s; if (!box) return;
     box.setAttribute('data-state', s);
-    stat.textContent = msg || TEXT[s] || '';
+    /* Visible note only when something is wrong — never a connected tagline. */
+    var note = '';
+    if (s === 'error') note = msg || '';
+    else if (s === 'reconnecting') note = msg || 'Connection dropped. Trying again…';
+    stat.textContent = note;
     var on = st.on && s !== 'locked';
-    btn.setAttribute('aria-pressed', String(on)); lab.textContent = s === 'locked' ? 'Live' : on ? 'Live: On' : 'Live: Off';
+    btn.setAttribute('aria-pressed', String(on));
+    var labText = 'Live: Off';
+    if (s === 'locked') labText = 'Live';
+    else if (on && s === 'reconnecting') labText = 'Live: Reconnecting';
+    else if (on && s === 'connecting') labText = 'Live: Connecting';
+    else if (on) labText = 'Live: On';
+    lab.textContent = labText;
     lock.hidden = s !== 'locked'; btn.classList.toggle('ma-locked', s === 'locked');
-    btn.setAttribute('aria-label', s === 'locked' ? 'Live whiteboard (Premium feature)' : on ? 'Live is on. Turn Live off' : 'Turn Live on');
-    chip.hidden = !(on && (s === 'connected' || s === 'reconnecting')); chip.setAttribute('data-state', s);
+    var aria;
+    if (s === 'locked') aria = 'Live (Premium feature)';
+    else if (!on) aria = 'Live: Off. Turn Live on';
+    else if (s === 'reconnecting') aria = 'Live: Reconnecting. Turn Live off';
+    else if (s === 'connecting') aria = 'Live: Connecting. Turn Live off';
+    else if (s === 'error') aria = 'Live: On, not connected. Turn Live off';
+    else if (s === 'paused') aria = 'Live: On, paused. Turn Live off';
+    else if (s === 'connected') aria = 'Live: On, connected. Turn Live off';
+    else aria = 'Live: On. Turn Live off';
+    btn.setAttribute('aria-label', aria);
+    if (window.MAWB && typeof window.MAWB.placePresentChrome === 'function') window.MAWB.placePresentChrome();
   }
   /* show / hide / lock the switch as the account state changes */
   function refreshUi() {
     build();
-    if (!signedIn() || switchedOff()) { if (st.on) turnOff(false); box.hidden = true; return; }
+    if (!signedIn() || switchedOff()) { if (st.on) turnOff(false); box.hidden = true; if (window.MAWB && window.MAWB.placePresentChrome) window.MAWB.placePresentChrome(); return; }
     box.hidden = false;
     if (locked()) { if (st.on) turnOff(false); setStatus('locked'); return; }
     if (st.status === 'locked') setStatus('off');
@@ -97,7 +191,7 @@
     st.on = true; st.fails = 0; st.lastAct = Date.now(); if (user) pref(true);
     if (!st.joined) { st.seq = 0; st.base = {}; st.baseN = 0; st.baseBg = b.bg; st.joinClear = false; st.inbox = []; }
     setStatus(document.hidden ? 'paused' : 'connecting');
-    if (user) L.say('Live is on. This board shows on your other screens signed into this account.');
+    if (user) L.say('Live is on. Board 1 shows on your other screens signed into this account.');
     schedule(0); setTimeout(pull, 0);
   }
   function turnOff(user) {
@@ -163,6 +257,7 @@
     if (err === 'bad_event' && typeof j.index === 'number' && ops[j.index]) { commitOp(ops[j.index]); schedule(200); return; }   // skip the one change the server will never take
     if (err === 'too_big' && typeof j.index === 'number' && ops[j.index]) { commitOp(ops[j.index]); L.say('One item was too big to send live.', true); schedule(200); return; }
     if (err === 'board_full') { st.blockPush = true; setStatus('error', 'The live board is full. Clear it to keep going.'); schedule(QUIET_MS); return; }
+    if (err === 'too_many_boards') { st.blockPush = true; var tm = (j && j.message) || 'You have 25 saved boards. Delete an old one to make room.'; setStatus('error', tm); L.say(tm, true); return; }
     st.fails++;
     var wait = nextDelay();
     if (err === 'rate_limited') wait = Math.max(wait, ((j.retry_after | 0) || 2) * 1000 + Math.floor(Math.random() * 400));
@@ -173,6 +268,7 @@
   /* ---------- outgoing: what changed on the Live board since the last sync ---------- */
   var IDRE = /^[A-Za-z0-9_-]{1,40}$/, KEYRE = /^[A-Za-z0-9_-]{1,60}$/, WAIT = {};
   function r1(v) { return Math.round(v * 10) / 10; }
+  function slimPt(p) { return p.length > 2 && isFinite(p[2]) ? [r1(p[0]), r1(p[1]), Math.round(Math.max(0, Math.min(1, p[2])) * 100) / 100] : [r1(p[0]), r1(p[1])]; }
   function slim(o) {
     if (!IDRE.test(o.id)) return null;
     if (o.t === 'image') {
@@ -183,8 +279,8 @@
     }
     if (o.t === 'stroke') {
       var p = o.pts, step = Math.ceil(p.length / MAX_PTS), pts = [];
-      for (var i = 0; i < p.length; i += step) pts.push([r1(p[i][0]), r1(p[i][1])]);
-      if (step > 1 && (p.length - 1) % step) pts.push([r1(p[p.length - 1][0]), r1(p[p.length - 1][1])]);
+      for (var i = 0; i < p.length; i += step) pts.push(slimPt(p[i]));
+      if (step > 1 && (p.length - 1) % step) pts.push(slimPt(p[p.length - 1]));
       if (pts.length > MAX_PTS) pts.length = MAX_PTS;
       return { t: 'stroke', id: o.id, kind: o.kind, color: o.color, w: o.w, pts: pts };
     }
@@ -210,13 +306,28 @@
       if (!sl) { if (!st.base[o.id]) st.baseN++; st.base[o.id] = o; continue; }   // never sendable: remember it so it is not tried again
       if (!add({ k: 'put', o: sl }, { put: o })) return out;
     }
-    if (b.bg !== st.baseBg && st.baseBg !== null) add({ k: 'bg', bg: b.bg }, { bg: b.bg });
-    else if (st.baseBg === null) st.baseBg = b.bg;
+    var bev = bgEv(b);
+    if (bev === WAIT) { st.pending = true; }
+    else if (bev && st.baseBg !== null && bev.sig !== st.baseBg) { if (add(bev.ev, { bg: bev.sig })) { } }
+    else if (st.baseBg === null) st.baseBg = bev ? bev.sig : bgSig(b);
     return out;
+  }
+  function bgSig(b) { return (b.bg || 'white') + '\0' + (b.bgImg && b.bgImg.key ? b.bgImg.key + '\0' + (b.bgImg.fit || 'fit') : ''); }
+  /* Upload a picture background first (same wb-live-img-put path as a picture item), then send {k:'bg', bg, bgImg:{key,fit}}. */
+  function bgEv(b) {
+    var ev = { k: 'bg', bg: b.bg || 'white' };
+    if (b.bgImg && b.bgImg.key) {
+      if (!KEYRE.test(b.bgImg.key)) return { ev: ev, sig: bgSig({ bg: ev.bg, bgImg: null }) };
+      var u = st.up[b.bgImg.key];
+      if (u === 'skip') return { ev: ev, sig: bgSig({ bg: ev.bg, bgImg: null }) };
+      if (u !== 'done') { upload(b.bgImg.key); return WAIT; }
+      ev.bgImg = { key: b.bgImg.key, fit: (b.bgImg.fit === 'fill' || b.bgImg.fit === 'center') ? b.bgImg.fit : 'fit' };
+    }
+    return { ev: ev, sig: bgSig(b) };
   }
   function commitOp(op) {
     var a = op.apply;
-    if (a.clear) { st.base = {}; st.baseN = 0; st.blockPush = false; st.up = {}; st.upTries = {}; }   // Clear also deleted the pictures on the server
+    if (a.clear) { st.base = {}; st.baseN = 0; st.blockPush = false; st.up = {}; st.upTries = {}; }   // Clear also deleted unused pictures on the server (a picture background is sent again in the same batch)
     if (a.del) a.del.forEach(function (id) { if (st.base[id]) { delete st.base[id]; st.baseN--; } });
     if (a.put) { if (!st.base[a.put.id]) st.baseN++; st.base[a.put.id] = a.put; }
     if (a.bg) st.baseBg = a.bg;
@@ -237,7 +348,14 @@
           if (at >= 0) bb.objs[at] = c; else bb.objs.push(c);
           if (!st.base[c.id]) st.baseN++; st.base[c.id] = c;
         }
-        else if (e.k === 'bg' && typeof e.bg === 'string') { bb.bg = e.bg; st.baseBg = e.bg; }
+        else if (e.k === 'bg' && typeof e.bg === 'string') {
+          bb.bg = e.bg;
+          if (e.bgImg && typeof e.bgImg.key === 'string' && KEYRE.test(e.bgImg.key)) {
+            bb.bgImg = { key: e.bgImg.key, fit: (e.bgImg.fit === 'fill' || e.bgImg.fit === 'center') ? e.bgImg.fit : 'fit' };
+            st.up[e.bgImg.key] = 'done'; want(e.bgImg.key);
+          } else bb.bgImg = null;
+          st.baseBg = bgSig(bb);
+        }
       });
     });
   }
@@ -348,6 +466,6 @@
 
   W.live = {
     state: function () { var b = L.liveBoard(); var busy = 0, k; for (k in st.downBusy) if (st.downBusy[k]) busy++; return { on: st.on, status: st.status, joined: st.joined, seq: st.seq, polls: st.polls, fails: st.fails, src: st.src, n: b ? L.count(b) : 0, live: !!b && L.isCurrent(b), timer: !!st.timer, imgsUp: st.imgsUp, imgsDown: st.imgsDown, up: Object.assign({}, st.up), down: st.down.length, downBusy: busy, downWait: st.downWait || 0 }; },
-    on: function () { turnOn(true); }, off: function () { turnOff(true); }, poke: function () { schedule(0); pull(); }
+    on: function () { turnOn(true); }, off: function () { turnOff(true); }, poke: function () { schedule(0); pull(); }, helpOpen: function () { return !!(tip && !tip.hidden); }
   };
 })();

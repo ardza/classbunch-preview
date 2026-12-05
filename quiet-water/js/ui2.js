@@ -161,10 +161,11 @@
 
   /* ======================= WORD EDITOR ======================= */
   UI.editor = function () {
+    if (Store.editBlocked(true)) return;   /* editing the word list is Premium (switch unit-editing) */
     const A = App; let data = JSON.parse(JSON.stringify(A.data)); let sel = null, q = '';
     const body = el('div'); let dirtyMsg = '';
     const m = UI.modal(t('editWords'), body, { sticky: true });
-    const commit = (msg) => { A.setData(data); dirtyMsg = msg || t('savedOk'); const s = body.querySelector('#edStatus'); if (s) { s.textContent = '✓ ' + dirtyMsg; } };
+    const commit = (msg) => { if (Store.editBlocked(true)) return; A.setData(data); dirtyMsg = msg || t('savedOk'); const s = body.querySelector('#edStatus'); if (s) { s.textContent = '✓ ' + dirtyMsg; } };
     function draw() {
       body.textContent = '';
       const title = el('input', { type: 'text', id: 'unitTitle', value: data.title, onchange: e => { data.title = e.target.value.trim() || data.title; commit(); } });
@@ -300,6 +301,7 @@
   const N = { mode: 'type', ink: '#1d2f4f', strokes: [], cur: null, bar: null };
   const INKS = { dark: '#1d2f4f', red: '#d23b3b', blue: '#1f62d1', green: '#1f8f4a' };
   UI.notesMode = function (on) {
+    if (on && Store.editBlocked(true, 'edit-qt-notes')) return;   /* switch edit-qt-notes */
     if (N.bar) { N.bar.remove(); N.bar = null; $('#drawCv').classList.add('passive'); if (!N.strokes.length) $('#drawCv').hidden = true; return; }
     const dc = $('#drawCv'); dc.hidden = false; dc.classList.remove('passive'); sizeDraw();
     const bar = el('div', { id: 'notebar' }); N.bar = bar; $('#stage').append(bar); drawBar();

@@ -59,6 +59,23 @@
     return S;
   }
   var S = load();
+  /* Unit editing is Premium (switch "unit-editing"; admins and Premium plans always may). Without the account scripts nothing is gated.
+     save() is also used for game options (teams), so only the unit-editing writes go through saveUnits(). */
+  function editBlocked(showDialog) {
+    var F = window.MAFeatures, Sw = window.MASwitches;
+    if (Sw && typeof Sw.isOff === 'function' && Sw.isOff('unit-editing')) return true;
+    if (Sw && typeof Sw.isSoon === 'function' && Sw.isSoon('unit-editing')) { if (showDialog && typeof Sw.showSoon === 'function') Sw.showSoon('unit-editing'); return true; }
+    if (F && typeof F.locked === 'function' && F.locked('unit-editing')) { if (showDialog && typeof F.showModal === 'function') F.showModal('unit-editing'); return true; }
+    return false;
+  }
+  /* ?edit=1 opens the editor while the page is still loading, before the sign-in check is back (see openEditLink in games-common.js). */
+  function openEditLink() {
+    var A = window.MAAccounts;
+    if (!A || typeof A.whenReady !== 'function' || !A.pending) { show('edit'); return; }
+    if (!editBlocked(false)) { show('edit'); A.whenReady().then(function () { if (editBlocked(false)) { show('pick'); editBlocked(true); } }); return; }
+    show('pick'); A.whenReady().then(function () { show('edit'); });
+  }
+  function saveUnits() { if (editBlocked(false)) return false; save(); return true; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function unitById(id) { return S.units.filter(function (u) { return u.id === id; })[0]; }
   function newId() { return 'u' + Date.now().toString(36) + Math.floor(rand() * 1e4).toString(36); }
@@ -66,6 +83,7 @@
   /* ---------- views ---------- */
   var views = { pick: $('#vPick'), play: $('#vPlay'), edit: $('#vEdit') }, current = 'pick';
   function show(v) {
+    if (v === 'edit' && editBlocked(true)) v = 'pick';   /* also covers ?edit=1 */
     current = v; Object.keys(views).forEach(function (k) { views[k].hidden = k !== v; });
     document.body.setAttribute('data-view', v); window.scrollTo(0, 0); sizeStage();
     if (v === 'pick') renderPick(); if (v === 'edit') renderEdit();
@@ -88,7 +106,7 @@
       g.append(h('button', { type: 'button', class: 'mt-unit', 'data-unit': u.id, style: '--uc:' + UC[i % UC.length], disabled: !ok, onclick: function () { startGame(u.id); } },
         h('span', { class: 'ui', 'aria-hidden': 'true', text: u.icon || '📚' }), h('span', { class: 'un', text: u.name }), h('span', { class: 'uc', text: ok ? u.pairs.length + ' pairs' : 'Add at least 2 pairs to play' })));
     });
-    g.append(h('button', { type: 'button', class: 'mt-unit mt-new', id: 'createUnit', onclick: function () { startCustom(); } },
+    g.append(h('button', { type: 'button', class: 'mt-unit mt-new', id: 'createUnit', onclick: function () { if (editBlocked(true)) return; startCustom(); } },
       h('span', { class: 'ui', 'aria-hidden': 'true', text: '✏️' }), h('span', { class: 'un', text: 'Create your own' }), h('span', { class: 'uc', text: 'Make a custom unit' })));
     if (!S.units.length) g.append(h('p', { class: 'mt-empty', text: 'No built-in units are left. Choose “Create your own” or reset to the starter units.' }));
   }
@@ -188,8 +206,8 @@
   $('#shuffleBtn').addEventListener('click', again);
   function toPick() { clearInterval(timerId); clearTimeout(hideTimer); G = null; $('#win').hidden = true; show('pick'); }
   $('#unitsBtn').addEventListener('click', toPick); $('#winUnits').addEventListener('click', toPick);
-  $('#editBtn').addEventListener('click', function () { show('edit'); });
-  $('#winEdit').addEventListener('click', function () { clearInterval(timerId); $('#win').hidden = true; show('edit'); });
+  $('#editBtn').addEventListener('click', function () { if (editBlocked(true)) return; show('edit'); });
+  $('#winEdit').addEventListener('click', function () { if (editBlocked(true)) return; clearInterval(timerId); $('#win').hidden = true; show('edit'); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && current === 'play' && !$('#win').hidden) toPick(); });
   var rz = 0; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { sizeStage(); if (current === 'play' && G) { var n = G.cards.length, c = cols(n), b = $('#board'); b.style.setProperty('--cols', c); b.style.setProperty('--rows', Math.ceil(n / c)); fitAll(); } }, 120); });
 
@@ -224,7 +242,7 @@
   }
   function doSave() {
     saveT = 0; var u = unitById(editId); if (!u) return; var r = parseLines($('#edText').value);
-    u.name = $('#edName').value.trim().slice(0, 60) || 'My unit'; u.pairs = r.pairs; save(); showStats(r, true); $('#edPlay').disabled = u.pairs.length < 2;
+    if (editBlocked(true)) return; u.name = $('#edName').value.trim().slice(0, 60) || 'My unit'; u.pairs = r.pairs; saveUnits(); showStats(r, true); $('#edPlay').disabled = u.pairs.length < 2;
     var btn = $('.mt-edit-unit[data-unit="' + u.id + '"]'); if (btn) { btn.textContent = ''; btn.append(h('span', { 'aria-hidden': 'true', text: (u.icon || '📚') + ' ' }), u.name, h('small', { text: ' · ' + u.pairs.length })); }
   }
   function flushSave() { if (saveT) { clearTimeout(saveT); doSave(); } }
@@ -233,23 +251,25 @@
   if (window.MADefine) MADefine.wirePairEditor();
 
   function startCustom() {
+    if (editBlocked(true)) return;
     flushSave(); if (S.units.length >= MAXU) { announce('That is the most units this page keeps.'); return; }
-    var u = { id: newId(), name: 'My new unit', icon: '📝', pairs: [], builtin: false }; S.units.push(u); save(); editId = u.id; show('edit'); $('#edName').focus(); $('#edName').select();
+    var u = { id: newId(), name: 'My new unit', icon: '📝', pairs: [], builtin: false }; S.units.push(u); saveUnits(); editId = u.id; show('edit'); $('#edName').focus(); $('#edName').select();
   }
   $('#edNew').addEventListener('click', startCustom);
   $('#edDel').addEventListener('click', function () { $('#edDel').hidden = true; $('#edDelPanel').hidden = false; $('#edDelYes').focus(); });
   $('#edDelNo').addEventListener('click', function () { $('#edDelPanel').hidden = true; $('#edDel').hidden = false; });
   $('#edDelYes').addEventListener('click', function () {
+    if (editBlocked(true)) return;
     var u = unitById(editId); if (!u) return; clearTimeout(saveT); saveT = 0;
-    if (u.builtin && S.deleted.indexOf(u.id) < 0) S.deleted.push(u.id); S.units = S.units.filter(function (x) { return x !== u; }); editId = S.units[0] ? S.units[0].id : null; save(); renderEdit(); announce('Unit deleted.');
+    if (u.builtin && S.deleted.indexOf(u.id) < 0) S.deleted.push(u.id); S.units = S.units.filter(function (x) { return x !== u; }); editId = S.units[0] ? S.units[0].id : null; saveUnits(); renderEdit(); announce('Unit deleted.');
   });
   $('#edReset').addEventListener('click', function () {
-    var u = unitById(editId), d = DEFAULTS.filter(function (x) { return x.id === editId; })[0]; if (!u || !d) return; clearTimeout(saveT); saveT = 0;
-    u.name = d.name; u.pairs = d.pairs.map(function (p) { return p.slice(); }); save(); renderEdit(); announce('This unit is back to the starter words.');
+    var u = unitById(editId), d = DEFAULTS.filter(function (x) { return x.id === editId; })[0]; if (!u || !d) return; if (editBlocked(true)) return; clearTimeout(saveT); saveT = 0;
+    u.name = d.name; u.pairs = d.pairs.map(function (p) { return p.slice(); }); saveUnits(); renderEdit(); announce('This unit is back to the starter words.');
   });
   $('#edAll').addEventListener('click', function () { $('#edAll').hidden = true; $('#edAllPanel').hidden = false; $('#edAllNo').focus(); });
   $('#edAllNo').addEventListener('click', function () { $('#edAllPanel').hidden = true; $('#edAll').hidden = false; });
-  $('#edAllYes').addEventListener('click', function () { clearTimeout(saveT); saveT = 0; S.units = DEFAULTS.map(function (d) { return { id: d.id, name: d.name, icon: d.icon, pairs: d.pairs.map(function (p) { return p.slice(); }), builtin: true }; }); S.deleted = []; save(); editId = S.units[0].id; renderEdit(); announce('All units are back to the starter units.'); });
+  $('#edAllYes').addEventListener('click', function () { if (editBlocked(true)) return; clearTimeout(saveT); saveT = 0; S.units = DEFAULTS.map(function (d) { return { id: d.id, name: d.name, icon: d.icon, pairs: d.pairs.map(function (p) { return p.slice(); }), builtin: true }; }); S.deleted = []; saveUnits(); editId = S.units[0].id; renderEdit(); announce('All units are back to the starter units.'); });
   $('#edPlay').addEventListener('click', function () { flushSave(); var id = editId; startGame(id); });
   $('#edDone').addEventListener('click', function () { flushSave(); show('pick'); });
   window.addEventListener('pagehide', flushSave);
@@ -258,7 +278,7 @@
   window.MAMatch = { get state() { return S; }, get game() { return G; }, start: startGame, parseLines: parseLines, seed: function (n) { seedN = n; }, reload: function () { S = load(); } };
   sizeStage(); editId = S.units[0] ? S.units[0].id : null;
   var qu = params.get('unit');
-  if (params.get('edit') === '1') show('edit');
+  if (params.get('edit') === '1') openEditLink();
   else if (qu && unitById(qu)) startGame(qu, { size: [12, 16, 20].indexOf(+params.get('cards')) >= 0 ? +params.get('cards') : undefined, teams: params.has('teams') ? (+params.get('teams') >= 2 ? Math.min(4, +params.get('teams')) : 0) : undefined });
   else show('pick');
 })();

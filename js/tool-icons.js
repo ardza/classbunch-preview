@@ -1,5 +1,35 @@
 /* Icons and names of the classroom tools, shared by the dashboard shortcut widgets. Same artwork as the cards on /classroom-tools/. */
 window.MAToolIcons = {
+ "game-pizza-shop": {
+  "title": "Sandy's Slice Shop",
+  "href": "games/pizza-shop/",
+  "desc": "Teams take turns reading a fraction order and topping that many equal slices at Sandy's Slice Shop. First team to 5 right orders wins.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"80\" cy=\"52\" r=\"42\" fill=\"#E39A3B\" stroke=\"#26243A\" stroke-width=\"3\"/><circle cx=\"80\" cy=\"52\" r=\"34\" fill=\"#FFD36B\"/><path d=\"M80 52V18M80 52L109 69M80 52L51 69\" stroke=\"#E3A33F\" stroke-width=\"4\"/><circle cx=\"92\" cy=\"38\" r=\"7\" fill=\"#D2452E\"/><circle cx=\"98\" cy=\"56\" r=\"6\" fill=\"#D2452E\"/><circle cx=\"86\" cy=\"66\" r=\"5\" fill=\"#D2452E\"/><rect x=\"118\" y=\"12\" width=\"34\" height=\"40\" rx=\"6\" fill=\"#fff\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"135\" y=\"38\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"900\" fill=\"#B83A25\" font-family=\"sans-serif\">1/3</text></svg>"
+ },
+ "game-tug-of-war": {
+  "title": "Tug-of-War Math",
+  "href": "games/tug-of-war/",
+  "desc": "Two teams take turns answering math questions. Each right answer pulls the flag one notch closer. First flag over the line wins.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" y=\"70\" width=\"160\" height=\"30\" fill=\"#7FBF5A\"/><rect x=\"14\" y=\"24\" width=\"10\" height=\"56\" rx=\"4\" fill=\"#0E6F78\" stroke=\"#26243A\" stroke-width=\"3\"/><rect x=\"136\" y=\"24\" width=\"10\" height=\"56\" rx=\"4\" fill=\"#B83A25\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M24 52Q80 48 136 52\" stroke=\"#7A5420\" stroke-width=\"9\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M24 52Q80 48 136 52\" stroke=\"#C9954A\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M70 50V18L94 26L70 34\" fill=\"#FFC94A\" stroke=\"#26243A\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>"
+ },
+ "game-cactus-garden": {
+  "title": "Cactus Garden",
+  "href": "games/cactus-garden/",
+  "desc": "Teams take turns answering math questions to grow a cactus. A flower is 1, a short arm is 10 and a tall arm is 100. Biggest garden wins.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#C4A06A\"/><path d=\"M66 92L70 72H90L94 92Z\" fill=\"#C8693A\" stroke=\"#26243A\" stroke-width=\"3\"/><rect x=\"72\" y=\"18\" width=\"16\" height=\"56\" rx=\"8\" fill=\"#3E9B5F\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M72 54H58V30M88 44H102V22\" stroke=\"#26243A\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M72 54H58V30M88 44H102V22\" stroke=\"#3E9B5F\" stroke-width=\"7\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"80\" cy=\"16\" r=\"6\" fill=\"#FFC94A\" stroke=\"#26243A\" stroke-width=\"2\"/><circle cx=\"80\" cy=\"16\" r=\"2.5\" fill=\"#F2593F\"/></svg>"
+ },
+ "game-clock-tower": {
+  "title": "Tick-Tock Tower",
+  "href": "games/clock-tower/",
+  "desc": "Teams take turns reading the big clock on the tower and picking the matching digital time. First team to 5 right answers wins.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M56 96L59 14H101L104 96Z\" fill=\"#E2B887\" stroke=\"#26243A\" stroke-width=\"3\"/><circle cx=\"80\" cy=\"42\" r=\"18\" fill=\"#FFFBF3\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M80 42V29\" stroke=\"#B83A25\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M80 42L89 46\" stroke=\"#0A545B\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M72 96V80A8 8 0 0 1 88 80V96Z\" fill=\"#0E6F78\"/><rect x=\"112\" y=\"34\" width=\"40\" height=\"22\" rx=\"6\" fill=\"#0E6F78\"/><text x=\"132\" y=\"51\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"900\" fill=\"#fff\" font-family=\"sans-serif\">3:05</text></svg>"
+ },
+ "game-number-line-jump": {
+  "title": "Lily Pad Leap",
+  "href": "games/number-line-jump/",
+  "desc": "Teams take turns finding a number on the line, then hop the frog to the lily pad where it sits. Fractions, decimals or rounding. First team to 5 wins.",
+  "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" y=\"56\" width=\"160\" height=\"44\" fill=\"#7CC8D8\"/><path d=\"M12 84H148\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M12 78V90M46 78V90M80 78V90M114 78V90M148 78V90\" stroke=\"#26243A\" stroke-width=\"3\"/><ellipse cx=\"114\" cy=\"68\" rx=\"18\" ry=\"6\" fill=\"#38A86B\"/><ellipse cx=\"46\" cy=\"62\" rx=\"20\" ry=\"14\" fill=\"#52B86B\" stroke=\"#2F8F4E\" stroke-width=\"3\"/><circle cx=\"38\" cy=\"48\" r=\"6\" fill=\"#fff\" stroke=\"#2F8F4E\" stroke-width=\"2\"/><circle cx=\"54\" cy=\"48\" r=\"6\" fill=\"#fff\" stroke=\"#2F8F4E\" stroke-width=\"2\"/><circle cx=\"38\" cy=\"48\" r=\"2.5\" fill=\"#26243A\"/><circle cx=\"54\" cy=\"48\" r=\"2.5\" fill=\"#26243A\"/><path d=\"M60 50Q86 14 110 56\" stroke=\"#26243A\" stroke-width=\"3\" stroke-dasharray=\"4 6\" fill=\"none\"/></svg>"
+ },
  "base-ten": {
   "title": "Base-ten blocks",
   "href": "classroom-tools/base-ten/",
@@ -57,7 +87,7 @@ window.MAToolIcons = {
  "games": {
   "title": "Games",
   "href": "games/",
-  "desc": "Matching, Password, Word Guess, Word Scramble and Bingo, using your unit vocabulary.",
+  "desc": "Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Tick-Tock Tower and Lily Pad Leap, using your unit vocabulary.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"10\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#0E6F78\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"31\" y=\"52\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"900\" fill=\"#fff\" font-family=\"sans-serif\">?</text><rect x=\"58\" y=\"22\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"79\" y=\"58\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">sum</text><rect x=\"106\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"127\" y=\"50\" text-anchor=\"middle\" font-size=\"26\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">+</text><path d=\"M20 88h120\" stroke=\"#B83A25\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 12\"/></svg>"
  },
  "document": {

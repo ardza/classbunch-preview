@@ -1,0 +1,97 @@
+/* Math games (Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Tick-Tock Tower, Lily Pad Leap).
+   Shared look from Chalkboard's mockups. The game boards use their own light colors so text stays readable in every theme.
+   Every text is 16px or larger and every button is at least 44px. */
+.mg-main{max-width:112rem}
+.mg-card{--mg-ink:#26243A;--mg-teal:#0E6F78;--mg-teal-d:#0A545B;--mg-coral-d:#B83A25;--mg-cream:#FFF6E6;color:var(--mg-ink);background:var(--mg-cream);border:.25rem solid var(--mg-ink);border-radius:1.6rem;box-shadow:0 .5rem 0 rgba(10,84,91,.18);overflow:hidden}
+.mg-crumb{margin:0 0 .5rem;font-weight:800;font-size:1.1rem}
+.mg-crumb a{color:var(--on-bg-link);display:inline-flex;align-items:center;min-height:44px}
+
+/* ----- title screen ----- */
+.mg-title .mg-card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:1.4rem;padding:1.6rem 1.8rem}
+.mg-tleft{display:flex;flex-direction:column;align-items:flex-start;gap:.85rem;min-width:0}
+.mg-eyebrow{margin:0;display:inline-flex;align-items:center;font-size:1rem;font-weight:900;color:#fff;background:var(--mg-teal);padding:.3rem .9rem;border-radius:999px;letter-spacing:.02em}
+.mg-h1{margin:0;font-size:clamp(2.4rem,5.6vw,4.6rem);line-height:1;font-weight:900;color:var(--mg-ink);letter-spacing:-.01em}
+.mg-h1 span{color:var(--mg-coral-d);display:block}
+.mg-howto{margin:0;font-size:clamp(1.15rem,1.7vw,1.45rem);line-height:1.35;font-weight:700;max-width:38rem}
+.mg-h2{margin:.2rem 0 0;font-size:1.25rem;font-weight:900;color:var(--mg-teal-d)}
+.mg-chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.mg-chip{font:inherit;font-size:1.1rem;font-weight:800;min-height:44px;padding:.3rem 1.05rem;border-radius:999px;background:#fff;color:var(--mg-teal-d);border:.18rem solid var(--mg-teal);cursor:pointer}
+.mg-chip:hover{background:#D9F1F0}
+.mg-chip[aria-pressed=true]{background:var(--mg-teal-d);color:#fff;border-color:var(--mg-teal-d)}
+.mg-chip[aria-pressed=true]::before{content:'✓ '}
+.mg-chip:focus-visible,.mg-btn:focus-visible,.mg-step:focus-visible,.mg-ans:focus-visible{outline:.25rem solid var(--mg-ink);outline-offset:.18rem}
+.mg-best{display:inline-block;line-height:1.5;margin:0;font-size:1.15rem;font-weight:900;color:var(--mg-ink);background:#FFF0C2;border:.18rem solid #C99A1E;border-radius:999px;padding:.25rem 1rem;min-height:44px}
+.mg-best .tr{font-size:1.3rem;margin-right:.35rem}
+.mg-best b{color:var(--mg-coral-d)}
+.mg-teams{display:inline-flex;align-items:center;gap:.7rem;background:#fff;border:.2rem solid var(--mg-teal);border-radius:999px;padding:.35rem .5rem .35rem 1.1rem;font-size:1.35rem;font-weight:900}
+.mg-teams output{min-width:1.4rem;text-align:center;font-size:1.6rem}
+.mg-step{width:48px;height:48px;border-radius:50%;border:0;background:var(--mg-teal);color:#fff;font:inherit;font-size:1.7rem;font-weight:900;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.mg-step:disabled{background:#9DB9B8;cursor:default}
+.mg-teams .mg-hint{font-size:1rem;font-weight:800;color:#3F3D55;padding-right:.6rem}
+.mg-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font:inherit;font-size:1.35rem;font-weight:900;min-height:52px;padding:.4rem 1.6rem;border-radius:999px;border:0;background:var(--mg-coral-d);color:#fff;box-shadow:0 .3rem 0 #7e2616;cursor:pointer}
+.mg-btn:hover{filter:brightness(1.08)}
+.mg-btn:disabled{opacity:.5;cursor:default}
+.mg-btn.alt{background:#fff;color:var(--mg-teal-d);border:.2rem solid var(--mg-teal);box-shadow:0 .25rem 0 #c9d9d6}
+.mg-btn.lg{font-size:1.6rem;min-height:60px;padding:.5rem 2.2rem}
+.mg-tart{border-radius:1.4rem;overflow:hidden;align-self:center;width:100%;max-width:34rem;justify-self:center;aspect-ratio:760/900;box-shadow:0 0 0 .4rem #fff}
+.mg-tart svg{display:block;width:100%;height:100%;object-fit:cover}
+
+/* ----- play screen ----- */
+#vPlay[hidden],#vPick[hidden]{display:none}
+#vPlay.mg-play{display:block;height:auto;min-height:0}
+.mg-top{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;background:var(--mg-teal-d);color:#fff;padding:.6rem 1rem}
+.mg-top .mg-back{font:inherit;font-size:1.05rem;font-weight:900;min-height:44px;padding:.2rem .9rem;border-radius:999px;border:.16rem solid #fff;background:transparent;color:#fff;cursor:pointer}
+.mg-top .mg-back:hover{background:rgba(255,255,255,.15)}
+.mg-name{margin:0;font-size:clamp(1.3rem,2.2vw,1.9rem);font-weight:900;color:#fff;flex:1 1 auto}
+.mg-scores{display:flex;flex-wrap:wrap;gap:.5rem}
+.mg-score{--c:#0E6F78;display:flex;align-items:center;gap:.5rem;background:#fff;color:var(--mg-ink);border:.25rem solid var(--c);border-radius:1rem;padding:.15rem .8rem .15rem .6rem;font-size:1.05rem;font-weight:900;min-height:44px}
+.mg-score .dot{width:1rem;height:1rem;border-radius:50%;background:var(--c)}
+.mg-score b{font-size:1.7rem;line-height:1;color:var(--c);font-variant-numeric:tabular-nums}
+.mg-score.on{box-shadow:0 0 0 .2rem #FFC94A}
+.mg-top .mg-best{font-size:1.05rem;background:#FFF0C2}
+.mg-banner{--c:#0E6F78;margin:0;display:flex;align-items:center;gap:.6rem;padding:.55rem 1.2rem;font-size:clamp(1.4rem,2.6vw,2.2rem);font-weight:900;color:var(--c);background:#fff;border-bottom:.2rem solid #EBD9BC}
+.mg-banner::before{content:'';width:1.1rem;height:1.1rem;border-radius:50%;background:var(--c);flex:0 0 auto}
+.mg-stage{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:1rem;padding:1rem;align-items:center}
+.mg-art{min-width:0}
+.mg-art svg{display:block;width:100%;height:auto;max-height:62vh}
+.mg-panel{background:#fff;border:.22rem solid var(--mg-ink);border-radius:1.3rem;padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.8rem;min-width:0}
+.mg-q{margin:0;font-size:clamp(1.7rem,3.6vw,3.2rem);font-weight:900;line-height:1.15;color:var(--mg-ink);overflow-wrap:anywhere}
+.mg-q.small{font-size:clamp(1.3rem,2.4vw,2.1rem)}
+.mg-qlab{margin:0;font-size:1.15rem;font-weight:900;color:var(--mg-teal-d)}
+.mg-answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.mg-ans{position:relative;font:inherit;font-size:clamp(1.5rem,3vw,2.6rem);font-weight:900;min-height:72px;padding:.3rem .5rem;border-radius:1rem;border:.22rem solid #D8C9A8;background:#FFFBF3;color:var(--mg-ink);box-shadow:0 .3rem 0 #D8C9A8;cursor:pointer;font-variant-numeric:tabular-nums}
+.mg-ans:hover:not(:disabled){border-color:var(--mg-teal)}
+.mg-ans:disabled{cursor:default}
+.mg-ans.right{background:var(--mg-teal);border-color:var(--mg-teal-d);color:#fff;box-shadow:0 .3rem 0 var(--mg-teal-d)}
+.mg-ans.right::after{content:'✓';position:absolute;top:-.6rem;right:-.5rem;width:2rem;height:2rem;border-radius:50%;background:#FFC94A;color:var(--mg-ink);font-size:1.2rem;display:flex;align-items:center;justify-content:center;border:.15rem solid var(--mg-ink)}
+.mg-ans.picked:not(.right){background:#FFE1DA;border-color:var(--mg-coral-d);color:var(--mg-ink)}
+.mg-panel>#nextBtn{align-self:flex-start}
+.mg-msg{margin:0;min-height:1.6em;font-size:clamp(1.15rem,2vw,1.6rem);font-weight:900;color:var(--mg-teal-d)}
+.mg-msg.miss{color:var(--mg-coral-d)}
+.mg-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.mg-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em;font-size:.82em}
+.mg-frac>span:first-child{border-bottom:.08em solid currentColor;padding:0 .12em .04em}
+.mg-frac>span:last-child{padding:.04em .12em 0}
+.mg-mixed{display:inline-flex;align-items:center;gap:.08em}
+
+/* ----- win dialog ----- */
+.mg-win{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(38,36,58,.55)}
+.mg-win[hidden]{display:none}
+.mg-wincard{max-width:36rem;width:100%;text-align:center;padding:1.6rem 1.4rem}
+.mg-wincard h2{margin:0 0 .4rem;font-size:clamp(2rem,4.4vw,3.2rem);font-weight:900;color:var(--mg-coral-d)}
+.mg-wincard p{margin:0 0 .5rem;font-size:1.35rem;font-weight:800}
+.mg-wincard .mg-row{justify-content:center;margin-top:1rem}
+
+@media (max-width:900px){
+  .mg-title .mg-card{grid-template-columns:1fr;padding:1.1rem}
+  .mg-tart{order:-1;aspect-ratio:760/560;max-width:none}
+  .mg-stage{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .mg-top{padding:.5rem .7rem}
+  .mg-answers{gap:.5rem}
+  .mg-teams{font-size:1.2rem;flex-wrap:wrap;border-radius:1.2rem}
+  .mg-best{border-radius:1rem}
+}
+@media (prefers-reduced-motion:reduce){.mg-card *{transition:none!important;animation:none!important}}
+

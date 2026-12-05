@@ -57,8 +57,8 @@
       el('a', { class: 'tb', href: '../', title: t('dashboard'), 'aria-label': t('dashboard') }, el('span', { class: 'ic', text: '🏫' }), el('span', { class: 'lbl', text: t('dashboard') })),
       fun ? null : b('📖', 'wordWall', () => UI.wordWall()),
       b('⏱️', 'timer', () => UI.toggleTimer()),
-      b('✏️', 'addText', () => UI.notesMode(true), { id: 'tbText' }),
-      b('🖼️', 'addPicture', () => Pics.pick(), { id: 'tbPic' }),
+      b('✏️', 'addText', () => UI.notesMode(true), { id: 'tbText', 'data-ma-edit': 'edit-qt-notes', 'data-ma-edit-badge': 'no' }),
+      b('🖼️', 'addPicture', () => Pics.pick(), { id: 'tbPic', 'data-ma-edit': 'edit-qt-pictures', 'data-ma-edit-badge': 'no' }),
       fun ? (function () { const m = A.funMeta(); return b(m.optionsIcon, m.tbKey, m.options, { id: m.tbId }); })() : null,
       b(A.paused ? '▶️' : '⏸️', A.paused ? 'resume' : 'pause', () => { A.paused = !A.paused; UI.syncOverlays(); UI.renderTopbar(); }, { title: t('pauseHint') }),
       fun ? null : b('↺', 'reset', () => UI.confirm(t('reset'), t('resetQuestion'), t('resetYes'), () => { A.engine.resetScene(); A.engine.resetLoud(); UI.hideCard(true); UI.syncCounter(); UI.toast(t('sceneEmptied')); })),
@@ -255,7 +255,7 @@
   };
 
   /* ---------- start screen ---------- */
-  /* "Chapter: Water - Part 1" / "Chapter: Grade 3: Helping Others - Part 2" / a teacher's own unit. Names only, never unit numbers. */
+  /* "Chapter: Water - Topic words" / "Chapter: Grade 3: Helping Others - Thinking words" / a teacher's own unit. Names only, never unit numbers. */
   UI.chapterLine = function () {
     const ch = Chapters.current();
     let name;
@@ -273,7 +273,7 @@
       const c = preview.getContext('2d'); const k = 960 / Scenes.W;
       c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(0, 0, Scenes.W, Scenes.H); c.clip();
       Scenes.draw(c, 2);
-      const prefer = ['watershed', 'atmosphere', 'condensation', 'runoff', 'evaporation', 'fresh-water', 'aquifer', 'climate', 'canal', 'channel', 'region', 'course'];
+      const prefer = ['watershed', 'atmosphere', 'condensation', 'runoff', 'evaporation', 'fresh-water', 'aquifer', 'climate', 'canal', 'channel', 'region', 'course', 'capacity', 'scarcity', 'function', 'supply'];
       const show = prefer.filter(id => A.data.words.some(w => w.id === id));
       for (const w of A.data.words) if (show.includes(w.id) && w.x != null) Art.draw(c, w.art, w.x, w.y, 200, 1, { halo: false });
     });
@@ -290,7 +290,7 @@
       el('p', { class: 'micnote', text: t('micNote') }),
       el('button', { class: 'sec', id: 'demoBtn', onclick: () => A.start('sim') }, t('tryNoMic')),
       el('div', { class: 'start-links' },
-        el('button', { onclick: () => UI.wordWall() }, t('wordWall')), Chapters.current().custom ? el('button', { id: 'editUnitBtn', onclick: () => Units.openEditor(Chapters.current().customId) }, t('editThisUnit')) : el('button', { onclick: () => UI.editor() }, t('editWords')),
+        el('button', { onclick: () => UI.wordWall() }, t('wordWall')), Chapters.current().custom ? el('button', { id: 'editUnitBtn', class: 'ue-lock', 'data-ma-edit': 'edit-qt-units', onclick: () => Units.openEditor(Chapters.current().customId) }, t('editThisUnit')) : el('button', { id: 'editWordsBtn', class: 'ue-lock', 'data-ma-edit': 'edit-qt-words', onclick: () => UI.editor() }, t('editWords')),
         el('button', { onclick: () => UI.classesDialog() }, t('changeClass') + ': ' + A.className), el('button', { onclick: () => UI.settings() }, t('settings')),
         el('button', { onclick: () => UI.help() }, t('howItWorks')))
     ));
@@ -311,11 +311,11 @@
         body.append(el('div', { class: 'row' },
           el('button', { class: 'btn sm' + (cur ? ' pri' : ''), onclick: () => { A.classes.current = c.id; Store.saveClasses(A.classes); UI.renderTopbar(); UI.refreshStart(); UI.syncCounter(); draw(); } }, cur ? '✓ ' + t('onScreen') : t('use')),
           name,
-          el('button', { class: 'btn sm', onclick: () => { c.name = name.value.trim() || c.name; Store.saveClasses(A.classes); UI.renderTopbar(); UI.refreshStart(); draw(); } }, t('save')),
-          el('button', { class: 'btn sm danger', onclick: () => { if (A.classes.list.length < 2) { UI.toast(t('deleteOnly')); return; } UI.confirm(t('areYouSure'), t('deleteBody', { name: c.name }), t('deleteYes'), () => { A.classes.list = A.classes.list.filter(x => x.id !== c.id); Store.deleteClassData(c.id); if (A.classes.current === c.id) A.classes.current = A.classes.list[0].id; Store.saveClasses(A.classes); UI.renderTopbar(); UI.refreshStart(); draw(); }, true); } }, t('delete'))));
+          el('button', { class: 'btn sm', 'data-ma-edit': 'edit-qt-classes', 'data-ma-edit-badge': 'no', onclick: () => { if (Store.editBlocked(true, 'edit-qt-classes')) return; c.name = name.value.trim() || c.name; Store.saveClasses(A.classes); UI.renderTopbar(); UI.refreshStart(); draw(); } }, t('save')),
+          el('button', { class: 'btn sm danger', 'data-ma-edit': 'edit-qt-classes', 'data-ma-edit-badge': 'no', onclick: () => { if (Store.editBlocked(true, 'edit-qt-classes')) return; if (A.classes.list.length < 2) { UI.toast(t('deleteOnly')); return; } UI.confirm(t('areYouSure'), t('deleteBody', { name: c.name }), t('deleteYes'), () => { A.classes.list = A.classes.list.filter(x => x.id !== c.id); Store.deleteClassData(c.id); if (A.classes.current === c.id) A.classes.current = A.classes.list[0].id; Store.saveClasses(A.classes); UI.renderTopbar(); UI.refreshStart(); draw(); }, true); } }, t('delete'))));
       }
       const nn = el('input', { type: 'text', placeholder: t('classPlaceholder'), 'aria-label': t('newClassName'), id: 'newClass', style: 'flex:1' });
-      body.append(el('div', { class: 'row', style: 'margin-top:12px' }, nn, el('button', { class: 'btn pri', onclick: () => { const n = nn.value.trim(); if (!n) return; const id = 'c' + Date.now().toString(36); A.classes.list.push({ id, name: n }); A.classes.current = id; Store.saveClasses(A.classes); UI.renderTopbar(); UI.refreshStart(); draw(); } }, t('addClass'))));
+      body.append(el('div', { class: 'row', style: 'margin-top:12px' }, nn, el('button', { class: 'btn pri', 'data-ma-edit': 'edit-qt-classes', 'data-ma-edit-badge': 'no', onclick: () => { if (Store.editBlocked(true, 'edit-qt-classes')) return; const n = nn.value.trim(); if (!n) return; const id = 'c' + Date.now().toString(36); A.classes.list.push({ id, name: n }); A.classes.current = id; Store.saveClasses(A.classes); UI.renderTopbar(); UI.refreshStart(); draw(); } }, t('addClass'))));
     }
     draw();
   };

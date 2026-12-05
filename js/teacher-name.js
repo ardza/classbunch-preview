@@ -36,7 +36,7 @@
       if (o) { var r = swap(o); if (r !== v) n.nodeValue = r; }
     }
   }
-  function set(v) { var n = save(v); apply(); try { document.dispatchEvent(new CustomEvent('ma:name', { detail: { name: n } })); } catch (e) { } return n; }
+  function set(v) { if (root.MAFeatures && root.MAFeatures.blocked && root.MAFeatures.blocked('edit-teacher-name', true)) return get(); var n = save(v); apply(); try { document.dispatchEvent(new CustomEvent('ma:name', { detail: { name: n } })); } catch (e) { } return n; }
   root.MATeacher = { DEFAULT: DEFAULT, MAXLEN: MAXLEN, get: get, set: set, isDefault: isDefault, possessive: poss, school: school, apply: apply, clean: clean };
   apply();
   document.addEventListener('DOMContentLoaded', apply);

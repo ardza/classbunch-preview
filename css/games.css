@@ -141,34 +141,6 @@
 .sc-slot.ok{background:#E3F5E4;border-color:#2E7D32}
 .sc-tile:disabled{opacity:.25;cursor:default}
 
-/* Bingo */
-.bg-stage{display:grid;grid-template-columns:minmax(18rem,1fr) minmax(16rem,1fr);gap:1rem;align-items:start;flex:1;min-height:0}
-.bg-caller{background:var(--card);border:.14rem solid var(--line);border-radius:1.2rem;padding:1rem 1.2rem}
-.bg-def{margin:0 0 .6rem;font-size:clamp(1.6rem,3.6vw,2.8rem);font-weight:800;line-height:1.2}
-.bg-ans{margin:0 0 .8rem;font-size:clamp(1.8rem,4vw,3rem);font-weight:900;color:var(--muted);min-height:2.4rem}
-.bg-ans.on{color:var(--teal-d)}
-.bg-nav{display:flex;gap:.5rem;margin-bottom:.5rem}
-.bg-which{margin:0 0 .4rem;font-weight:800;font-size:1.2rem}
-.bg-board{--n:5;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.3rem;max-width:36rem}
-.bg-board.bingo{outline:.28rem solid #2E7D32;outline-offset:.2rem;border-radius:.6rem}
-.bg-cell{font:inherit;font-size:clamp(1rem,1.45vw,1.15rem);font-weight:800;line-height:1.15;min-height:4.2rem;padding:.25rem .2rem;border:.14rem solid var(--line);border-radius:.5rem;background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;overflow-wrap:normal;word-break:normal;hyphens:auto}
-.bg-cell.on{background:#E3F5E4;border-color:#2E7D32}
-.bg-cell.free{background:#FFF0C2;border-color:#A15C00}
-.bg-print-sheet,.bg-call-list{display:none}
-.bg-print-card{break-inside:avoid;page-break-inside:avoid;margin:0 0 1.2rem;padding:0 0 .8rem}
-.bg-print-card h3,.bg-call-list h3{margin:0 0 .4rem;font-size:1.3rem}
-.bg-calls{font-size:1.2rem;font-weight:700;columns:2;gap:1.5rem}
-.bg-calls .on{font-weight:900;color:var(--teal-d)}
-.bg-calls .done{color:var(--muted)}
-@media (max-width:860px){.bg-stage{grid-template-columns:1fr}.bg-calls{columns:1}}
-@media print{
-  .site-header,.site-footer,.skip,.mt-hud,.bg-stage,.sr,#announce{display:none !important}
-  .bg-print-sheet,.bg-call-list{display:block !important}
-  .bg-print-sheet{display:grid !important;grid-template-columns:1fr 1fr;gap:1rem}
-  .bg-cell{min-height:3.4rem;box-shadow:none}
-  body{background:#fff}
-}
-
 .define-status{margin:.2rem 0 0;font-size:1.05rem;font-weight:700;color:var(--muted)}
 .define-status[data-define=busy]{color:var(--teal-d)}
 .define-lookup{margin:.15rem 0 .35rem;padding:.25rem 0;min-height:2.5rem;border:0;background:none;color:var(--teal-d);font:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:.15em}

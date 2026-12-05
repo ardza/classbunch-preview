@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cactus Garden · Mrs. Ardagna's Classroom</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A whole-class place-value math game. Right answers grow each team's cactus: a flower is 1, a short arm is 10 and a tall arm is 100.">
+<meta name="theme-color" content="#0E6F78">
+<link rel="canonical" href="https://mrsardagna.com/games/cactus-garden/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mrs. Ardagna's Classroom">
+<meta property="og:title" content="Cactus Garden · Mrs. Ardagna's Classroom">
+<meta property="og:description" content="A whole-class place-value math game. Right answers grow each team's cactus: a flower is 1, a short arm is 10 and a tall arm is 100.">
+<meta property="og:url" content="https://mrsardagna.com/games/cactus-garden/">
+<meta property="og:image" content="https://mrsardagna.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=44"></script>
+<link rel="stylesheet" href="../../css/site.css?v=50">
+<link rel="stylesheet" href="../../css/tools.css?v=50">
+<link rel="stylesheet" href="../../css/games.css?v=50">
+<link rel="stylesheet" href="../../css/math-games.css">
+<link rel="stylesheet" href="../../css/game-cactus-garden.css">
+</head>
+<body class="page-tool page-games page-mathgame page-cactus-garden ">
+<a class="skip" href="#main">Skip to the game</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>Mrs. Ardagna's Classroom</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li class="nav-item-tools">
+        <button type="button" class="nav-dd-btn" id="navToolsBtn" aria-expanded="false" aria-haspopup="true" aria-controls="navToolsMenu">Tools</button>
+        <ul class="nav-dd-menu" id="navToolsMenu" hidden>
+          <li><a href="../../classroom-tools/">Classroom tools</a></li>
+          <li><a href="../../quiet-water/">Quiet Time</a></li>
+        </ul>
+      </li>
+      <li><a href="../../games/" aria-current="page">Games</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/teacher-name.js?v=50"></script>
+<script src="../../js/nav-menu.js?v=46"></script>
+
+<main id="main" class="tools-main mg-main">
+  <section id="vPick" class="mg-title" aria-labelledby="pickH">
+    <p class="mg-crumb"><a href="../">← Games</a></p>
+    <div class="mg-card">
+      <div class="mg-tleft">
+        <p class="mg-eyebrow">Math game · Whole class</p>
+        <h1 id="pickH" class="mg-h1">Cactus <span>Garden</span></h1>
+        <p class="mg-howto">Teams take turns. A right answer grows your cactus: a flower is 1, a short arm is 10 and a tall arm is 100. After 5 turns each, the biggest garden wins.</p>
+        <h2 class="mg-h2" id="topicH">Pick a topic</h2>
+        <div class="mg-chips" id="topicChips" role="group" aria-labelledby="topicH"></div>
+        <p class="mg-best" data-mg-best id="bestTitle"></p>
+        <div class="mg-teams" role="group" aria-labelledby="teamsLab"><span id="teamsLab">Teams:</span><button type="button" class="mg-step" id="teamMinus" aria-label="One team fewer">−</button><output id="teamCount" aria-live="polite">2</output><button type="button" class="mg-step" id="teamPlus" aria-label="One team more">+</button><span class="mg-hint">2 to 4 teams</span></div>
+        <button type="button" class="mg-btn lg" id="startBtn"><span aria-hidden="true">▶</span> Start</button>
+      </div>
+      <div class="mg-tart" id="titleArt" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section id="vPlay" class="mg-play" aria-label="Cactus Garden game" hidden>
+    <div class="mg-card">
+      <div class="mg-top">
+        <button type="button" class="mg-back" id="backBtn">← Setup</button>
+        <h1 class="mg-name">Cactus Garden</h1>
+        <div class="mg-scores" id="teamBar" role="group" aria-label="Team scores"></div>
+        <p class="mg-best" data-mg-best id="bestPlay"></p>
+      </div>
+      <p class="mg-banner" id="turnBanner"></p>
+      <div class="mg-stage cg-stage" id="stage">
+        <div class="mg-art"><svg id="cgGarden" viewBox="0 0 760 700" aria-hidden="true" focusable="false"></svg>
+          <div class="cg-labels" id="cgLabels"></div></div>
+        <div class="mg-panel">
+          <ul class="cg-legend" aria-label="Place value"><li><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#FFC94A" stroke="#26243A" stroke-width="2"><circle cx="20" cy="11" r="7"/><circle cx="29" cy="18" r="7"/><circle cx="26" cy="28" r="7"/><circle cx="14" cy="28" r="7"/><circle cx="11" cy="18" r="7"/></g><circle cx="20" cy="20" r="6" fill="#F2593F" stroke="#26243A" stroke-width="2"/></svg>Flower = 1</li><li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30H28V14" fill="none" stroke="#1F7A50" stroke-width="12" stroke-linecap="round"/><path d="M6 30H28V14" fill="none" stroke="#2F9E6B" stroke-width="7" stroke-linecap="round"/></svg>Short arm = 10</li><li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34H26V5" fill="none" stroke="#1F7A50" stroke-width="12" stroke-linecap="round"/><path d="M6 34H26V5" fill="none" stroke="#2F9E6B" stroke-width="7" stroke-linecap="round"/></svg>Tall arm = 100</li></ul>
+          <p class="cg-round" id="cgRound"></p>
+          <p class="cg-piece" id="cgPiece"></p>
+          <p class="mg-q" id="cgQ"></p>
+          <div class="mg-answers" id="cgAnswers" role="group" aria-label="Answers"></div>
+          <p class="mg-msg" id="mgMsg" aria-live="off"></p>
+          <button type="button" class="mg-btn alt" id="nextBtn" hidden>Next turn <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="mg-win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="mg-card mg-wincard">
+        <h2 id="winTitle"></h2>
+        <p id="winSub"></p>
+        <p id="winBest"></p>
+        <div class="mg-row">
+          <button type="button" class="mg-btn" id="winAgain"><span aria-hidden="true">▶</span> Play again</button>
+          <button type="button" class="mg-btn alt" id="winSetup">Change setup</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>Mrs. Ardagna's Classroom · Free classroom games · The class high score stays on this device and never holds a name.</p>
+  <nav class="legal-links" aria-label="Legal and help"><a href="../../privacy.html">Privacy Policy</a> <a href="../../terms.html">Terms of Use</a> <a href="../../student-privacy.html">Student Privacy</a> <a href="../../accessibility.html">Accessibility</a> <a href="../../contact.html">Contact</a> <a href="../../contact.html#report">Report a Problem</a></nav>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=44"></script>
+<script src="../../js/usage.js?v=44"></script>
+<script src="../../js/math-engine.js"></script>
+<script src="../../js/math-topics.js"></script>
+<script src="../../js/math-games-art.js"></script>
+<script src="../../js/math-games-common.js"></script>
+<script src="../../js/game-cactus-garden.js"></script>
+</body>
+</html>

@@ -114,7 +114,7 @@
   function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
   function cleanObj(o) {
     if (!o || typeof o !== 'object') return null; var id = typeof o.id === 'string' ? o.id.slice(0, 40) : uid();
-    if (o.t === 'stroke') { if (!Array.isArray(o.pts) || !o.pts.length) return null; var pts = o.pts.slice(0, 20000).filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }); if (!pts.length) return null; return { t: 'stroke', id: id, kind: o.kind === 'hl' || o.kind === 'erase' ? o.kind : 'pen', color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111', w: Math.max(1, Math.min(400, num(o.w, 6))), pts: pts }; }
+    if (o.t === 'stroke') { if (!Array.isArray(o.pts) || !o.pts.length) return null; var pts = o.pts.slice(0, 20000).filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }).map(function (p) { return (p.length > 2 && isFinite(p[2])) ? [p[0], p[1], Math.max(0, Math.min(1, p[2]))] : [p[0], p[1]]; }); if (!pts.length) return null; return { t: 'stroke', id: id, kind: o.kind === 'hl' || o.kind === 'erase' ? o.kind : 'pen', color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111', w: Math.max(1, Math.min(400, num(o.w, 6))), pts: pts }; }
     if (o.t === 'shape') return { t: 'shape', id: id, kind: ['line', 'arrow', 'rect', 'ellipse'].indexOf(o.kind) >= 0 ? o.kind : 'line', color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111', w: Math.max(1, Math.min(100, num(o.w, 6))), x1: num(o.x1, 0), y1: num(o.y1, 0), x2: num(o.x2, 0), y2: num(o.y2, 0) };
     if (o.t === 'text') return { t: 'text', id: id, x: num(o.x, 0), y: num(o.y, 0), w: Math.max(60, Math.min(4000, num(o.w, 500))), text: String(o.text || '').slice(0, 5000), fs: Math.max(16, Math.min(400, num(o.fs, 48))), color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111' };
     if (o.t === 'image' && typeof o.key === 'string') return { t: 'image', id: id, key: o.key.slice(0, 60), x: num(o.x, 0), y: num(o.y, 0), w: Math.max(10, num(o.w, 300)), h: Math.max(10, num(o.h, 200)) };
@@ -227,7 +227,7 @@
   }
   function moved(o, dx, dy) {
     var c = clone(o);
-    if (o.t === 'stroke') c.pts = o.pts.map(function (p) { return [p[0] + dx, p[1] + dy]; });
+    if (o.t === 'stroke') c.pts = o.pts.map(function (p) { return p.length > 2 ? [p[0] + dx, p[1] + dy, p[2]] : [p[0] + dx, p[1] + dy]; });
     else if (o.t === 'shape') { c.x1 += dx; c.x2 += dx; c.y1 += dy; c.y2 += dy; }
     else { c.x += dx; c.y += dy; }
     return c;
@@ -246,7 +246,14 @@
       c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = o.w; c.strokeStyle = o.color;
       if (o.kind === 'erase') { c.globalCompositeOperation = 'destination-out'; c.strokeStyle = '#000'; }
       else if (o.kind === 'hl') { c.globalAlpha = 0.38; c.lineCap = 'butt'; }
-      smoothPath(c, o.pts); c.stroke();
+      if (o.kind !== 'erase' && o.pts.some(function (p) { return p.length > 2; })) {
+        var pts = o.pts;
+        for (var si = 1; si < pts.length; si++) {
+          var pr = pts[si].length > 2 ? pts[si][2] : (pts[si - 1].length > 2 ? pts[si - 1][2] : 0.5);
+          c.beginPath(); c.lineWidth = o.w * (0.35 + 0.65 * Math.max(0.15, Math.min(1, pr)));
+          c.moveTo(pts[si - 1][0], pts[si - 1][1]); c.lineTo(pts[si][0], pts[si][1]); c.stroke();
+        }
+      } else { smoothPath(c, o.pts); c.stroke(); }
     } else if (o.t === 'shape') {
       c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = o.w; c.strokeStyle = o.color; c.fillStyle = o.color;
       if (o.kind === 'line' || o.kind === 'arrow') {
@@ -330,9 +337,72 @@
   }
 
   /* ---------- view: fit, zoom, pan ---------- */
+  function placeLegal() {
+    var foot = $('#siteFooter');
+    if (foot) {
+      if (!S.present) { foot.style.bottom = ''; }
+      else {
+        var bottom = 8, gap = 8, hostEl = stage || host, hostR = hostEl.getBoundingClientRect();
+        if (!S.barHidden) {
+          var bars = $('#wbBars');
+          if (bars && !bars.hidden) {
+            var barR = bars.getBoundingClientRect();
+            if (barR.height >= 8) bottom = Math.max(bottom, Math.round(hostR.bottom - barR.top + gap));
+          }
+        } else {
+          var show = $('#wbBarShow');
+          if (show && !show.hidden) {
+            var showR = show.getBoundingClientRect();
+            if (showR.height >= 8) bottom = Math.max(bottom, Math.round(hostR.bottom - showR.top + gap));
+          }
+        }
+        foot.style.bottom = bottom + 'px';
+      }
+    }
+    placePresentChrome();
+  }
+  /* Keep Live (including "Live: Reconnecting") and Exit present from overlapping on a narrow Present screen. */
+  function placePresentChrome() {
+    var live = $('#wbLiveBox'), exit = $('#wbExit');
+    if (live) { live.style.maxWidth = ''; live.style.paddingBottom = ''; live.style.removeProperty('--wb-exit-shift'); }
+    if (exit) exit.style.top = '';
+    if (!S.present) return;
+    if (exit && !exit.hidden) exit.style.top = '12px';
+    if (!live || live.hidden || !exit || exit.hidden) return;
+    var gap = 8;
+    var lr = live.getBoundingClientRect(), er = exit.getBoundingClientRect();
+    if (lr.width < 8 || er.width < 8) return;
+    if (lr.right + gap <= er.left) return;
+    /* Prefer dropping Exit under Live over squashing the Live pill mid-word. */
+    live.style.maxWidth = 'calc(100vw - 24px)';
+    lr = live.getBoundingClientRect();
+    exit.style.top = Math.round(lr.bottom + gap) + 'px';
+    er = exit.getBoundingClientRect();
+    var shift = Math.max(0, Math.round(er.bottom - lr.bottom + gap));
+    if (shift) live.style.setProperty('--wb-exit-shift', shift + 'px');
+  }
+  function presentReserve() {
+    if (!S.present) return 0;
+    var hostR = host.getBoundingClientRect(), bottom = 0;
+    function bump(el) {
+      if (!el || el.hidden) return;
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      var r = el.getBoundingClientRect();
+      if (r.height < 8) return;
+      bottom = Math.max(bottom, Math.round(hostR.bottom - r.top + 8));
+    }
+    if (!S.barHidden) bump($('#wbBars'));
+    else bump($('#wbBarShow'));
+    bump($('#siteFooter'));
+    return bottom;
+  }
   function fit() {
-    var pad = S.present ? 0 : 12, s = Math.min((W - pad * 2) / BW, (H - pad * 2) / BH); s = Math.max(0.05, s);
-    S.view.s = s; S.view.ox = (W - BW * s) / 2; S.view.oy = (H - BH * s) / 2; S.fitMode = true; placeEdit(); paintBars(); draw();
+    var pad = S.present ? 0 : 12;
+    placeLegal();
+    var bottom = presentReserve();
+    var s = Math.min((W - pad * 2) / BW, (H - pad * 2 - bottom) / BH); s = Math.max(0.05, s);
+    S.view.s = s; S.view.ox = (W - BW * s) / 2; S.view.oy = pad + (H - pad * 2 - bottom - BH * s) / 2; S.fitMode = true; placeEdit(); paintBars(); draw();
   }
   function zoomAt(f, cx, cy) {
     var v = S.view, ns = Math.max(0.1, Math.min(6, v.s * f)); if (ns === v.s) return; f = ns / v.s;
@@ -366,7 +436,7 @@
     var next = wbBtn('next', 'Next', 'Next board', function () { gotoBoard(S.cur + 1); }, 'wb-h'); next.id = 'nextBoard';
     var add = wbBtn('plus', 'New board', 'Add a new blank board', addBoard, 'wb-h'); add.id = 'addBoard';
     delBoardBtn = wbBtn('trash', 'Delete board', 'Delete this board (asks first)', askDeleteBoard, 'wb-np wb-h'); delBoardBtn.id = 'delBoard';
-    var bgb = wbBtn('bg', 'Background', 'Board background: white, grid, lined, chalkboard or a picture', toggleBgPanel, 'wb-np wb-h'); bgb.id = 'bgBtn'; bgb.setAttribute('aria-haspopup', 'dialog');
+    var bgb = wbBtn('bg', 'Background', 'Board background: white, grid, lined, chalkboard or a picture', toggleBgPanel, 'wb-h'); bgb.id = 'bgBtn'; bgb.setAttribute('aria-haspopup', 'dialog');
     var zo = wbBtn('minus', 'Zoom out', 'Zoom out', function () { zoomAt(1 / 1.25, W / 2, H / 2); }, 'wb-np wb-h'); zo.id = 'zoomOut';
     zoomLab = h('span', { class: 'wb-zoom wb-np', id: 'zoomLabel' });
     var zi = wbBtn('plus', 'Zoom in', 'Zoom in', function () { zoomAt(1.25, W / 2, H / 2); }, 'wb-np wb-h'); zi.id = 'zoomIn';
@@ -374,7 +444,7 @@
     var hb = wbBtn('hide', 'Hide', 'Hide the toolbar (show it again with the Tools button)', function () { setBarHidden(true); }, 'wb-pr'); hb.id = 'hideBar';
     [prev, navLab, next, add, delBoardBtn, sep('wb-np'), bgb, sep('wb-np'), zo, zoomLab, zi, zf, hb].forEach(function (x) { boardBar.appendChild(x); });
   }
-  function setBarHidden(on) { S.barHidden = on; stage.classList.toggle('wb-bar-hidden', on && S.present); $('#wbBarShow').hidden = !(on && S.present); setTimeout(resize, 0); }
+  function setBarHidden(on) { S.barHidden = on; stage.classList.toggle('wb-bar-hidden', on && S.present); $('#wbBarShow').hidden = !(on && S.present); placeLegal(); setTimeout(resize, 0); }
   $('#wbBarShow').addEventListener('click', function () { setBarHidden(false); });
 
   function ctxKind() {
@@ -432,7 +502,19 @@
   function askClear() { ask('Clear everything drawn, typed or added on this board?', 'Yes, clear it', function () { var b = board(); b.objs = []; S.sel = null; changed(); say('Board cleared. Undo brings it back.'); }); }
   function askDeleteBoard() {
     if (S.boards.length < 2) { askClear(); return; }
-    ask('Delete board ' + (S.cur + 1) + ' of ' + S.boards.length + '?', 'Yes, delete it', function () { S.boards.splice(S.cur, 1); S.cur = Math.min(S.cur, S.boards.length - 1); S.sel = null; paintBars(); draw(); queueSave(); say('Board deleted.'); });
+    ask('Delete board ' + (S.cur + 1) + ' of ' + S.boards.length + '?', 'Yes, delete it', function () {
+      var wasLive = !!(S.boards[S.cur] && S.boards[S.cur].live);
+      var keepLive = S.boards.some(function (x) { return x.live; });
+      S.boards.splice(S.cur, 1); S.cur = Math.min(S.cur, S.boards.length - 1); S.sel = null;
+      if (keepLive) pinLiveToFirst(true);
+      paintBars(); draw(); queueSave();
+      if (wasLive && window.MAAccounts && window.MAAccounts.api) {
+        window.MAAccounts.api('wb-live-board-del', { board: 'main' }).then(function (r) {
+          if (r && r.ok === false) say((r && r.message) || 'The board was removed here. The saved copy could not be deleted.', true);
+          else say('Board deleted.');
+        }, function () { say('Board deleted on this screen. The saved copy could not be reached.'); });
+      } else say('Board deleted.');
+    });
   }
   $('#wbConfirmYes').addEventListener('click', function () { var f = pendingAct; closeAsk(); if (f) f(); });
   $('#wbConfirmNo').addEventListener('click', closeAsk);
@@ -548,7 +630,7 @@
     var t = S.tool;
     if (t === 'pen' || t === 'hl' || (t === 'erase' && S.eraser === 'pixel')) {
       var kind = t === 'erase' ? 'erase' : t, w = t === 'erase' ? SIZES.er[S.idx.er][1] : SIZES[t][S.idx[t]][1];
-      cur = { id: pointerId(e), draw: { t: 'stroke', id: uid(), kind: kind, color: strokeColor(), w: w, pts: [[pt.x, pt.y]] } }; draw(); return;
+      cur = { id: pointerId(e), draw: { t: 'stroke', id: uid(), kind: kind, color: strokeColor(), w: w, pts: [ptWithPress(e, pt)] } }; draw(); return;
     }
     if (t === 'erase') { cur = { id: pointerId(e), erase: true, removed: false }; eraseAt(pt); return; }
     if (t === 'line' || t === 'arrow' || t === 'rect' || t === 'ellipse') { cur = { id: pointerId(e), draw: { t: 'shape', id: uid(), kind: t, color: strokeColor(), w: SIZES.pen[S.idx.pen][1], x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y } }; return; }
@@ -562,6 +644,8 @@
     }
   }
   function pointerId(e) { return e.pointerId; }
+  /* Apple Pencil: pointer events already drive the stroke; pressure (0..1) is kept when the pen reports it (fingers and the mouse stay a plain [x, y]). */
+  function ptWithPress(e, pt) { return (e.pointerType === 'pen' && typeof e.pressure === 'number' && e.pressure > 0) ? [pt.x, pt.y, e.pressure] : [pt.x, pt.y]; }
   function eraseAt(pt) {
     var b = board(), r = SIZES.er[S.idx.er][1] / 2 / 1.0, keep = b.objs.filter(function (o) { return !((o.t === 'stroke' || o.t === 'shape') && hit(o, pt.x, pt.y, r * 0.5)); });
     if (keep.length !== b.objs.length) { b.objs = keep; if (S.sel && findObj(S.sel) < 0) S.sel = null; cur.removed = true; draw(); }
@@ -575,7 +659,7 @@
     if (cur && cur.erase) { evs.forEach(function (ev) { eraseAt(toBoard(ev)); }); return; }
     if (cur && cur.draw) {
       var d0 = cur.draw;
-      if (d0.t === 'stroke') { var minD = 1 / S.view.s; evs.forEach(function (ev) { var q = toBoard(ev), l = d0.pts[d0.pts.length - 1]; if (Math.hypot(q.x - l[0], q.y - l[1]) >= minD) d0.pts.push([q.x, q.y]); }); }
+      if (d0.t === 'stroke') { var minD = 1 / S.view.s; evs.forEach(function (ev) { var q = toBoard(ev), l = d0.pts[d0.pts.length - 1]; if (Math.hypot(q.x - l[0], q.y - l[1]) >= minD) d0.pts.push(ptWithPress(ev, q)); }); }
       else { var q2 = toBoard(e); if (e.shiftKey) { var dx = q2.x - d0.x1, dy = q2.y - d0.y1; if (d0.kind === 'line' || d0.kind === 'arrow') { var ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4), len = Math.hypot(dx, dy); q2 = { x: d0.x1 + Math.cos(ang) * len, y: d0.y1 + Math.sin(ang) * len }; } else { var m = Math.max(Math.abs(dx), Math.abs(dy)); q2 = { x: d0.x1 + Math.sign(dx || 1) * m, y: d0.y1 + Math.sign(dy || 1) * m }; } } d0.x2 = q2.x; d0.y2 = q2.y; }
       draw(); return;
     }
@@ -651,15 +735,35 @@
 
   /* ---------- present mode (same behavior as the dashboard's Present) ---------- */
   var wake;
+  var liveHome = null;
+  function placeLive(on) {
+    var box = $('#wbLiveBox'); if (!box) return;
+    if (on) {
+      if (!liveHome) liveHome = box.parentNode;
+      if (box.parentNode !== stage) stage.appendChild(box);
+    } else if (liveHome && box.parentNode !== liveHome) {
+      liveHome.insertBefore(box, liveHome.firstChild);
+    }
+  }
   function setPresent(on) {
+    var was = S.present;
     S.present = on; document.body.classList.toggle('present', on); document.body.classList.toggle('wb-present', on); stage.classList.toggle('wb-bar-hidden', on && S.barHidden); $('#wbBarShow').hidden = !(on && S.barHidden);
     var pb = $('#wbPresent'); pb.setAttribute('aria-pressed', on ? 'true' : 'false'); pb.textContent = on ? 'Exit present' : '▶ Present'; $('#wbExit').hidden = !on;
-    closeAsk(); closeBg();
+    placeLive(on); placeLegal();
+    if (was !== on) { closeAsk(); closeBg(); }
     try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () { }); if (!on && wake) { wake.release(); wake = null; } } catch (e) { }
     setTimeout(function () { resize(); fit(); }, 30); setTimeout(function () { resize(); fit(); }, 400);
   }
-  function enterPresent() { commitEdit(); setPresent(true); var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) { try { var p = rq.call(el); if (p && p.catch) p.catch(function () { }); } catch (e) { } } $('#wbExit').focus(); }
-  function exitPresent() { commitEdit(); setPresent(false); if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } $('#wbPresent').focus(); }
+  /* opts.silent: open Present without requesting full screen or moving focus (used when the page starts in Present). Esc and Exit still leave it; focus is not trapped. */
+  function enterPresent(opts) {
+    commitEdit(); setPresent(true);
+    if (!(opts && opts.silent)) {
+      var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (rq) { try { var p = rq.call(el); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+      $('#wbExit').focus();
+    }
+  }
+  function exitPresent() { commitEdit(); setPresent(false); if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } if ($('#wbPresent')) $('#wbPresent').focus(); }
   $('#wbPresent').addEventListener('click', function () { S.present ? exitPresent() : enterPresent(); });
   $('#wbExit').addEventListener('click', exitPresent);
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && S.present) setPresent(false); });
@@ -668,8 +772,8 @@
 
   /* ---------- start ---------- */
   var MAWB = window.MAWB = {
-    state: function () { var b = board(); return { tool: S.tool, color: S.color, board: S.cur, boards: S.boards.length, bg: b.bg, bgImg: b.bgImg, sel: S.sel, present: S.present, scale: S.view.s, editing: !!editing, objs: b.objs.map(function (o) { return { t: o.t, kind: o.kind, id: o.id, text: o.text, x: o.x, y: o.y, w: o.w, h: o.h, fs: o.fs, color: o.color, n: o.pts ? o.pts.length : undefined, lw: o.t === 'stroke' || o.t === 'shape' ? o.w : undefined, x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2 }; }) }; },
-    toScreen: toScreen, BW: BW, BH: BH, saveNow: saveNow, lastSave: 0, ready: false,
+    state: function () { var b = board(); return { tool: S.tool, color: S.color, board: S.cur, boards: S.boards.length, bg: b.bg, bgImg: b.bgImg, sel: S.sel, present: S.present, scale: S.view.s, editing: !!editing, objs: b.objs.map(function (o) { return { t: o.t, kind: o.kind, id: o.id, text: o.text, x: o.x, y: o.y, w: o.w, h: o.h, fs: o.fs, color: o.color, n: o.pts ? o.pts.length : undefined, press: !!(o.pts && o.pts.some(function (pt) { return pt.length > 2; })), lw: o.t === 'stroke' || o.t === 'shape' ? o.w : undefined, x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2 }; }) }; },
+    toScreen: toScreen, BW: BW, BH: BH, saveNow: saveNow, lastSave: 0, ready: false, enterPresent: enterPresent, exitPresent: exitPresent, placePresentChrome: placePresentChrome,
     paper: { stepLined: LINED_STEP, first: LINED_FIRST, margin: LINED_MARGIN, lift: LINED_LIFT, stepGrid: GRID_STEP, holes: HOLES, holeR: HOLE_R },
     textLayout: function (id) {
       var b = board(), o = null, i; if (!b) return null;
@@ -680,23 +784,33 @@
     pixel: function (x, y) { var c = exportCanvas(), d = c.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data; return [d[0], d[1], d[2], d[3]]; },
     hist: function () { var b = board(); return { i: b.hi, n: b.hist.length }; }
   };
-  /* Hooks for the Live whiteboard (js/tool-whiteboard-live.js, Premium, signed-in copies only). One board page is the Live board
-     (b.live): what is drawn there is sent to the other devices on the same account, and what they draw lands there. */
+  /* Hooks for the Live whiteboard (js/tool-whiteboard-live.js, Premium, signed-in copies only). The Live board is always
+     Board 1 (the first page, b.live): what is drawn there is sent to the other devices on the same account, and what they draw lands there. */
+  /* If an older save marked a later page Live, that page becomes Board 1 so the drawings stay with the Live toggle. */
+  function pinLiveToFirst(force) {
+    var at = -1, i;
+    for (i = 0; i < S.boards.length; i++) if (S.boards[i].live) { at = i; break; }
+    if (at < 0 && force) at = 0;
+    if (at > 0) {
+      var lb = S.boards.splice(at, 1)[0];
+      S.boards.unshift(lb);
+      if (S.cur === at) S.cur = 0;
+      else if (S.cur < at) S.cur++;
+      at = 0;
+    }
+    for (i = 0; i < S.boards.length; i++) { if (i === at && at >= 0) S.boards[i].live = true; else if (S.boards[i].live) delete S.boards[i].live; }
+    return at >= 0 ? S.boards[0] : null;
+  }
   MAWB.liveApi = {
     idle: function () { return S.ready && !cur && !drag && !pend && !editing && !pinch; },
-    liveBoard: function () { for (var i = 0; i < S.boards.length; i++) if (S.boards[i].live) return S.boards[i]; return null; },
+    liveBoard: function () { return S.boards[0] && S.boards[0].live ? S.boards[0] : null; },
     isCurrent: function (b) { return board() === b; },
-    /* the Live board, made from this board when it is empty, else a new page after the last one; shown on screen */
+    /* Live is always Board 1 (the first page), shown on screen, with the existing Live toggle. */
     ensure: function () {
       if (!S.ready) return null; commitEdit();
-      var lb = MAWB.liveApi.liveBoard();
-      if (!lb) {
-        if (!board().objs.length && !board().bgImg) lb = board();
-        else if (S.boards.length < MAXBOARDS) { lb = newBoard(); lb.bg = board().bg; lb.hist = []; lb.hi = -1; pushHist(lb, true); S.boards.push(lb); }
-        else lb = board();
-        lb.live = true;
-      }
-      var i = S.boards.indexOf(lb); if (i !== S.cur) { S.cur = i; S.sel = null; } paintBars(); draw(); queueSave(); return lb;
+      var lb = pinLiveToFirst(true);
+      if (S.cur !== 0) { S.cur = 0; S.sel = null; }
+      paintBars(); draw(); queueSave(); return lb;
     },
     /* apply changes that came from another device: fn edits b.objs / b.bg; one undo step; never sent back */
     apply: function (b, fn) {
@@ -722,8 +836,9 @@
   function boot(rec) {
     try { if (rec && Array.isArray(rec.boards) && rec.boards.length) { S.boards = rec.boards.slice(0, MAXBOARDS).map(cleanBoard); S.cur = Math.max(0, Math.min(S.boards.length - 1, rec.cur | 0)); } } catch (e) { S.boards = []; }
     if (!S.boards.length) { S.boards = [newBoard()]; S.cur = 0; }
+    pinLiveToFirst(false);
     S.boards.forEach(snapBoardText);
-    S.ready = true; MAWB.ready = true; resize(); paintBars(); draw();
+    S.ready = true; MAWB.ready = true; enterPresent({ silent: true }); resize(); paintBars(); draw();
     // forget pictures no board uses any more (done once per visit, never while undo history could still need them)
     var used = {}; S.boards.forEach(function (b) { if (b.bgImg) used[b.bgImg.key] = 1; b.objs.forEach(function (o) { if (o.t === 'image') used[o.key] = 1; }); });
     kv('img', 'readonly', function (st) { return st.getAllKeys(); }).then(function (keys) { var dead = (keys || []).filter(function (k) { return !used[k]; }); if (dead.length) kv('img', 'readwrite', function (st) { dead.forEach(function (k) { st.delete(k); }); return null; }).catch(function () { }); }).catch(function () { });

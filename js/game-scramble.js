@@ -10,6 +10,7 @@
 
   var views = { pick: $('#vPick'), play: $('#vPlay'), edit: $('#vEdit') }, current = 'pick';
   function show(v) {
+    if (v === 'edit' && Gx.editBlocked(true)) v = 'pick';   /* editing units is Premium (switch unit-editing): also covers ?edit=1 */
     current = v; Object.keys(views).forEach(function (k) { views[k].hidden = k !== v; });
     document.body.setAttribute('data-view', v); window.scrollTo(0, 0); Gx.sizeStage();
     if (v === 'pick') renderPick();
@@ -21,7 +22,7 @@
     pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeTeams', 'aria-pressed': String(!!prefs.teams), text: 'Teams', onclick: function () { prefs.teams = prefs.teams || 2; persist(); renderPick(); } }));
     var tc = $('#teamCountBtns'); tc.hidden = !prefs.teams; tc.textContent = '';
     if (prefs.teams) { [2, 3, 4].forEach(function (n) { tc.append(h('button', { type: 'button', class: 'tbtn', 'data-teams': n, 'aria-pressed': String(prefs.teams === n), text: String(n), onclick: function () { prefs.teams = n; persist(); renderPick(); } })); }); }
-    Gx.renderUnitGrid($('#unitGrid'), { minPairs: 1, onPick: startGame, onCreate: function () { Gx.startCustom(); show('edit'); } });
+    Gx.renderUnitGrid($('#unitGrid'), { minPairs: 1, onPick: startGame, onCreate: function () { if (Gx.editBlocked(true)) return; Gx.startCustom(); show('edit'); } });
   }
 
   var G = null;
@@ -118,7 +119,7 @@
   $('#scSkip').addEventListener('click', skip);
   $('#scNext').addEventListener('click', next);
   $('#unitsBtn').addEventListener('click', function () { G = null; $('#win').hidden = true; show('pick'); });
-  $('#editBtn').addEventListener('click', function () { show('edit'); });
+  $('#editBtn').addEventListener('click', function () { if (Gx.editBlocked(true)) return; show('edit'); });
   $('#winAgain').addEventListener('click', function () { if (G) startGame(G.unit); });
   $('#winUnits').addEventListener('click', function () { G = null; $('#win').hidden = true; show('pick'); });
   document.addEventListener('keydown', function (e) {
@@ -130,7 +131,7 @@
   window.MAScramble = { get state() { return prefs; }, get game() { return G; }, start: startGame, place: place, take: take, check: check, clear: clearAns, reveal: reveal, skip: skip, next: next, answer: function () { return G ? answer() : ''; }, seed: Gx.seed };
   Gx.sizeStage();
   var qu = Gx.params.get('unit');
-  if (Gx.params.get('edit') === '1') show('edit');
+  if (Gx.params.get('edit') === '1') Gx.openEditLink(show);
   else if (qu && Gx.unitById(qu)) startGame(qu);
   else show('pick');
 })();

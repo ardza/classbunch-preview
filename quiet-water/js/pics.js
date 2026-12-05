@@ -15,7 +15,10 @@
   let pics = [], layer = null, selId = null, nextId = 1, input = null;
 
   function readSaved() { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.filter(p => p && typeof p.src === 'string' && p.src.startsWith('data:image/')) : []; } catch (e) { return []; } }
+  /* Console switch edit-qt-pictures (Premium / Off): add, move and remove your own pictures. */
+  const picsBlocked = show => !!(window.Store && Store.editBlocked && Store.editBlocked(show, 'edit-qt-pictures'));
   function persist() {
+    if (picsBlocked(false)) return false;
     const keep = pics.filter(p => p.keep).map(p => ({ src: p.src, x: p.x, y: p.y, w: p.w }));
     try { if (keep.length) localStorage.setItem(KEY, JSON.stringify(keep)); else localStorage.removeItem(KEY); return true; } catch (e) { return false; }
   }
@@ -80,9 +83,10 @@
     });
     return n;
   }
-  function remove(id) { const i = pics.findIndex(p => p.id === id); if (i < 0) return; pics.splice(i, 1); const n = layer.querySelector(`.pic[data-id="${id}"]`); if (n) n.remove(); if (selId === id) selId = null; persist(); }
+  function remove(id) { if (picsBlocked(true)) return; const i = pics.findIndex(p => p.id === id); if (i < 0) return; pics.splice(i, 1); const n = layer.querySelector(`.pic[data-id="${id}"]`); if (n) n.remove(); if (selId === id) selId = null; persist(); }
 
   async function addFiles(files) {
+    if (picsBlocked(true)) return;
     const list = [...files].filter(f => f.type && f.type.startsWith('image/'));
     if (!list.length) { if (files.length) UI.toast(t('picNotImage')); return; }
     for (const f of list) {
@@ -99,7 +103,7 @@
   }
 
   window.Pics = {
-    pick() { if (!input) return; input.value = ''; input.click(); },
+    pick() { if (picsBlocked(true)) return; if (!input) return; input.value = ''; input.click(); },
     add: addFiles,
     count: () => pics.length, ids: () => pics.map(p => p.id),
     state: () => pics.map(p => ({ id: p.id, x: p.x, y: p.y, w: p.w, keep: p.keep })),

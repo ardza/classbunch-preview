@@ -70,10 +70,31 @@
     return S;
   }
   var pack = loadUnits();
+  /* Unit editing is Premium (switch "unit-editing"; admins and Premium plans always may). Pages without the account scripts
+     (window.MAFeatures / window.MASwitches) are not gated. A switch that is Off blocks it for everybody. Returns true when blocked;
+     with showDialog it opens the Premium dialog for a locked person. */
+  function editBlocked(showDialog) {
+    var F = window.MAFeatures, Sw = window.MASwitches;
+    if (Sw && typeof Sw.isOff === 'function' && Sw.isOff('unit-editing')) return true;
+    if (Sw && typeof Sw.isSoon === 'function' && Sw.isSoon('unit-editing')) { if (showDialog && typeof Sw.showSoon === 'function') Sw.showSoon('unit-editing'); return true; }
+    if (F && typeof F.locked === 'function' && F.locked('unit-editing')) { if (showDialog && typeof F.showModal === 'function') F.showModal('unit-editing'); return true; }
+    return false;
+  }
+  /* ?edit=1 opens the editor while the page is still loading, before the sign-in check is back. With a remembered sign-in that
+     allows editing, open now (and close again if the answer comes back different). Otherwise show the picker, wait for the answer,
+     then open the editor or show the Premium dialog. Free and signed-out people still get the dialog; saving is blocked either way. */
+  function openEditLink(show) {
+    var A = window.MAAccounts;
+    if (!A || typeof A.whenReady !== 'function' || !A.pending) { show('edit'); return; }
+    if (!editBlocked(false)) { show('edit'); A.whenReady().then(function () { if (editBlocked(false)) { show('pick'); editBlocked(true); } }); return; }
+    show('pick'); A.whenReady().then(function () { show('edit'); });
+  }
   function writeUnits() {
+    if (editBlocked(false)) return false;
     var raw = {}; try { raw = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { raw = {}; }
     raw.v = 1; raw.units = pack.units; raw.deleted = pack.deleted;
-    try { localStorage.setItem(KEY, JSON.stringify(raw)); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify(raw)); } catch (e) { return false; }
+    return true;
   }
   function unitById(id) { return pack.units.filter(function (u) { return u.id === id; })[0]; }
   function newId() { return 'u' + Date.now().toString(36) + Math.floor(rand() * 1e4).toString(36); }
@@ -188,12 +209,14 @@
   }
   function doSave() {
     saveT = 0; var u = unitById(editId); if (!u) return; var r = parseLines($('#edText').value);
+    if (editBlocked(true)) return;
     u.name = $('#edName').value.trim().slice(0, 60) || 'My unit'; u.pairs = r.pairs; writeUnits(); showStats(r, true); $('#edPlay').disabled = u.pairs.length < 1;
     var btn = $('.mt-edit-unit[data-unit="' + u.id + '"]'); if (btn) { btn.textContent = ''; btn.append(h('span', { 'aria-hidden': 'true', text: (u.icon || '📚') + ' ' }), u.name, h('small', { text: ' · ' + u.pairs.length })); }
   }
   function flushSave() { if (saveT) { clearTimeout(saveT); doSave(); } }
   function queueSave() { showStats(parseLines($('#edText').value), false); clearTimeout(saveT); saveT = setTimeout(doSave, 350); }
   function startCustom() {
+    if (editBlocked(true)) return null;
     flushSave(); if (pack.units.length >= MAXU) { announce('That is the most units this page keeps.'); return; }
     var u = { id: newId(), name: 'My new unit', icon: '📝', pairs: [], builtin: false }; pack.units.push(u); writeUnits(); editId = u.id;
     if (editorHooks && editorHooks.onEdit) editorHooks.onEdit(); else if (document.getElementById("edList")) renderEdit();
@@ -201,15 +224,18 @@
     return u;
   }
   function deleteUnit() {
+    if (editBlocked(true)) return;
     var u = unitById(editId); if (!u) return; clearTimeout(saveT); saveT = 0;
     if (u.builtin && pack.deleted.indexOf(u.id) < 0) pack.deleted.push(u.id);
     pack.units = pack.units.filter(function (x) { return x !== u; }); editId = pack.units[0] ? pack.units[0].id : null; writeUnits(); renderEdit(); announce('Unit deleted.');
   }
   function resetUnit() {
+    if (editBlocked(true)) return;
     var u = unitById(editId), d = DEFAULTS.filter(function (x) { return x.id === editId; })[0]; if (!u || !d) return;
     clearTimeout(saveT); saveT = 0; u.name = d.name; u.pairs = d.pairs.map(function (p) { return p.slice(); }); writeUnits(); renderEdit(); announce('This unit is back to the starter words.');
   }
   function resetAll() {
+    if (editBlocked(true)) return;
     clearTimeout(saveT); saveT = 0;
     pack.units = DEFAULTS.map(function (d) { return { id: d.id, name: d.name, icon: d.icon, pairs: d.pairs.map(function (p) { return p.slice(); }), builtin: true }; });
     pack.deleted = []; writeUnits(); editId = pack.units[0].id; renderEdit(); announce('All units are back to the starter units.');
@@ -223,6 +249,8 @@
     seed: function (n) { seedN = n; },
     units: function () { return pack.units; },
     unitById: unitById,
+    editBlocked: editBlocked,
+    openEditLink: openEditLink,
     reload: function () { pack = loadUnits(); },
     parseLines: parseLines,
     deck: deck,

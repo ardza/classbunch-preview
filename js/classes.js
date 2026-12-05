@@ -76,17 +76,21 @@
   function classes() { return snapshot().classes; }
   function currentId() { return state.current; }
 
+  /* Console switch for editing class lists (Premium / Off). Without the accounts scripts nothing is blocked. */
+  function blk(show) { return !!(root.MAFeatures && root.MAFeatures.blocked && root.MAFeatures.blocked('edit-class-lists', show)); }
   function setCurrent(id) {
     if (!state.classes.some(function (c) { return c.id === id; })) return false;
     state.current = id; saveNow(); return true;
   }
   function setStudents(arr, classId) {
+    if (blk(false)) return students();
     var c = classId ? state.classes.filter(function (x) { return x.id === classId; })[0] : current();
     if (!c) return students();
     c.students = unique((arr || []).map(cleanName).filter(Boolean)).slice(0, STUDENT_MAX);
     saveNow(); return c.students.slice();
   }
   function addStudent(name, classId) {
+    if (blk(false)) return { ok: false, reason: 'locked' };
     var n = cleanName(name); if (!n) return { ok: false, reason: 'empty' };
     var c = classId ? state.classes.filter(function (x) { return x.id === classId; })[0] : current();
     if (!c) return { ok: false, reason: 'no-class' };
@@ -95,6 +99,7 @@
     c.students.push(n); saveNow(); return { ok: true, name: n, students: c.students.slice() };
   }
   function renameStudent(index, name, classId) {
+    if (blk(false)) return false;
     var c = classId ? state.classes.filter(function (x) { return x.id === classId; })[0] : current();
     if (!c || index < 0 || index >= c.students.length) return false;
     var n = cleanName(name);
@@ -103,11 +108,13 @@
     c.students[index] = n; saveNow(); return true;
   }
   function removeStudent(index, classId) {
+    if (blk(false)) return false;
     var c = classId ? state.classes.filter(function (x) { return x.id === classId; })[0] : current();
     if (!c || index < 0 || index >= c.students.length) return false;
     c.students.splice(index, 1); saveNow(); return true;
   }
   function addFromText(text, replace, classId) {
+    if (blk(false)) return students();
     var incoming = parseList(text);
     var c = classId ? state.classes.filter(function (x) { return x.id === classId; })[0] : current();
     if (!c) return [];
@@ -115,16 +122,19 @@
     saveNow(); return c.students.slice();
   }
   function addClass(name) {
+    if (blk(false)) return null;
     if (state.classes.length >= CLASS_MAX) return null;
     var c = { id: uid(), name: cleanClassName(name) || ('Class ' + (state.classes.length + 1)), students: [] };
     state.classes.push(c); state.current = c.id; saveNow(); return c.id;
   }
   function renameClass(id, name) {
+    if (blk(false)) return false;
     var c = state.classes.filter(function (x) { return x.id === id; })[0];
     if (!c) return false;
     c.name = cleanClassName(name) || c.name; saveNow(); return true;
   }
   function removeClass(id) {
+    if (blk(false)) return false;
     if (state.classes.length < 2) return false;
     state.classes = state.classes.filter(function (x) { return x.id !== id; });
     if (state.current === id) state.current = state.classes[0].id;
@@ -164,6 +174,7 @@
     var editing = false, snap = null;
     function isBlank(c) { return !c.students.length && (!c.name || c.name === DEFAULT_NAME); }
     function openEditor(id, isNew) {
+      if (blk(true)) return;
       snap = JSON.stringify(state);
       if (isNew) { var nid = (state.classes.length === 1 && isBlank(state.classes[0])) ? state.classes[0].id : addClass(''); if (!nid) { announce(status, 'You already have ' + CLASS_MAX + ' classes, the most you can keep.'); snap = null; return; } id = nid; }
       if (id) setCurrent(id);
@@ -186,6 +197,7 @@
           var b = el('button', { type: 'button', class: 'class-sum-row', 'aria-expanded': 'false', 'data-class-id': c.id });
           b.append(el('span', { class: 'class-sum-name' }, c.name), el('span', { class: 'class-sum-count' }, c.students.length + (c.students.length === 1 ? ' student' : ' students')), el('span', { class: 'class-sum-edit', 'aria-hidden': 'true' }, 'Edit'));
           b.setAttribute('aria-label', 'Edit ' + c.name + ', ' + c.students.length + (c.students.length === 1 ? ' student' : ' students'));
+          b.setAttribute('data-ma-edit', 'edit-class-lists'); b.setAttribute('data-ma-edit-badge', 'no');
           b.addEventListener('click', function () { openEditor(c.id, false); });
           li.appendChild(b); ul.appendChild(li);
         });
@@ -194,6 +206,7 @@
       var acts = el('div', { class: 'class-list-actions class-list-compact-actions' });
       var add = el('button', { type: 'button', class: 'btn primary', id: 'classAdd', 'aria-expanded': 'false' }, 'Add a class');
       add.disabled = state.classes.length >= CLASS_MAX && !(state.classes.length === 1 && isBlank(state.classes[0]));
+      add.setAttribute('data-ma-edit', 'edit-class-lists');
       add.addEventListener('click', function () { openEditor(null, true); });
       acts.appendChild(add); ui.appendChild(acts);
       ui.appendChild(status);
