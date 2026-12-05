@@ -6,7 +6,7 @@
   var KEY = 'ma:settings:v1';
   var CAJON = 'cajon', RAMONA = 'ramona';
   var OPTIONS = [
-    { id: CAJON, label: 'Cajon Valley Unified School District' },
+    { id: CAJON, label: 'Cajon Valley Union School District' },
     { id: RAMONA, label: 'Ramona Unified School District' }
   ];
   function readAll() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }

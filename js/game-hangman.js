@@ -1,4 +1,4 @@
-/* Games > Hangman: guess the unit word, with its meaning shown as a hint. Shared units (ma:games:v1).
+/* Games > Word Guess (the folder and test hooks keep the old name): guess the unit word, with its meaning shown as a hint. Shared units (ma:games:v1).
    Test hooks: ?seed=N, ?unit=, ?teams=; window.MAHangman. */
 (function () {
   'use strict';
@@ -29,7 +29,7 @@
   function lettersOf(w) { return w.toUpperCase().replace(/[^A-Z]/g, ''); }
   function startGame(id) {
     Gx.flushSave();
-    var u = Gx.unitById(id); if (!u || !u.pairs.length) return;
+    var u = Gx.unitById(id); if (!u || !u.pairs.length) return; window.MAUsage && MAUsage.track('game', 'hangman');
     G = { unit: u.id, name: u.name, deck: Gx.shuffle(Gx.deck(u, false)), i: 0, teams: prefs.teams ? Gx.makeTeams(prefs.teams) : null, turn: 0, over: false, solved: 0 };
     $('#win').hidden = true; show('play'); deal();
   }
@@ -98,23 +98,25 @@
     $('#hgNext').hidden = !(G.won || G.lost) || G.over;
     $('#hgStatus').textContent = G.won ? 'You got it!' : (G.lost ? 'The word was “' + G.word + '”.' : (G.teams ? G.teams[G.turn].name + ' is guessing.' : 'Pick a letter.'));
   }
+  /* Gentle picture: a little gift box holds 7 balloons. Each wrong guess pops one balloon (same 7 steps as before). */
+  var BALLOONS = [[80, 30, '#F2593F'], [50, 52, '#FFC94A'], [110, 52, '#4FACFE'], [28, 82, '#2CDC7C'], [80, 74, '#A45CFF'], [132, 82, '#FF8FB1'], [80, 112, '#17A2A8']];
+  function star(x, y, r, col) { return '<path d="M' + x + ' ' + (y - r) + 'L' + (x + r * 0.28) + ' ' + (y - r * 0.28) + 'L' + (x + r) + ' ' + y + 'L' + (x + r * 0.28) + ' ' + (y + r * 0.28) + 'L' + x + ' ' + (y + r) + 'L' + (x - r * 0.28) + ' ' + (y + r * 0.28) + 'L' + (x - r) + ' ' + y + 'L' + (x - r * 0.28) + ' ' + (y - r * 0.28) + 'Z" fill="' + col + '"/>'; }
   function drawGallows(wrong, won) {
-    var s = $('#hgArt');
-    var parts = [
-      '<line x1="20" y1="180" x2="120" y2="180" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>',
-      '<line x1="40" y1="180" x2="40" y2="20" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>',
-      '<line x1="40" y1="20" x2="110" y2="20" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>',
-      '<line x1="110" y1="20" x2="110" y2="46" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
-      '<circle cx="110" cy="62" r="16" fill="#F6DEB4" stroke="currentColor" stroke-width="4"/>',
-      '<line x1="110" y1="78" x2="110" y2="124" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
-      '<line x1="110" y1="90" x2="88" y2="112" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line x1="110" y1="90" x2="132" y2="112" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
-      '<line x1="110" y1="124" x2="92" y2="156" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line x1="110" y1="124" x2="128" y2="156" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'
-    ];
-    /* Draw the gallows first (0-3), then the person (4-7) for lives 1..7 */
-    var n = 4 + Math.max(0, Math.min(7, wrong));
-    var smile = won ? '<path d="M102 66 Q110 74 118 66" fill="none" stroke="#5a3020" stroke-width="2"/>' : (wrong >= 7 ? '<path d="M102 70 Q110 64 118 70" fill="none" stroke="#5a3020" stroke-width="2"/>' : '<path d="M102 68 Q110 74 118 68" fill="none" stroke="#5a3020" stroke-width="2"/>');
-    var eyes = wrong >= 4 ? '<circle cx="104" cy="58" r="2" fill="#2a1a10"/><circle cx="116" cy="58" r="2" fill="#2a1a10"/>' : '';
-    s.innerHTML = parts.slice(0, n).join('') + (wrong >= 4 ? eyes + smile : '');
+    var s = $('#hgArt'), left = Math.max(0, LIVES - Math.min(LIVES, wrong)), out = '';
+    BALLOONS.forEach(function (b, i) {
+      if (i >= left) return;
+      out += '<line x1="' + b[0] + '" y1="' + (b[1] + 18) + '" x2="80" y2="150" stroke="currentColor" stroke-width="1.5" opacity=".55"/>' +
+        '<ellipse cx="' + b[0] + '" cy="' + b[1] + '" rx="15" ry="18" fill="' + b[2] + '" stroke="currentColor" stroke-width="2"/>' +
+        '<ellipse cx="' + (b[0] - 5) + '" cy="' + (b[1] - 7) + '" rx="3" ry="5" fill="#fff" opacity=".6"/>';
+    });
+    if (wrong > 0 && wrong <= LIVES) { var pb = BALLOONS[LIVES - wrong]; out += star(pb[0], pb[1], 11, pb[2]); }
+    out += '<rect x="58" y="150" width="44" height="30" rx="6" fill="#F6DEB4" stroke="currentColor" stroke-width="4"/>' +
+      '<line x1="80" y1="150" x2="80" y2="180" stroke="#F2593F" stroke-width="5"/>' +
+      '<circle cx="70" cy="164" r="2.2" fill="#2a1a10"/><circle cx="90" cy="164" r="2.2" fill="#2a1a10"/>' +
+      '<path d="M72 171 Q80 177 88 171" fill="none" stroke="#5a3020" stroke-width="2" stroke-linecap="round"/>' +
+      '<line x1="30" y1="184" x2="130" y2="184" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>';
+    if (won) out += star(24, 30, 8, '#FFC94A') + star(138, 36, 6, '#FFC94A') + star(20, 126, 6, '#FF8FB1') + star(142, 124, 8, '#FFC94A');
+    s.innerHTML = out;
   }
 
   $('#hgNext').addEventListener('click', next);

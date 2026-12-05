@@ -27,7 +27,7 @@ window.MAToolIcons = {
  "hundred-chart": {
   "title": "100 chart",
   "href": "classroom-tools/hundred-chart/",
-  "desc": "Color numbers, count by 2s, 5s or 10s, and find the hidden numbers.",
+  "desc": "Color numbers, count by 2s, 3s, 4s, 5s or 10s, and find the hidden numbers.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><g stroke=\"#EBD9BC\" stroke-width=\"2\" fill=\"#fff\"><rect x=\"30\" y=\"6\" width=\"100\" height=\"88\" rx=\"4\"/></g><g fill=\"#0E6F78\"><rect x=\"40\" y=\"16\" width=\"16\" height=\"12\" rx=\"2\"/><rect x=\"72\" y=\"16\" width=\"16\" height=\"12\" rx=\"2\"/><rect x=\"104\" y=\"16\" width=\"16\" height=\"12\" rx=\"2\"/><rect x=\"40\" y=\"46\" width=\"16\" height=\"12\" rx=\"2\"/><rect x=\"72\" y=\"46\" width=\"16\" height=\"12\" rx=\"2\"/><rect x=\"104\" y=\"46\" width=\"16\" height=\"12\" rx=\"2\"/><rect x=\"56\" y=\"31\" width=\"16\" height=\"12\" rx=\"2\" fill=\"#FFC94A\"/></g><g fill=\"#26243A\" font-size=\"12\" font-weight=\"900\" font-family=\"sans-serif\"><text x=\"43\" y=\"26\">2</text><text x=\"75\" y=\"26\">4</text><text x=\"107\" y=\"26\">6</text><text x=\"43\" y=\"56\">12</text></g></svg>"
  },
  "scoreboard": {
@@ -57,7 +57,7 @@ window.MAToolIcons = {
  "games": {
   "title": "Games",
   "href": "games/",
-  "desc": "Matching, Password, Hangman, Word Scramble and Bingo, using your unit vocabulary.",
+  "desc": "Matching, Password, Word Guess, Word Scramble and Bingo, using your unit vocabulary.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"10\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#0E6F78\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"31\" y=\"52\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"900\" fill=\"#fff\" font-family=\"sans-serif\">?</text><rect x=\"58\" y=\"22\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"79\" y=\"58\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">sum</text><rect x=\"106\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"127\" y=\"50\" text-anchor=\"middle\" font-size=\"26\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">+</text><path d=\"M20 88h120\" stroke=\"#B83A25\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 12\"/></svg>"
  },
  "document": {

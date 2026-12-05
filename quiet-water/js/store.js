@@ -1,4 +1,4 @@
-/* Everything is saved in this browser only (localStorage). Nothing is ever sent anywhere. */
+/* Saved in localStorage. When the teacher is signed in, this is also saved to the account so it follows them. */
 (function () {
   const K = { settings: 'qw:settings', data: 'qw:data', classes: 'qw:classes', coll: 'qw:collection' };
   const DEF_SETTINGS = {

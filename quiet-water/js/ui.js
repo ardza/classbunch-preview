@@ -67,12 +67,29 @@
       window.documentPictureInPicture ? b('🪟', 'floatBtn', () => UI.floatScene(), { class: 'tb opt', title: t('floatHint') }) : null,
       fun ? null : el('button', { class: 'tb', onclick: () => UI.classesDialog(), 'aria-label': t('changeClass') + ': ' + A.className, title: t('changeClass') }, el('span', { class: 'ic', text: '👥' }), el('span', { class: 'lbl', text: A.className }))
     ].filter(Boolean));
+    UI.placeSimPanel();
   };
+  /* Sit the demo noise bar just under the controls row, even when that row wraps (1024x768). */
+  UI.placeSimPanel = function () {
+    const sim = $('#simPanel');
+    if (!sim) return;
+    const tb = $('#topbar');
+    const topbarOn = tb && getComputedStyle(tb).display !== 'none';
+    const top = topbarOn ? Math.ceil(tb.getBoundingClientRect().bottom) : 0;
+    sim.style.top = (top + 8) + 'px';
+    if (window.Balloons && Balloons.placeChrome) Balloons.placeChrome();
+  };
+  /* The site footer (privacy line + legal links) is taller on phones; keep the chooser and start screens scrollable above it. */
+  (function () {
+    const set = () => { const f = document.getElementById('sitefoot'); if (!f) return; const h = f.offsetHeight; if (h) document.documentElement.style.setProperty('--qw-foot', h + 'px'); };
+    if (window.ResizeObserver) { const f = document.getElementById('sitefoot'); if (f) new ResizeObserver(set).observe(f); }
+    window.addEventListener('resize', set); set();
+  })();
   UI.toggleFull = function () {
     const d = document; if (d.fullscreenElement) d.exitFullscreen(); else (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => {})).call(d.documentElement);
   };
   document.addEventListener('fullscreenchange', () => { UI.renderTopbar(); UI.applyMeterPos && UI.applyMeterPos(); });
-  window.addEventListener('resize', () => { UI.applyMeterPos && UI.applyMeterPos(); });
+  window.addEventListener('resize', () => { UI.applyMeterPos && UI.applyMeterPos(); UI.placeSimPanel && UI.placeSimPanel(); });
 
   /* ---------- overlays that depend on state ---------- */
   UI.syncOverlays = function () {
@@ -85,6 +102,7 @@
     UI.syncCounter();
     if (!$('#meterbar').hidden && !$('#meterbar').firstChild) UI.buildBarMeter();
     if (!$('#meterbar').hidden) UI.applyMeterPos();
+    UI.placeSimPanel();
   };
   UI.syncCounter = function () {
     const A = App, c = $('#counter'); c.hidden = !(A.running && A.S.showCounter && !A.S.showAll);
@@ -124,7 +142,7 @@
     const stage = $('#stage');
     const tb = $('#topbar');
     const topbarOn = tb && getComputedStyle(tb).display !== 'none' && getComputedStyle(tb).pointerEvents !== 'none';
-    const minY = topbarOn ? Math.min(tb.offsetHeight || 0, 88) : 0;
+    const minY = topbarOn ? (tb.offsetHeight || 0) : 0;
     const w = bar.offsetWidth || 0, h = bar.offsetHeight || 0;
     return { minX: 0, minY, maxX: Math.max(0, stage.clientWidth - w), maxY: Math.max(minY, stage.clientHeight - h) };
   }
@@ -197,7 +215,7 @@
       el('button', { class: 'dc-x', 'aria-label': t('close'), onclick: () => UI.hideCard(false) }, '×'));
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
     const secs = App.S.cardSecs; if (secs > 0) cardTimer = setTimeout(() => UI.hideCard(false), secs * 1000);
-    if (App.S.speak && window.speechSynthesis) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w.term + '. ' + w.def); u.lang = ({ en: 'en-US', es: 'es-ES', fr: 'fr-FR' })[App.S.lang] || 'en-US'; u.rate = 0.9; speechSynthesis.speak(u); } catch (e) {} }
+    if (App.S.speak && window.speechSynthesis) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w.term + '. ' + w.def); u.lang = ({ en: 'en-US', es: 'es-US', fr: 'fr-FR' })[App.S.lang] || 'en-US'; u.rate = 0.9; speechSynthesis.speak(u); } catch (e) {} }
   };
   UI.hideCard = function (instant) {
     const card = $('#defcard'); clearTimeout(cardTimer); if (card.hidden) return;

@@ -1,5 +1,5 @@
 /* Shared helpers for classroom Games: unit lists live in js/games-data.js and in this browser
-   (localStorage key "ma:games:v1", same as Matching). Nothing is sent anywhere.
+   (localStorage key "ma:games:v1", same as Matching). When the teacher is signed in, that key is saved to the account so it follows them.
    Per-game options (timer, team count, …) are stored in "ma:games:opts:v1" so Matching's own fields stay intact. */
 (function () {
   'use strict';

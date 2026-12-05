@@ -1,5 +1,5 @@
 /* Site theme. Loaded in <head> (no defer) so the saved theme is on the page before anything is painted: no flash.
-   The choice is saved in this browser only (localStorage "ma:settings:v1"). Themes are plain CSS variables in css/site.css. */
+   The choice is saved in localStorage ("ma:settings:v1"). When you are signed in, it is saved to your account so it follows you. Themes are plain CSS variables in css/site.css. */
 (function (root) {
   'use strict';
   var KEY = 'ma:settings:v1';

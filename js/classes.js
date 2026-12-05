@@ -6,6 +6,7 @@
   'use strict';
   var KEY = 'ma:classes:v1', DASH_KEY = 'ma:dashboard:v2', DASH_OLD = 'ma:dashboard:v1';
   var NAME_MAX = 60, CLASS_NAME_MAX = 40, STUDENT_MAX = 80, CLASS_MAX = 12;
+  var DEFAULT_NAME = 'My class';
 
   function uid() { return 'c' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
   function cleanName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); }
@@ -157,10 +158,52 @@
     if (!rootEl || rootEl.getAttribute('data-ma-classes') === 'on') return;
     rootEl.setAttribute('data-ma-classes', 'on');
     var status = el('p', { class: 'panel-note', id: 'classListNote', role: 'status' });
+    /* Compact by default (Zach, 2026-12-04): a short row per saved class plus "Add a class".
+       Edit / Add opens the full editor inline; Save keeps the changes (they already saved as you typed),
+       Cancel puts the class lists back the way they were when the editor opened. */
+    var editing = false, snap = null;
+    function isBlank(c) { return !c.students.length && (!c.name || c.name === DEFAULT_NAME); }
+    function openEditor(id, isNew) {
+      snap = JSON.stringify(state);
+      if (isNew) { var nid = (state.classes.length === 1 && isBlank(state.classes[0])) ? state.classes[0].id : addClass(''); if (!nid) { announce(status, 'You already have ' + CLASS_MAX + ' classes, the most you can keep.'); snap = null; return; } id = nid; }
+      if (id) setCurrent(id);
+      editing = true; paint();
+      var f = document.getElementById(isNew ? 'className' : 'studentAdd'); if (f) { f.focus(); if (isNew) f.select(); }
+    }
+    function closeEditor(keep) {
+      if (!keep && snap) { state = JSON.parse(snap); saveNow(); emit(); }
+      editing = false; snap = null; paint();
+      announce(status, keep ? 'Class list saved.' : 'No changes were kept.');
+      var b = document.getElementById('classAdd'); if (b) b.focus();
+    }
+    function paintCompact() {
+      var ui = el('div', { 'data-cl-ui': '1', class: 'class-list-ui class-list-compact' });
+      var shown = state.classes.filter(function (c) { return !(state.classes.length === 1 && isBlank(c)); });
+      if (shown.length) {
+        var ul = el('ul', { class: 'class-list-summary', id: 'classSummary', 'aria-label': 'Saved classes' });
+        shown.forEach(function (c) {
+          var li = el('li', { class: 'class-sum-item' });
+          var b = el('button', { type: 'button', class: 'class-sum-row', 'aria-expanded': 'false', 'data-class-id': c.id });
+          b.append(el('span', { class: 'class-sum-name' }, c.name), el('span', { class: 'class-sum-count' }, c.students.length + (c.students.length === 1 ? ' student' : ' students')), el('span', { class: 'class-sum-edit', 'aria-hidden': 'true' }, 'Edit'));
+          b.setAttribute('aria-label', 'Edit ' + c.name + ', ' + c.students.length + (c.students.length === 1 ? ' student' : ' students'));
+          b.addEventListener('click', function () { openEditor(c.id, false); });
+          li.appendChild(b); ul.appendChild(li);
+        });
+        ui.appendChild(ul);
+      }
+      var acts = el('div', { class: 'class-list-actions class-list-compact-actions' });
+      var add = el('button', { type: 'button', class: 'btn primary', id: 'classAdd', 'aria-expanded': 'false' }, 'Add a class');
+      add.disabled = state.classes.length >= CLASS_MAX && !(state.classes.length === 1 && isBlank(state.classes[0]));
+      add.addEventListener('click', function () { openEditor(null, true); });
+      acts.appendChild(add); ui.appendChild(acts);
+      ui.appendChild(status);
+      rootEl.appendChild(ui);
+    }
     function paint() {
-      var cur = current();
       rootEl.querySelectorAll('[data-cl-ui]').forEach(function (n) { n.remove(); });
-      var ui = el('div', { 'data-cl-ui': '1', class: 'class-list-ui' });
+      if (!editing) { paintCompact(); return; }
+      var cur = current();
+      var ui = el('div', { 'data-cl-ui': '1', class: 'class-list-ui class-list-open' });
 
       var row = el('div', { class: 'class-list-row' });
       var field = el('label', { class: 'field class-list-field', for: 'classSelect' });
@@ -179,7 +222,7 @@
       renameI.addEventListener('change', function () { renameClass(state.current, renameI.value); paint(); announce(status, 'Class renamed.'); });
       row.appendChild(nameField);
       var btns = el('div', { class: 'class-list-actions' });
-      var addC = el('button', { type: 'button', class: 'btn', id: 'classAdd' }, 'Add a class');
+      var addC = el('button', { type: 'button', class: 'btn', id: 'classAddMore' }, 'Add another class');
       addC.disabled = state.classes.length >= CLASS_MAX;
       addC.addEventListener('click', function () { var id = addClass(''); if (id) { paint(); document.getElementById('className').focus(); announce(status, 'New class added. Type a name for it.'); } });
       var delC = el('button', { type: 'button', class: 'btn ghost', id: 'classRemove' }, 'Remove this class');
@@ -243,6 +286,12 @@
       repP.addEventListener('click', function () { pasted(true); });
       pasteBtns.append(addP, repP); ui.appendChild(pasteBtns);
 
+      var done = el('div', { class: 'class-list-actions class-list-done' });
+      var saveB = el('button', { type: 'button', class: 'btn primary', id: 'classSave' }, 'Save');
+      var cancelB = el('button', { type: 'button', class: 'btn ghost', id: 'classCancel' }, 'Cancel');
+      saveB.addEventListener('click', function () { closeEditor(true); });
+      cancelB.addEventListener('click', function () { closeEditor(false); });
+      done.append(saveB, cancelB); ui.appendChild(done);
       ui.appendChild(status);
       rootEl.appendChild(ui);
     }

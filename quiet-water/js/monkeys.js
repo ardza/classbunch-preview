@@ -2,7 +2,7 @@
    Every minute (the teacher can change this) another monkey links on, hand to the feet above. There is no cap:
    the tree grows and the camera zooms out so the whole chain stays on screen, even at hundreds of monkeys.
    If the room gets louder than the limit, they all fall and it starts over with one.
-   Settings are saved in this browser (localStorage key qw:monkeys). */
+   Settings are saved in localStorage (qw:monkeys), and to the account when the teacher is signed in. */
 (function () {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const TAU = Math.PI * 2;
@@ -23,7 +23,7 @@
     mkSub: 'It starts with one monkey hanging on. Every minute (you can change this) another one links on. If the noise goes over the limit, they all fall and it starts over. The tree grows so the whole chain stays in view.',
     mkSettings: 'Chain settings'
   });
-  Object.assign(I18N.dicts.es, { mkName: 'Cadena de monos', mkBlurb: 'Los monos se enlazan si el aula está en silencio. Si hay ruido, se caen.', mkSettings: 'Ajustes de la cadena' });
+  Object.assign(I18N.dicts.es, { mkName: 'Cadena de monos', mkBlurb: 'Los monos se enlazan si el salón está en silencio. Si hay ruido, se caen.', mkSettings: 'Configuración de la cadena' });
   Object.assign(I18N.dicts.fr, { mkName: 'Chaîne de singes', mkBlurb: 'Les singes s’accrochent tant que la classe est calme. Trop de bruit, et ils tombent.', mkSettings: 'Réglages de la chaîne' });
 
   function load() {
@@ -192,6 +192,9 @@
       c.fillStyle = pal.dark; e(0, 40.2, 3.1, 2.2);
       c.strokeStyle = '#5a3020'; c.lineWidth = 1.8;
       c.beginPath(); c.arc(0, 43.2, 5.4, 0.2, Math.PI - 0.2); c.stroke();
+      /* soft cheeks and a top light on the head (art pass) */
+      c.fillStyle = 'rgba(240,120,110,0.28)'; e(-9.5, 41, 3.4, 2.2); e(9.5, 41, 3.4, 2.2);
+      c.fillStyle = 'rgba(255,255,255,0.16)'; e(-4, 23.5, 8, 4.2, -0.2);
     } else if (lod === 1) {
       c.fillStyle = '#2a1a10'; e(-5, 33, 2.4, 2.8); e(5, 33, 2.4, 2.8);
     }
@@ -210,19 +213,47 @@
   }
 
   /* ---------- background ---------- */
+  function softCloud(c, x, y, s, a) {
+    if (s < 4) return;
+    const lobes = [[0, 0, 1], [0.9, 0.12, 0.78], [-0.82, 0.16, 0.7], [0.3, -0.42, 0.72], [-0.35, -0.3, 0.6]];
+    c.fillStyle = 'rgba(196,220,238,' + (0.75 * a).toFixed(3) + ')';           /* soft blue-grey underside */
+    c.beginPath(); for (const L of lobes) { c.moveTo(x + L[0] * s + L[2] * s, y + L[1] * s + s * 0.16); c.arc(x + L[0] * s, y + L[1] * s + s * 0.16, L[2] * s, 0, TAU); } c.fill();
+    c.fillStyle = 'rgba(255,255,255,' + (0.95 * a).toFixed(3) + ')';
+    c.beginPath(); for (const L of lobes) { c.moveTo(x + L[0] * s + L[2] * s, y + L[1] * s); c.arc(x + L[0] * s, y + L[1] * s, L[2] * s, 0, TAU); } c.fill();
+  }
   function drawSky(c, t, vw, vh) {
     const g = c.createLinearGradient(0, 0, 0, vh);
-    g.addColorStop(0, '#8ec8e8'); g.addColorStop(0.55, '#d7eef7'); g.addColorStop(1, '#f3e2b0');
+    g.addColorStop(0, '#5fade3'); g.addColorStop(0.42, '#9fd3f1'); g.addColorStop(0.78, '#dcf0f3'); g.addColorStop(1, '#f6e9cc');
     c.fillStyle = g; c.fillRect(-20, -20, vw + 40, vh + 40);
-    const sx = vw * 0.88, sy = Math.max(70, vh * 0.13), sr = Math.min(vw, vh) * 0.07;
-    const sg = c.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 1.8);
-    sg.addColorStop(0, 'rgba(255,220,80,0.95)'); sg.addColorStop(0.5, 'rgba(255,200,60,0.45)'); sg.addColorStop(1, 'rgba(255,200,60,0)');
-    c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, sr * 1.8, 0, TAU); c.fill();
-    c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.85)';
-    const cloud = (x, y, s) => { if (s < 4) return; c.beginPath(); c.arc(x, y, s, 0, TAU); c.arc(x + s * 0.9, y + s * 0.1, s * 0.8, 0, TAU); c.arc(x - s * 0.8, y + s * 0.15, s * 0.7, 0, TAU); c.fill(); };
-    cloud((vw * 0.18 + t * 6) % (vw + 160) - 80, vh * 0.16, Math.min(vw, vh) * 0.04);
-    cloud((vw * 0.62 + t * 4) % (vw + 160) - 80, vh * 0.11, Math.min(vw, vh) * 0.03);
+    /* sun: wide warm halo, then a softly lit disc */
+    const sx = vw * 0.86, sy = Math.max(80, vh * 0.15), sr = Math.min(vw, vh) * 0.062;
+    const halo = c.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 4.2);
+    halo.addColorStop(0, 'rgba(255,240,190,0.55)'); halo.addColorStop(0.35, 'rgba(255,236,170,0.22)'); halo.addColorStop(1, 'rgba(255,236,170,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(sx, sy, sr * 4.2, 0, TAU); c.fill();
+    const disc = c.createRadialGradient(sx - sr * 0.3, sy - sr * 0.3, sr * 0.1, sx, sy, sr);
+    disc.addColorStop(0, '#fffbe0'); disc.addColorStop(0.55, '#ffe58a'); disc.addColorStop(1, '#ffcf4d');
+    c.fillStyle = disc; c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
+    /* clouds: three depths, slow drift */
+    const m = Math.min(vw, vh), span = vw + 260;
+    softCloud(c, (vw * 0.42 + t * 2.5) % span - 130, vh * 0.26, m * 0.022, 0.6);
+    softCloud(c, (vw * 0.18 + t * 6) % span - 130, vh * 0.16, m * 0.04, 1);
+    softCloud(c, (vw * 0.62 + t * 4) % span - 130, vh * 0.11, m * 0.03, 0.92);
+    /* distant rolling hills sitting on the horizon (static, behind the tree) */
+    const W = worldOf(Math.max(hanging.length, falling.length, 1));
+    const gy = W.groundY * cam.scale + cam.oy;
+    if (gy < vh + 200) {
+      const band = (base, amp, phase, col) => {
+        /* smooth rolling line: quadratic segments through midpoints (no cusps) */
+        const N = 7, P = [];
+        for (let i = -1; i <= N + 1; i++) P.push([-20 + (vw + 40) * i / N, base - amp * (0.5 + 0.5 * Math.sin(i * 1.9 + phase))]);
+        c.fillStyle = col; c.beginPath(); c.moveTo(-40, vh + 20); c.lineTo(P[0][0], P[0][1]);
+        for (let i = 1; i < P.length - 1; i++) { const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; c.quadraticCurveTo(P[i][0], P[i][1], mx, my); }
+        c.lineTo(vw + 40, vh + 20); c.closePath(); c.fill();
+      };
+      const k = clamp(vh * 0.11, 40, 140);
+      band(gy - k * 0.55, k * 0.75, 0.4, 'rgba(150,196,186,0.55)');
+      band(gy - k * 0.25, k * 0.55, 2.1, 'rgba(132,186,128,0.75)');
+    }
   }
 
   function drawTree(c, W) {
@@ -232,63 +263,92 @@
     const trunkW = minPx(16, 58 + Math.min(40, Math.sqrt(Math.max(1, W.n)) * 3));
     const leafK = minPx(70, 80) / 80;
 
-    c.fillStyle = '#6d4c2b';
+    /* trunk: rounded bark, lit from the right (the sun side) */
+    const tg = c.createLinearGradient(tx - trunkW * 0.7, 0, tx + trunkW * 0.85, 0);
+    tg.addColorStop(0, '#4f3319'); tg.addColorStop(0.45, '#6d4c2b'); tg.addColorStop(0.8, '#8a6540'); tg.addColorStop(1, '#6a4727');
+    c.fillStyle = tg;
     c.beginPath();
     c.moveTo(tx - trunkW * 0.7, gy + 8);
     c.lineTo(tx - trunkW * 0.35, hookY + 20);
     c.quadraticCurveTo(tx, hookY - 30, tx + trunkW * 0.45, hookY + 16);
     c.lineTo(tx + trunkW * 0.85, gy + 8);
     c.closePath(); c.fill();
+    /* bark grooves (thin, low contrast) */
+    c.strokeStyle = 'rgba(60,36,16,0.35)'; c.lineCap = 'round'; c.lineWidth = minPx(1.2, 3);
+    c.beginPath();
+    c.moveTo(tx - trunkW * 0.08, gy + 8); c.lineTo(tx + 2, hookY + 30);
+    c.moveTo(tx - trunkW * 0.38, gy + 4); c.lineTo(tx - trunkW * 0.2, hookY + 60);
+    c.moveTo(tx + trunkW * 0.42, gy + 4); c.lineTo(tx + trunkW * 0.22, hookY + 80);
+    c.stroke();
+    /* roots flare */
     c.fillStyle = '#5a3a1c';
-    c.beginPath(); c.moveTo(tx - trunkW * 0.08, gy + 8); c.lineTo(tx + 2, hookY + 30); c.lineTo(tx + trunkW * 0.18, gy + 8); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(tx + trunkW * 0.08, gy + 8, trunkW * 1.05, minPx(3, 10), 0, Math.PI, TAU); c.fill();
 
     /* a couple of small mid-trunk tufts when the tree is very tall, so it does not look like a pole */
     if (gy - hookY > 2000) {
-      const leafMid = (y, rx, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(tx + trunkW * 0.4, y, rx, rx * 0.7, 0.3, 0, TAU); c.fill(); };
-      leafMid(hookY + (gy - hookY) * 0.33, minPx(18, 40), '#388e3c');
-      leafMid(hookY + (gy - hookY) * 0.6, minPx(16, 36), '#2e7d32');
+      const leafMid = (y, rx) => {
+        const x = tx + trunkW * 0.4;
+        c.fillStyle = '#2e7d32'; c.beginPath(); c.ellipse(x, y, rx, rx * 0.7, 0.3, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(140,210,120,0.55)'; c.beginPath(); c.ellipse(x + rx * 0.15, y - rx * 0.2, rx * 0.55, rx * 0.35, 0.3, 0, TAU); c.fill();
+      };
+      leafMid(hookY + (gy - hookY) * 0.33, minPx(18, 40));
+      leafMid(hookY + (gy - hookY) * 0.6, minPx(16, 36));
     }
 
-    /* branch */
-    c.strokeStyle = '#6d4c2b';
-    c.lineWidth = minPx(8, 22);
+    /* branch: dark underside, bark, light top edge */
     c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(tx + 8, hookY + 18);
-    c.quadraticCurveTo((tx + hookX) / 2, hookY - 36, hookX + 130, hookY + 10);
-    c.stroke();
-    c.strokeStyle = '#8d6238';
-    c.lineWidth = minPx(3, 8);
-    c.beginPath();
-    c.moveTo(tx + 10, hookY + 8);
-    c.quadraticCurveTo((tx + hookX) / 2, hookY - 44, hookX + 110, hookY + 2);
-    c.stroke();
+    const branch = (w, col, dy) => {
+      c.strokeStyle = col; c.lineWidth = w; c.beginPath();
+      c.moveTo(tx + 8, hookY + 18 + dy); c.quadraticCurveTo((tx + hookX) / 2, hookY - 36 + dy, hookX + 130, hookY + 10 + dy); c.stroke();
+    };
+    branch(minPx(8, 22), '#55381b', minPx(0.6, 2));
+    branch(minPx(7, 19), '#6d4c2b', 0);
+    c.strokeStyle = 'rgba(176,132,84,0.85)'; c.lineWidth = minPx(2, 5);
+    c.beginPath(); c.moveTo(tx + 10, hookY + 9); c.quadraticCurveTo((tx + hookX) / 2, hookY - 43, hookX + 112, hookY + 3); c.stroke();
 
-    /* canopy stays above the branch so it never covers the chain */
-    const leaf = (x, y, rx, ry, col, rot) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx * leafK, ry * leafK, rot || -0.4, 0, TAU); c.fill(); };
-    leaf(tx - 20, hookY - 70, 90, 70, '#2e7d32', -0.3);
-    leaf(tx + 70, hookY - 110, 110, 80, '#43a047', 0.2);
-    leaf(tx + 30, hookY - 30, 80, 60, '#66bb6a', -0.1);
-    leaf(tx - 70, hookY - 10, 70, 50, '#388e3c', 0.4);
-    leaf(tx + 130, hookY - 70, 60, 48, '#2e7d32', 0.5);
-    leaf(tx - 40, hookY - 120, 55, 44, '#66bb6a', -0.6);
+    /* canopy stays above the branch so it never covers the chain: shadow layer, body, sunlit tops */
+    const blobs = [[-20, -70, 90, 70, -0.3, 0], [70, -110, 110, 80, 0.2, 1], [30, -30, 80, 60, -0.1, 2], [-70, -10, 70, 50, 0.4, 0], [130, -70, 60, 48, 0.5, 0], [-40, -120, 55, 44, -0.6, 2]];
+    const body = ['#2f7a34', '#3f9a45', '#55b25a'], lit = ['rgba(98,170,92,0.7)', 'rgba(124,200,112,0.7)', 'rgba(160,220,140,0.7)'];
+    c.fillStyle = 'rgba(24,62,28,0.45)';
+    for (const b of blobs) { c.beginPath(); c.ellipse(tx + b[0] * leafK + 6 * leafK, hookY + b[1] * leafK + 10 * leafK, b[2] * leafK, b[3] * leafK, b[4], 0, TAU); c.fill(); }
+    for (const b of blobs) { c.fillStyle = body[b[5]]; c.beginPath(); c.ellipse(tx + b[0] * leafK, hookY + b[1] * leafK, b[2] * leafK, b[3] * leafK, b[4], 0, TAU); c.fill(); }
+    for (const b of blobs) { c.fillStyle = lit[b[5]]; c.beginPath(); c.ellipse(tx + (b[0] + b[2] * 0.18) * leafK, hookY + (b[1] - b[3] * 0.28) * leafK, b[2] * 0.62 * leafK, b[3] * 0.5 * leafK, b[4], 0, TAU); c.fill(); }
+    if (s * leafK > 0.35) {   /* a few leaf glints when close enough to see them */
+      c.fillStyle = 'rgba(214,244,180,0.55)';
+      for (const [dx, dy] of [[60, -150], [100, -130], [-30, -150], [150, -90], [20, -70], [-80, -40]]) { c.beginPath(); c.ellipse(tx + dx * leafK, hookY + dy * leafK, 7 * leafK, 4 * leafK, -0.5, 0, TAU); c.fill(); }
+    }
     /* knot where the first monkey hangs */
-    c.fillStyle = '#5a3a1c';
+    c.fillStyle = '#4a2f16';
     c.beginPath(); c.arc(hookX, hookY - 3, minPx(3, 8), 0, TAU); c.fill();
   }
 
   function drawGround(c, W, vw, vh) {
-    /* Full-width ground in screen space, so a zoomed-out view is not a thin strip of grass. */
+    /* Full-width ground in screen space, so a zoomed-out view is not a thin strip of grass. One shape, one gradient (no hard band). */
     const gy = W.groundY * cam.scale + cam.oy;
     const hill = 50 * Math.max(cam.scale, 0.25);
-    c.fillStyle = '#7cb342';
-    c.beginPath();
-    c.moveTo(-20, gy - hill);
-    c.quadraticCurveTo(vw * 0.35, gy - hill * 1.8, vw * 0.6, gy - hill * 0.6);
-    c.quadraticCurveTo(vw * 0.8, gy, vw + 20, gy - hill * 0.8);
+    const top = gy - hill * 1.8;
+    const g = c.createLinearGradient(0, top, 0, Math.max(top + 40, vh));
+    g.addColorStop(0, '#93cc5a'); g.addColorStop(0.35, '#7cb342'); g.addColorStop(1, '#5a8f34');
+    const edge = () => {
+      c.moveTo(-20, gy - hill);
+      c.quadraticCurveTo(vw * 0.35, gy - hill * 1.8, vw * 0.6, gy - hill * 0.6);
+      c.quadraticCurveTo(vw * 0.8, gy, vw + 20, gy - hill * 0.8);
+    };
+    c.fillStyle = g; c.beginPath(); edge();
     c.lineTo(vw + 20, vh + 20); c.lineTo(-20, vh + 20); c.closePath(); c.fill();
-    c.fillStyle = '#689f38';
-    c.fillRect(-20, gy, vw + 40, vh + 40);
+    c.strokeStyle = 'rgba(214,240,160,0.55)'; c.lineWidth = Math.max(2, 4 * Math.min(1, cam.scale)); c.lineJoin = 'round';
+    c.beginPath(); edge(); c.stroke();
+    /* soft shadow where the trunk meets the grass (on the drawn hill line, not the flat world ground) */
+    const bx = W.trunkX * cam.scale + cam.ox, rw = Math.max(18, 95 * cam.scale);
+    const q = (a, b, d, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * d;
+    let lo = 0, hi = 1, x0 = -20, x1 = vw * 0.35, x2 = vw * 0.6, y0 = gy - hill, y1 = gy - hill * 1.8, y2 = gy - hill * 0.6;
+    if (bx > x2) { x0 = vw * 0.6; x1 = vw * 0.8; x2 = vw + 20; y0 = gy - hill * 0.6; y1 = gy; y2 = gy - hill * 0.8; }
+    for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (q(x0, x1, x2, m) < bx) lo = m; else hi = m; }
+    const by = q(y0, y1, y2, lo) + Math.max(2, 6 * cam.scale);
+    const sh = c.createRadialGradient(bx, by, 1, bx, by, rw);
+    sh.addColorStop(0, 'rgba(30,60,20,0.32)'); sh.addColorStop(1, 'rgba(30,60,20,0)');
+    c.save(); c.translate(0, by); c.scale(1, 0.25); c.translate(0, -by);
+    c.fillStyle = sh; c.beginPath(); c.arc(bx, by, rw, 0, TAU); c.fill(); c.restore();
   }
 
   function drawHud(c, vw, vh) {
@@ -299,8 +359,12 @@
     c.font = '800 ' + size + 'px system-ui,Segoe UI,sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const x = vw / 2, y = vh - Math.max(36, vh * 0.055);
-    c.lineWidth = 8; c.strokeStyle = 'rgba(20,40,10,0.45)'; c.strokeText(label, x, y);
-    c.fillStyle = '#fff'; c.fillText(label, x, y);
+    /* a soft dark pill behind the count keeps it readable on grass, sky or a projector wash-out */
+    const w = c.measureText(label).width + size * 1.4, h = size * 1.55, r = h / 2;
+    c.fillStyle = 'rgba(16,40,22,0.55)';
+    c.beginPath(); c.moveTo(x - w / 2 + r, y - h / 2); c.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, r); c.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, r);
+    c.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, r); c.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, r); c.closePath(); c.fill();
+    c.fillStyle = '#fff'; c.fillText(label, x, y + size * 0.03);
     c.restore();
   }
 
@@ -489,7 +553,7 @@
           el('span', { text: 'Add a monkey every' }),
           el('input', { type: 'range', id: 'mk_interval', min: String(MIN_I), max: String(MAX_I), step: '5', value: String(L.interval), oninput: e => Monkeys.set('interval', e.target.value) }),
           el('output', { id: 'mk_intervalOut', text: fmtSec(L.interval) }));
-        const bestNote = el('p', { class: 'lp-note', id: 'mk_bestNote', text: L.best ? ('Best chain so far: ' + L.best + (L.best === 1 ? ' monkey' : ' monkeys') + '.') : 'No best chain yet — it is saved in this browser.' });
+        const bestNote = el('p', { class: 'lp-note', id: 'mk_bestNote', text: L.best ? ('Best chain so far: ' + L.best + (L.best === 1 ? ' monkey' : ' monkeys') + '.') : 'No best chain yet — when you are signed in it is saved to your account; when you are signed out it stays on this device.' });
         const resetBest = confirmBest
           ? el('div', { class: 'lp-confirm', id: 'mkBestConfirm', role: 'group', 'aria-label': 'Reset the best chain?' },
               el('p', { class: 'lp-note', text: 'Reset the best chain to zero? This cannot be undone.' }),

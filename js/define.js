@@ -1,5 +1,8 @@
 /* Free dictionary look-up for vocab / custom-unit editors.
-   Uses dictionaryapi.dev (no key). Never overwrites a teacher-typed definition. */
+   Uses dictionaryapi.dev (no key). Never overwrites a teacher-typed definition.
+   Auto-fills the first clean noun meaning across all API entries, or the first
+   clean sense of any part of speech. Crude, sexual, adult, drug, prison, vulgar,
+   offensive, slur, and labelled slang/obsolete/archaic senses are skipped. */
 (function (root) {
   var API = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
   var KEY = 'ma:define:v1';
@@ -53,31 +56,42 @@
     }
     return s;
   }
-  function rude(s) {
-    return /\b(vulgar|offensive|obscene|sexual|vulgarity)\b/i.test(s || '');
+  var LABEL_RE = /\(\s*(?:[^)]*\b)?(?:vulgar|slang|offensive|derogatory|obsolete|archaic|pejorative|slur)\b[^)]*\)/i;
+  var LABEL_START = /^(?:an? )?(?:vulgar|slang|offensive|derogatory|obsolete|archaic|pejorative|slur)\b/i;
+  var ADULT_RE = /\b(vulgar|offensive|obscene|sexual|vulgarity|penis|vagina|vulva|rectum|anus|semen|erotic|pornograph(?:y|ic)?|copulat(?:e|ion)|erection|genitals?)\b/i;
+  var DRUG_RE = /\b(cocaine|heroin|methamphetamine|marijuana|cannabis|narcotic)\b/i;
+  var PRISON_CRUDE = /\b(for use in prison|prison slang|conceal(?:ed|ing)? in the rectum)\b/i;
+  function isBadSense(raw) {
+    var d = String(raw || '');
+    if (!d.trim()) return true;
+    if (ADULT_RE.test(d) || DRUG_RE.test(d) || PRISON_CRUDE.test(d)) return true;
+    if (LABEL_RE.test(d) || LABEL_START.test(d.trim())) return true;
+    return false;
   }
+  /* First clean noun across every API entry; otherwise the first clean sense
+     of any part of speech. Returns null if nothing is suitable for a classroom. */
   function pickDef(data) {
-    if (!Array.isArray(data) || !data[0] || !Array.isArray(data[0].meanings)) return null;
-    var preferred = ['noun', 'verb', 'adjective', 'adverb'];
-    var meanings = data[0].meanings.slice();
-    meanings.sort(function (a, b) {
-      var ia = preferred.indexOf(a.partOfSpeech);
-      var ib = preferred.indexOf(b.partOfSpeech);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
-    var i, j, defs, d, text, pos;
-    for (i = 0; i < meanings.length; i++) {
-      defs = meanings[i].definitions || [];
-      pos = meanings[i].partOfSpeech || '';
-      for (j = 0; j < defs.length; j++) {
-        d = defs[j] && defs[j].definition;
-        text = tidy(d);
-        if (text && !rude(text) && !rude(d)) {
-          return { def: text, pos: pos };
+    if (!Array.isArray(data) || !data.length) return null;
+    var nouns = [], others = [];
+    var e, i, j, meanings, defs, d, text, pos, rec;
+    for (e = 0; e < data.length; e++) {
+      meanings = data[e] && data[e].meanings;
+      if (!Array.isArray(meanings)) continue;
+      for (i = 0; i < meanings.length; i++) {
+        defs = meanings[i].definitions || [];
+        pos = meanings[i].partOfSpeech || '';
+        for (j = 0; j < defs.length; j++) {
+          d = defs[j] && defs[j].definition;
+          if (isBadSense(d)) continue;
+          text = tidy(d);
+          if (!text) continue;
+          rec = { def: text, pos: pos };
+          if (String(pos).toLowerCase() === 'noun') nouns.push(rec);
+          else others.push(rec);
         }
       }
     }
-    return null;
+    return nouns[0] || others[0] || null;
   }
 
   function lookup(word) {
@@ -85,6 +99,8 @@
     if (!isWord(word)) {
       return Promise.resolve({ ok: false, word: word, error: 'invalid' });
     }
+    var kid = kidDef(word);
+    if (kid) return Promise.resolve({ ok: true, word: word, def: kid.def, pos: kid.pos, override: true });
     var hit = fromCache(word);
     if (hit) {
       if (hit.miss) return Promise.resolve({ ok: false, word: word, error: 'not-found', cached: true });
@@ -120,6 +136,41 @@
       clearTimeout(timer);
       return r;
     });
+  }
+
+  /* KID_DEFS (content QA): the starter-list words whose first dictionary meaning is wrong, odd or too hard for
+     kids (for example "lake" or "cloud" or "ice cap"). They are answered here, before the cache and before the API.
+     Keep in step with quiet-water/js/words.js and js/games-data.js. Own wording. */
+  var KID_DEFS = {
+    'lake': 'A large body of water with land all around it. Most lakes hold fresh water.',
+    'cloud': 'A floating group of tiny water drops or ice crystals that form when water vapor condenses.',
+    'ice cap': 'A thick dome of ice and snow that covers land near the North Pole or South Pole.',
+    'pollution': 'Harmful stuff like trash, oil or chemicals that makes water, air or land dirty and unsafe.',
+    'factor': 'A number you multiply to get another number.',
+    'product': 'The answer when you multiply.',
+    'difference': 'The answer when you subtract.',
+    'equation': 'A math sentence with an equals sign.',
+    'perimeter': 'The distance around a shape.',
+    'collection': 'When fallen water gathers in oceans, lakes, rivers and underground, ready to start the cycle again.',
+    'watershed': 'All the land where rain and melting snow drain into the same river, lake or stream.',
+    'reservoir': 'A human-made lake where water is stored so a town can use it later.',
+    'erosion': 'When wind, water or ice slowly wears away rock and soil and carries it somewhere else.',
+    'infiltration': 'When water soaks down through the soil and seeps into the ground.',
+    'runoff': 'Rain or melted snow that flows over the ground instead of soaking in, carrying water downhill.',
+    'transpiration': 'When plants pull water up through their roots and release it as water vapor from their leaves.',
+    'condensation': 'When water vapor cools down and turns back into tiny drops of liquid water, like on a cold glass.',
+    'irrigation': 'Bringing water to crops through ditches, pipes or sprinklers so they can grow.',
+    'conservation': 'Using water wisely and not wasting it, so there is enough for people, plants and animals.',
+    'river': 'A large, flowing body of fresh water that travels downhill and empties into a lake or the ocean.',
+    'dam': 'A strong wall built across a river to hold back water and make a reservoir.',
+    'channel': 'A narrow stretch of water, or the deep path a river cuts, that carries water between two places.',
+    'wetland': 'Land that is soaked or covered with water for much of the year, like a marsh or a swamp.',
+    'rainfall': 'Drops of liquid water that fall from clouds. Rainfall is measured in inches or centimeters.',
+    'water vapor': 'Water in the form of a gas. You cannot see it, but it is in the air all around us.',
+    'water treatment': 'A place where dirty water is cleaned with filters so it is safe to drink.'
+  };
+  function kidDef(word) {
+    return Object.prototype.hasOwnProperty.call(KID_DEFS, word) ? { def: KID_DEFS[word], pos: 'noun' } : null;
   }
 
   function formatDef(r) {

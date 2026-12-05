@@ -49,7 +49,7 @@
     ctx.save(); ctx.translate(cx, cy);
     if (n < 1) {
       ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fillStyle = '#E8DEC8'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = '#26243A'; ctx.stroke();
-      ctx.fillStyle = '#575570'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 ' + Math.round(size * .05) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.fillText('Add some entries', 0, -size * .22); ctx.restore(); return;
+      ctx.fillStyle = '#575570'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 ' + Math.max(16, Math.round(size * .05)) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.fillText('Add some entries', 0, -size * .22); ctx.restore(); return;
     }
     var a = Math.PI * 2 / n, i;
     ctx.rotate(rot);
@@ -60,9 +60,9 @@
     if (n === 1) { ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fillStyle = colorOf(0, 1); ctx.fill(); }
     var hub = rad * 0.27, mid = (rad + hub) / 2, sliceH = a * mid;
     for (i = 0; i < n; i++) {
-      var col2 = colorOf(i, n), fg = textOn(col2), maxFs = Math.min(size * .075, Math.max(12, sliceH * .64)), len = rad - hub - rad * .08;
+      var col2 = colorOf(i, n), fg = textOn(col2), maxFs = Math.max(16, Math.min(size * .075, Math.max(16, sliceH * .64))), len = rad - hub - rad * .08;
       ctx.save(); ctx.rotate((i + .5) * a); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = fg;
-      var txt = S.entries[i], fs = fitText(txt, len, maxFs, Math.max(11, Math.min(14, size * .03)));
+      var txt = S.entries[i], fs = fitText(txt, len, maxFs, 16);
       if (ctx.measureText(txt).width > len) { while (txt.length > 2 && ctx.measureText(txt + '\u2026').width > len) txt = txt.slice(0, -1); txt += '\u2026'; }
       ctx.fillText(txt, rad - rad * .06, 0); ctx.restore();
     }

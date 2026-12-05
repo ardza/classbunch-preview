@@ -6,7 +6,8 @@
    sinks back. Quiet again adds balloons from whatever is left.
    Birds, the banner plane and other mid-air touches are drawn ONLY in the mid-sky
    band — never at ground level, and never in space (space has a shooting star, an
-   alien and a UFO only). Settings are saved in this browser (localStorage key qw:balloons).
+   alien and a UFO only). Settings are saved in this browser (localStorage key qw:balloons),
+   and sync to the teacher's account with the other qw: keys when they are signed in.
    Pacing at the default 60 s per balloon: off the ground at about 5 minutes of quiet, in the
    middle of the sky at about 10, in space by 15, and still rising slowly after that. */
 (function () {
@@ -14,13 +15,13 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const TAU = Math.PI * 2;
   const KEY = 'qw:balloons';
-  const DEFAULTS = { interval: 60, banner: 'random' };
-  const BANNERS = ['random', 'hawks', 'wdhall', 'six7', 'quiet'];
-  const BANNER_TEXT = { hawks: 'Go Hawks', wdhall: 'W.D. Hall', six7: '6-7', quiet: 'Quiet!' };
-  const BANNER_LABEL = { random: 'Random', hawks: 'Go Hawks', wdhall: 'W.D. Hall', six7: '6-7', quiet: 'Quiet!' };
+  const DEFAULT_BANNERS = ['Great job, class!', 'Have a great day!'];
+  const BANNER_MAX = 24, BANNER_LIMIT = 3;
+  const DEFAULTS = { interval: 60, banners: DEFAULT_BANNERS.slice() };
   const BANNER_RED = '#d4202a';
-  /* Random mode: Go Hawks 47.5%, W.D. Hall 47.5%, 6-7 5%, picked again on every pass. */
-  const W_HAWKS = 0.475, W_WDHALL = 0.475;
+  /* Short classroom blocklist: whole words only, case-insensitive. */
+  const BANNER_BLOCK = ('ass,asses,asshole,bastard,bitch,bollocks,crap,damn,dammit,dick,' +
+    'dicks,fuck,fucker,fucking,piss,pissing,shit,shitty,slut,tit,tits,whore').split(',');
   const MIN_I = 15, MAX_I = 300;
   const TOP_UI = 86, BOT_UI = 78;
   const HOUSE_W = 120, HOUSE_H = 88, ROOF = 46;
@@ -39,20 +40,46 @@
 
   Object.assign(I18N.dicts.en, {
     bhName: 'Balloon House',
-    bhBlurb: 'Balloons tie on to a little house while the room is quiet. Get loud and they pop, one at a time.',
+    bhBlurb: 'Balloons lift a little house while the room is quiet. Too loud, and they pop!',
     bhSub: 'The house starts on the ground. Every minute of quiet (you can change this) a balloon is tied on and the house lifts — through the sky, past the sun, and out into space. If the noise goes over the limit the balloons pop one by one and the house sinks back. There is no limit: the view zooms out so you can still see the whole bunch.',
     bhSettings: 'House settings'
   });
-  Object.assign(I18N.dicts.es, { bhName: 'Casa de globos', bhBlurb: 'Se atan globos a una casita si el aula está en silencio. Si hay ruido, estallan uno a uno.', bhSettings: 'Ajustes de la casa' });
-  Object.assign(I18N.dicts.fr, { bhName: 'Maison à ballons', bhBlurb: 'Des ballons s’accrochent à une petite maison tant que la classe est calme. Trop de bruit, et ils éclatent un par un.', bhSettings: 'Réglages de la maison' });
+  Object.assign(I18N.dicts.es, { bhName: 'Casa de globos', bhBlurb: 'Los globos levantan una casita si hay silencio. ¡Si hay mucho ruido, estallan!', bhSettings: 'Configuración de la casa' });
+  Object.assign(I18N.dicts.fr, { bhName: 'Maison à ballons', bhBlurb: 'Des ballons soulèvent une petite maison au calme. Trop de bruit, ils éclatent !', bhSettings: 'Réglages de la maison' });
+
+  function cleanBannerInput(raw) {
+    return String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, BANNER_MAX);
+  }
+  function bannerBlocked(text) {
+    const words = cleanBannerInput(text).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    for (let i = 0; i < words.length; i++) if (BANNER_BLOCK.indexOf(words[i]) >= 0) return true;
+    return false;
+  }
+  function displayBanner(raw, i) {
+    const t = cleanBannerInput(raw);
+    return t || DEFAULT_BANNERS[i] || DEFAULT_BANNERS[0];
+  }
+  function readBanners(src) {
+    const list = Array.isArray(src) ? src : null;
+    if (!list || !list.length) return DEFAULT_BANNERS.slice();
+    const out = [];
+    for (let i = 0; i < list.length && out.length < BANNER_LIMIT; i++) {
+      const t = cleanBannerInput(list[i]);
+      if (t && bannerBlocked(t)) continue;
+      out.push(t);
+    }
+    while (out.length > 1 && !out[out.length - 1]) out.pop();
+    return out.length ? out : DEFAULT_BANNERS.slice();
+  }
+  function bannerList() { return L.banners.map((s, i) => displayBanner(s, i)); }
 
   function load() {
     let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
     return { interval: clamp(Math.round(+o.interval || DEFAULTS.interval), MIN_I, MAX_I), best: Math.max(0, Math.round(+o.best || 0)),
-      banner: BANNERS.indexOf(o.banner) >= 0 ? o.banner : DEFAULTS.banner };
+      banners: readBanners(o.banners) };
   }
   const L = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ interval: L.interval, best: L.best, banner: L.banner })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ interval: L.interval, best: L.best, banners: L.banners.slice() })); } catch (e) {} }
 
   const COLORS = [
     { fill: '#ff5b6b', dark: '#c6283a', shine: '#ffd4d8' },
@@ -140,14 +167,15 @@
     };
   }
 
-  /* Which banner the plane tows on a given pass. A fixed choice in settings always wins; Random picks again
-     on every pass, independently, from a generator seeded by ?seed= and the pass number, so tests are repeatable. */
-  function pickBanner(setting, seed, pass) {
-    if (setting !== 'random') return BANNER_TEXT[setting] ? setting : 'hawks';
+  /* Which banner the plane tows on a given pass. It picks from the teacher's list (1 to 3),
+     independently each pass, from a generator seeded by ?seed= and the pass number, so tests are repeatable. */
+  function pickBanner(seed, pass, list) {
+    list = list || bannerList();
+    const n = Math.max(1, list.length);
     const r = mulberry(((seed >>> 0) * 2654435761 + (pass >>> 0) * 40503 + 977) >>> 0);
     r();
-    const u = r();
-    return u < W_HAWKS ? 'hawks' : (u < W_HAWKS + W_WDHALL ? 'wdhall' : 'six7');
+    const i = Math.min(n - 1, Math.floor(r() * n));
+    return { index: i, text: list[i] };
   }
 
   function noteBest(n) { if (n > L.best) { L.best = n; save(); } }
@@ -276,6 +304,44 @@
     return { top: mix(A.t, B.t), mid: mix(A.m, B.m), hor: mix(A.h, B.h) };
   }
 
+  function hexRgb(h) { return [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)); }
+  function tint(h, f) { const p = hexRgb(h); return 'rgb(' + p.map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))).join(',') + ')'; }
+  function balloonGrad(c, col) {
+    let g = balloonGrads.get(col.fill);
+    if (!g) {
+      g = c.createRadialGradient(-0.38, -0.5, 0.04, -0.1, -0.1, 1.45);
+      g.addColorStop(0, tint(col.fill, 0.55)); g.addColorStop(0.35, col.fill); g.addColorStop(1, tint(col.fill, -0.35));
+      balloonGrads.set(col.fill, g);
+    }
+    return g;
+  }
+  function softCloudB(c, x, y, s, under) {
+    if (s < 4) return;
+    const lobes = [[0, 0, 1], [0.9, 0.12, 0.8], [-0.82, 0.16, 0.72], [0.3, -0.4, 0.7], [-0.3, -0.3, 0.6]];
+    c.fillStyle = under;
+    c.beginPath(); for (const L of lobes) { c.moveTo(x + L[0] * s + L[2] * s, y + L[1] * s + s * 0.17); c.arc(x + L[0] * s, y + L[1] * s + s * 0.17, L[2] * s, 0, TAU); } c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.95)';
+    c.beginPath(); for (const L of lobes) { c.moveTo(x + L[0] * s + L[2] * s, y + L[1] * s); c.arc(x + L[0] * s, y + L[1] * s, L[2] * s, 0, TAU); } c.fill();
+  }
+  function drawGroundBand(c, vw, vh, gy) {
+    const hill = 48 * Math.max(cam.scale, 0.2);
+    c.fillStyle = 'rgba(150,196,170,0.55)';
+    c.beginPath(); c.moveTo(-30, gy - hill * 1.4);
+    c.quadraticCurveTo(vw * 0.2, gy - hill * 2.6, vw * 0.45, gy - hill * 1.6);
+    c.quadraticCurveTo(vw * 0.72, gy - hill * 0.8, vw + 30, gy - hill * 2.1);
+    c.lineTo(vw + 30, gy + 10); c.lineTo(-30, gy + 10); c.closePath(); c.fill();
+    const top = gy - hill * 1.7, gg = c.createLinearGradient(0, top, 0, Math.max(top + 40, vh));
+    gg.addColorStop(0, '#93cc5a'); gg.addColorStop(0.35, '#7cb342'); gg.addColorStop(1, '#5a8f34');
+    const edge = () => {
+      c.moveTo(-30, gy - hill);
+      c.quadraticCurveTo(vw * 0.3, gy - hill * 1.7, vw * 0.55, gy - hill * 0.5);
+      c.quadraticCurveTo(vw * 0.8, gy + hill * 0.1, vw + 30, gy - hill * 0.7);
+    };
+    c.fillStyle = gg; c.beginPath(); edge(); c.lineTo(vw + 30, vh + 30); c.lineTo(-30, vh + 30); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(214,240,160,0.55)'; c.lineWidth = Math.max(2, 4 * Math.min(1, cam.scale)); c.lineJoin = 'round';
+    c.beginPath(); edge(); c.stroke();
+  }
+  const balloonGrads = new Map();
   function drawSky(c, vw, vh, a, t) {
     const col = skyColors(a);
     const g = c.createLinearGradient(0, 0, 0, vh);
@@ -284,115 +350,169 @@
 
     const starA = computeBands(a).stars;
     if (starA > 0.02) {
-      c.globalAlpha = starA;
+      /* stars in three sizes with a slow, gentle twinkle (still when reduced motion is on) */
+      const N = 90, starRng = mulberry(seedVal + 99);
       c.fillStyle = '#fff';
-      const N = 80;
-      const starRng = mulberry(seedVal + 99);
       for (let i = 0; i < N; i++) {
-        const x = starRng() * vw, y = starRng() * vh * 0.85, r = 0.6 + starRng() * 1.6;
+        const x = starRng() * vw, y = starRng() * vh * 0.85, r = 0.6 + starRng() * 1.6, ph = starRng() * TAU;
+        const tw = reduceMotion ? 0.85 : 0.65 + 0.35 * Math.sin(t * 0.8 + ph);
+        c.globalAlpha = starA * tw;
         c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-      }
-      /* a simple moon once we are well into dusk/space */
-      if (a > 3900) {
-        const mx = vw * 0.82, my = Math.max(70, vh * 0.16), mr = Math.min(vw, vh) * 0.06;
-        c.fillStyle = '#f3f0d8'; c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill();
-        c.fillStyle = col.top;
-        c.beginPath(); c.arc(mx + mr * 0.45, my - mr * 0.15, mr * 0.85, 0, TAU); c.fill();
-        /* a small planet */
-        c.fillStyle = '#c9845a'; c.beginPath(); c.arc(vw * 0.14, vh * 0.22, mr * 0.45, 0, TAU); c.fill();
-        c.strokeStyle = 'rgba(230,200,140,0.7)'; c.lineWidth = 2;
-        c.beginPath(); c.ellipse(vw * 0.14, vh * 0.22, mr * 0.75, mr * 0.18, -0.3, 0, TAU); c.stroke();
+        if (r > 1.9) { c.globalAlpha = starA * tw * 0.25; c.beginPath(); c.arc(x, y, r * 2.6, 0, TAU); c.fill(); }
       }
       c.globalAlpha = 1;
+      if (a > 3900) {
+        c.globalAlpha = starA;
+        const mx = vw * 0.82, my = Math.max(70, vh * 0.16), mr = Math.min(vw, vh) * 0.06;
+        /* moon: soft glow, then a true crescent (clipped, so no dark disc shows against the gradient) */
+        const mg = c.createRadialGradient(mx - mr * 0.3, my, mr * 0.7, mx - mr * 0.3, my, mr * 1.9);
+        mg.addColorStop(0, 'rgba(255,248,215,0.14)'); mg.addColorStop(1, 'rgba(255,248,215,0)');
+        c.fillStyle = mg; c.beginPath(); c.arc(mx - mr * 0.3, my, mr * 1.9, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(190,200,230,0.10)'; c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill();        /* faint earthshine on the dark side */
+        c.save();
+        c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.clip();
+        c.beginPath(); c.rect(mx - mr - 4, my - mr - 4, mr * 2 + 8, mr * 2 + 8); c.arc(mx + mr * 0.45, my - mr * 0.15, mr * 0.85, 0, TAU); c.clip('evenodd');
+        const mf = c.createLinearGradient(mx - mr, my - mr, mx + mr * 0.3, my + mr);
+        mf.addColorStop(0, '#fffbe6'); mf.addColorStop(1, '#e9dfb4');
+        c.fillStyle = mf; c.fillRect(mx - mr - 2, my - mr - 2, mr * 2 + 4, mr * 2 + 4);
+        c.fillStyle = 'rgba(200,188,140,0.35)'; c.beginPath(); c.arc(mx - mr * 0.6, my + mr * 0.3, mr * 0.12, 0, TAU); c.arc(mx - mr * 0.72, my - mr * 0.2, mr * 0.08, 0, TAU); c.fill();
+        c.restore();
+        /* a small ringed planet, lit from the upper left */
+        const px = vw * 0.14, py = vh * 0.22, pr = mr * 0.45;
+        c.strokeStyle = 'rgba(230,200,140,0.75)'; c.lineWidth = Math.max(2, pr * 0.12);
+        c.beginPath(); c.ellipse(px, py, pr * 1.7, pr * 0.42, -0.3, Math.PI, TAU); c.stroke();          /* back half of the ring */
+        const pg = c.createRadialGradient(px - pr * 0.4, py - pr * 0.4, pr * 0.1, px, py, pr);
+        pg.addColorStop(0, '#f0b98a'); pg.addColorStop(0.6, '#c9845a'); pg.addColorStop(1, '#8f5536');
+        c.fillStyle = pg; c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
+        c.strokeStyle = 'rgba(240,214,160,0.9)';
+        c.beginPath(); c.ellipse(px, py, pr * 1.7, pr * 0.42, -0.3, 0, Math.PI); c.stroke();             /* front half */
+        c.globalAlpha = 1;
+      }
     }
 
     const sunA = computeBands(a).sun;
     if (sunA > 0.02) {
       c.globalAlpha = sunA;
       const sx = vw * 0.72, sy = Math.max(80, vh * 0.28), sr = Math.min(vw, vh) * (0.1 + 0.04 * sunA);
-      const sg = c.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 1.8);
-      sg.addColorStop(0, 'rgba(255,230,90,0.95)'); sg.addColorStop(0.5, 'rgba(255,180,40,0.4)'); sg.addColorStop(1, 'rgba(255,180,40,0)');
-      c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, sr * 1.8, 0, TAU); c.fill();
-      c.fillStyle = '#ffe566'; c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
+      const sg = c.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 2.6);
+      sg.addColorStop(0, 'rgba(255,236,150,0.7)'); sg.addColorStop(0.4, 'rgba(255,190,80,0.28)'); sg.addColorStop(1, 'rgba(255,180,60,0)');
+      c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, sr * 2.6, 0, TAU); c.fill();
+      const disc = c.createRadialGradient(sx - sr * 0.3, sy - sr * 0.32, sr * 0.1, sx, sy, sr);
+      disc.addColorStop(0, '#fffbe0'); disc.addColorStop(0.5, '#ffe680'); disc.addColorStop(1, '#ffc640');
+      c.fillStyle = disc; c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
       c.globalAlpha = 1;
     }
 
     /* Distant soft clouds are fine in any sky below space; flying creatures are gated separately. */
     if (a < SPACE_IN0) {
       const ca = 1 - fade01(a, 2900, SPACE_IN0);
-      c.globalAlpha = 0.85 * ca;
-      c.fillStyle = 'rgba(255,255,255,0.9)';
-      const cloud = (x, y, s) => {
-        if (s < 4) return;
-        c.beginPath(); c.arc(x, y, s, 0, TAU); c.arc(x + s * 0.9, y + s * 0.1, s * 0.8, 0, TAU); c.arc(x - s * 0.8, y + s * 0.15, s * 0.7, 0, TAU); c.fill();
-      };
-      const drift = reduceMotion ? 0 : t * 8;
-      cloud((vw * 0.2 + drift) % (vw + 180) - 90, vh * 0.18, Math.min(vw, vh) * 0.045);
-      cloud((vw * 0.7 + drift * 0.6) % (vw + 180) - 90, vh * 0.12, Math.min(vw, vh) * 0.035);
+      c.globalAlpha = 0.9 * ca;
+      const p = col.mid.match(/\d+/g).slice(0, 3).map(Number);
+      const under = 'rgba(' + p.map(v => Math.round(v * 0.82 + 40)).join(',') + ',0.85)';     /* underside picks up the sky tint (pink at dusk) */
+      const drift = reduceMotion ? 0 : t * 8, m = Math.min(vw, vh);
+      softCloudB(c, (vw * 0.45 + drift * 0.35) % (vw + 180) - 90, vh * 0.3, m * 0.022, under);
+      softCloudB(c, (vw * 0.2 + drift) % (vw + 180) - 90, vh * 0.18, m * 0.045, under);
+      softCloudB(c, (vw * 0.7 + drift * 0.6) % (vw + 180) - 90, vh * 0.12, m * 0.035, under);
       c.globalAlpha = 1;
     }
   }
 
   function drawFenceAndTree(c) {
     /* called in world space (already transformed) */
-    c.fillStyle = '#6d4c2b';
-    c.fillRect(-280, -86, 18, 86);
-    c.fillStyle = '#2e7d32';
-    c.beginPath(); c.ellipse(-271, -110, 54, 48, 0, 0, TAU); c.fill();
-    c.fillStyle = '#43a047';
-    c.beginPath(); c.ellipse(-250, -100, 40, 36, 0.3, 0, TAU); c.fill();
-    c.fillStyle = '#66bb6a';
-    c.beginPath(); c.ellipse(-290, -96, 36, 32, -0.3, 0, TAU); c.fill();
-    /* fence across the mid-ground */
-    c.strokeStyle = '#d7c39a';
-    c.fillStyle = '#c8b07a';
-    c.lineWidth = 4;
-    c.beginPath(); c.moveTo(-420, -28); c.lineTo(420, -28); c.stroke();
-    c.beginPath(); c.moveTo(-420, -14); c.lineTo(420, -14); c.stroke();
-    for (let x = -400; x <= 400; x += 36) {
-      c.fillRect(x - 3, -36, 6, 36);
+    /* soft ground shadows */
+    c.fillStyle = 'rgba(30,60,20,0.22)';
+    c.beginPath(); c.ellipse(-268, 0, 70, 9, 0, 0, TAU); c.fill();
+    const lift = clamp(1 - alt / 140, 0, 1);                       /* the house's shadow fades as it lifts off */
+    if (lift > 0.02) { c.fillStyle = 'rgba(30,60,20,' + (0.22 * lift).toFixed(3) + ')'; c.beginPath(); c.ellipse(0, 1, HOUSE_W * (0.62 + 0.3 * (1 - lift)), 8, 0, 0, TAU); c.fill(); }
+    /* tree: shaded trunk, three-tone canopy with sunlit tops */
+    const tg = c.createLinearGradient(-280, 0, -262, 0); tg.addColorStop(0, '#4f3319'); tg.addColorStop(0.6, '#7a5532'); tg.addColorStop(1, '#5e3f20');
+    c.fillStyle = tg; c.beginPath(); c.moveTo(-284, 0); c.lineTo(-279, -92); c.lineTo(-263, -92); c.lineTo(-257, 0); c.closePath(); c.fill();
+    const blob = (x, y, rx, ry, rot, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fill(); };
+    blob(-271, -110, 54, 48, 0, '#2f7a34');
+    blob(-250, -100, 40, 36, 0.3, '#3f9a45');
+    blob(-290, -96, 36, 32, -0.3, '#55b25a');
+    blob(-262, -130, 26, 16, 0.1, 'rgba(140,210,120,0.55)');
+    blob(-292, -108, 18, 12, -0.3, 'rgba(160,220,140,0.6)');
+    blob(-246, -112, 18, 12, 0.3, 'rgba(160,220,140,0.55)');
+    /* fence across the mid-ground: rails with a light top edge, pointed pickets */
+    for (const ry of [-28, -14]) {
+      c.fillStyle = '#b89a62'; c.fillRect(-420, ry - 2.5, 840, 5);
+      c.fillStyle = '#e2cf9f'; c.fillRect(-420, ry - 2.5, 840, 1.6);
     }
-    /* a few flowers */
+    for (let x = -400; x <= 400; x += 36) {
+      c.fillStyle = '#c8b07a'; c.beginPath(); c.moveTo(x - 3.5, 0); c.lineTo(x - 3.5, -34); c.lineTo(x, -39); c.lineTo(x + 3.5, -34); c.lineTo(x + 3.5, 0); c.closePath(); c.fill();
+      c.fillStyle = '#e6d4a6'; c.fillRect(x - 3.5, -34, 2, 34);
+    }
+    /* a few flowers: five petals and a center */
     const buds = [[-150, -8, '#ff6fb5'], [-120, -6, '#ffb703'], [160, -7, '#c77dff'], [200, -9, '#ff5b6b'], [-200, -5, '#3d9ef5']];
     for (const f of buds) {
-      c.fillStyle = '#2e7d32'; c.fillRect(f[0] - 1, f[1] - 10, 2, 10);
-      c.fillStyle = f[2]; c.beginPath(); c.arc(f[0], f[1] - 12, 5, 0, TAU); c.fill();
+      c.strokeStyle = '#2e7d32'; c.lineWidth = 2; c.beginPath(); c.moveTo(f[0], f[1]); c.quadraticCurveTo(f[0] - 2, f[1] - 6, f[0], f[1] - 11); c.stroke();
+      c.fillStyle = '#3f9a45'; c.beginPath(); c.ellipse(f[0] + 3, f[1] - 4, 3.2, 1.6, -0.5, 0, TAU); c.fill();
+      c.fillStyle = f[2];
+      for (let k = 0; k < 5; k++) { const an = k * TAU / 5 - Math.PI / 2; c.beginPath(); c.arc(f[0] + Math.cos(an) * 3.6, f[1] - 13 + Math.sin(an) * 3.6, 2.8, 0, TAU); c.fill(); }
+      c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(f[0], f[1] - 13, 2, 0, TAU); c.fill();
     }
   }
 
   function drawHouse(c, y, lod) {
     c.save();
     c.translate(0, y);
-    const w = HOUSE_W, h = HOUSE_H, r = ROOF;
-    /* chimney */
-    c.fillStyle = '#8d6e63'; c.fillRect(w * 0.22 - w / 2, -h - r + 8, 16, 28);
-    c.fillStyle = '#6d4c41'; c.fillRect(w * 0.22 - w / 2 - 3, -h - r + 4, 22, 8);
-    /* body */
-    c.fillStyle = '#fff3e0';
-    c.strokeStyle = '#6d4c41'; c.lineWidth = 3;
-    c.beginPath(); c.rect(-w / 2, -h, w, h); c.fill(); c.stroke();
-    /* roof */
-    c.fillStyle = '#e85d4c';
-    c.beginPath(); c.moveTo(-w / 2 - 10, -h); c.lineTo(0, -h - r); c.lineTo(w / 2 + 10, -h); c.closePath(); c.fill();
-    c.strokeStyle = '#b33a2b'; c.stroke();
+    const w = HOUSE_W, h = HOUSE_H, r = ROOF, ink = '#5d4037';
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    /* chimney: brick, lit on the left */
+    const cx = w * 0.22 - w / 2;
+    const cg = c.createLinearGradient(cx, 0, cx + 16, 0); cg.addColorStop(0, '#b0705a'); cg.addColorStop(1, '#8a4f3c');
+    c.fillStyle = cg; c.fillRect(cx, -h - r + 8, 16, 28);
+    c.fillStyle = '#5d4037'; c.fillRect(cx - 3, -h - r + 4, 22, 7);
+    if (lod >= 2) { c.strokeStyle = 'rgba(70,35,25,0.35)'; c.lineWidth = 1; c.beginPath(); for (const yy of [-h - r + 16, -h - r + 24]) { c.moveTo(cx, yy); c.lineTo(cx + 16, yy); } c.moveTo(cx + 8, -h - r + 11); c.lineTo(cx + 8, -h - r + 16); c.moveTo(cx + 5, -h - r + 16); c.lineTo(cx + 5, -h - r + 24); c.stroke(); }
+    /* walls: warm cream with a gentle top-to-bottom light, siding lines */
+    const wg = c.createLinearGradient(-w / 2, -h, w / 2, 0); wg.addColorStop(0, '#fff8ea'); wg.addColorStop(1, '#f3dfc0');
+    c.fillStyle = wg; c.fillRect(-w / 2, -h, w, h);
+    if (lod >= 2) { c.strokeStyle = 'rgba(160,120,80,0.16)'; c.lineWidth = 1; c.beginPath(); for (let yy = -h + 12; yy < -2; yy += 10) { c.moveTo(-w / 2 + 2, yy); c.lineTo(w / 2 - 2, yy); } c.stroke(); }
+    /* shade from the roof overhang */
+    const sg = c.createLinearGradient(0, -h, 0, -h + 16); sg.addColorStop(0, 'rgba(90,50,30,0.25)'); sg.addColorStop(1, 'rgba(90,50,30,0)');
+    c.fillStyle = sg; c.fillRect(-w / 2, -h, w, 16);
+    c.strokeStyle = ink; c.lineWidth = 3; c.strokeRect(-w / 2, -h, w, h);
+    /* roof: gradient tiles with rows of shingles, lit edge, dark eave */
+    c.save();
+    c.beginPath(); c.moveTo(-w / 2 - 10, -h); c.lineTo(0, -h - r); c.lineTo(w / 2 + 10, -h); c.closePath();
+    const rg = c.createLinearGradient(0, -h - r, 0, -h); rg.addColorStop(0, '#f07a62'); rg.addColorStop(1, '#d24a3a');
+    c.fillStyle = rg; c.fill();
     if (lod >= 1) {
-      /* door */
-      c.fillStyle = '#8d4e2a';
-      c.beginPath(); c.roundRect ? (c.roundRect(-12, -40, 24, 40, 8), c.fill()) : (c.fillRect(-12, -40, 24, 40));
-      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(6, -22, 2.4, 0, TAU); c.fill();
-      /* windows */
-      c.fillStyle = '#81d4fa';
-      c.fillRect(-w / 2 + 14, -h + 18, 22, 22);
-      c.fillRect(w / 2 - 36, -h + 18, 22, 22);
-      c.strokeStyle = '#fff'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(-w / 2 + 25, -h + 18); c.lineTo(-w / 2 + 25, -h + 40); c.moveTo(-w / 2 + 14, -h + 29); c.lineTo(-w / 2 + 36, -h + 29); c.stroke();
-      c.beginPath(); c.moveTo(w / 2 - 25, -h + 18); c.lineTo(w / 2 - 25, -h + 40); c.moveTo(w / 2 - 36, -h + 29); c.lineTo(w / 2 - 14, -h + 29); c.stroke();
-      c.strokeStyle = '#6d4c41'; c.lineWidth = 2.5;
-      c.strokeRect(-w / 2 + 14, -h + 18, 22, 22);
-      c.strokeRect(w / 2 - 36, -h + 18, 22, 22);
+      c.clip();
+      c.strokeStyle = 'rgba(140,40,30,0.35)'; c.lineWidth = 1.4;
+      for (let yy = -h - r + 12, row = 0; yy < -h; yy += 9, row++) {
+        c.beginPath(); c.moveTo(-w, yy); c.lineTo(w, yy); c.stroke();
+        if (lod >= 2) { c.beginPath(); for (let xx = -w + (row % 2) * 7; xx < w; xx += 14) { c.moveTo(xx, yy - 9); c.lineTo(xx, yy); } c.stroke(); }
+      }
+      c.fillStyle = 'rgba(255,220,200,0.25)'; c.beginPath(); c.moveTo(0, -h - r); c.lineTo(-w / 2 - 10, -h); c.lineTo(-w / 2 + 6, -h); c.closePath(); c.fill();
+    }
+    c.restore();
+    c.strokeStyle = '#a8352a'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-w / 2 - 10, -h); c.lineTo(0, -h - r); c.lineTo(w / 2 + 10, -h); c.closePath(); c.stroke();
+    c.fillStyle = '#8f2e24'; c.fillRect(-w / 2 - 10, -h - 1.5, w + 20, 4);
+    if (lod >= 1) {
+      /* door: panelled, with a soft top light and a brass knob */
+      const dg = c.createLinearGradient(0, -40, 0, 0); dg.addColorStop(0, '#9c5a32'); dg.addColorStop(1, '#7a4222');
+      c.fillStyle = dg;
+      c.beginPath(); c.roundRect ? (c.roundRect(-12, -40, 24, 40, [8, 8, 0, 0]), c.fill()) : (c.fillRect(-12, -40, 24, 40));
+      c.strokeStyle = '#5d3218'; c.lineWidth = 2; c.stroke();
+      if (lod >= 2) { c.strokeStyle = 'rgba(60,30,12,0.45)'; c.lineWidth = 1.2; c.strokeRect(-7, -32, 14, 11); c.strokeRect(-7, -17, 14, 12); }
+      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(6, -21, 2.4, 0, TAU); c.fill();
+      /* windows: sky-blue glass with a diagonal glint, cross bars, sill */
+      const win = (x0) => {
+        const gg = c.createLinearGradient(x0, -h + 18, x0 + 22, -h + 40); gg.addColorStop(0, '#d4f1ff'); gg.addColorStop(1, '#6cc3f0');
+        c.fillStyle = gg; c.fillRect(x0, -h + 18, 22, 22);
+        c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.moveTo(x0 + 3, -h + 34); c.lineTo(x0 + 14, -h + 21); c.lineTo(x0 + 18, -h + 21); c.lineTo(x0 + 7, -h + 34); c.closePath(); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0 + 11, -h + 18); c.lineTo(x0 + 11, -h + 40); c.moveTo(x0, -h + 29); c.lineTo(x0 + 22, -h + 29); c.stroke();
+        c.strokeStyle = ink; c.lineWidth = 2.5; c.strokeRect(x0, -h + 18, 22, 22);
+        c.fillStyle = '#8d6e63'; c.fillRect(x0 - 3, -h + 40, 28, 3.5);
+      };
+      win(-w / 2 + 14); win(w / 2 - 36);
     }
     /* doorstep */
     c.fillStyle = '#a1887f'; c.fillRect(-16, -4, 32, 4);
+    c.fillStyle = '#c4aca2'; c.fillRect(-16, -4, 32, 1.4);
     c.restore();
   }
 
@@ -406,16 +526,26 @@
       c.fillStyle = col.fill; c.beginPath(); c.ellipse(0, 0, r, r * 1.15, 0, 0, TAU); c.fill();
       c.restore(); return;
     }
-    c.fillStyle = col.fill;
-    c.beginPath(); c.ellipse(0, 0, r, r * 1.18, 0, 0, TAU); c.fill();
-    c.strokeStyle = col.dark; c.lineWidth = 1.6;
-    c.stroke();
+    /* body: a smooth, slightly pear-shaped balloon with a cached radial light */
+    c.save(); c.scale(r, r);
+    c.beginPath();
+    c.moveTo(0, -1.18);
+    c.bezierCurveTo(0.62, -1.18, 1.02, -0.72, 1.0, -0.08);
+    c.bezierCurveTo(0.98, 0.52, 0.5, 1.02, 0, 1.14);
+    c.bezierCurveTo(-0.5, 1.02, -0.98, 0.52, -1.0, -0.08);
+    c.bezierCurveTo(-1.02, -0.72, -0.62, -1.18, 0, -1.18);
+    c.closePath();
+    c.fillStyle = lod >= 2 ? balloonGrad(c, col) : col.fill; c.fill();
+    c.lineWidth = 1.4 / r; c.strokeStyle = col.dark; c.stroke();
+    c.restore();
     /* knot */
     c.fillStyle = col.dark;
-    c.beginPath(); c.moveTo(-3, r * 1.12); c.lineTo(0, r * 1.32); c.lineTo(3, r * 1.12); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-3.2, r * 1.2); c.quadraticCurveTo(0, r * 1.1, 3.2, r * 1.2); c.lineTo(0, r * 1.36); c.closePath(); c.fill();
     if (lod >= 2) {
-      c.fillStyle = 'rgba(255,255,255,0.7)';
-      c.beginPath(); c.ellipse(-r * 0.35, -r * 0.4, r * 0.22, r * 0.32, -0.5, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.62)';
+      c.beginPath(); c.ellipse(-r * 0.38, -r * 0.48, r * 0.16, r * 0.3, -0.55, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.75)';
+      c.beginPath(); c.arc(-r * 0.2, -r * 0.82, r * 0.06, 0, TAU); c.fill();
     } else {
       c.fillStyle = col.shine;
       c.beginPath(); c.ellipse(-r * 0.3, -r * 0.35, r * 0.18, r * 0.25, -0.4, 0, TAU); c.fill();
@@ -461,7 +591,7 @@
     if (!planeShow) return;
     const ps = planeScale(vw, vh);
     const px = reduceMotion ? vw * 0.42 : planeShow.p * PLANE_SPEED - 190 * ps, py = vh * 0.38;
-    const key = pickBanner(L.banner, seedVal, planeShow.pass), text = BANNER_TEXT[key];
+    const picked = pickBanner(seedVal, planeShow.pass), text = picked.text, key = picked.index;
     lastDrawn.plane = true;
     c.save();
     c.translate(px, py); c.scale(ps, ps);
@@ -658,8 +788,12 @@
     c.font = '800 ' + size + 'px system-ui,Segoe UI,sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const x = vw / 2, y = vh - Math.max(36, vh * 0.055);
-    c.lineWidth = 8; c.strokeStyle = 'rgba(20,20,40,0.5)'; c.strokeText(label, x, y);
-    c.fillStyle = '#fff'; c.fillText(label, x, y);
+    /* dark pill so the count reads on pale horizon, sunset and space alike */
+    const w = c.measureText(label).width + size * 1.4, h = size * 1.55, rr = h / 2;
+    c.fillStyle = 'rgba(18,22,48,0.55)';
+    c.beginPath(); c.moveTo(x - w / 2 + rr, y - h / 2); c.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, rr); c.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, rr);
+    c.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, rr); c.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, rr); c.closePath(); c.fill();
+    c.fillStyle = '#fff'; c.fillText(label, x, y + size * 0.03);
     c.restore();
   }
 
@@ -691,6 +825,7 @@
     return { count: n, scale: cam.scale, all, boxes, houseOn, house: hs };
   }
 
+  let panel = null, editorRoot = null, bannerBtn = null, bannerMsg = '';
   const Balloons = window.Balloons = {
     S: L, DEFAULTS,
     stats() {
@@ -698,14 +833,16 @@
       const b = computeBands();
       return {
         count: balloons.length, popping: !!popping, popWait, best: L.best, interval: L.interval,
-        addT, mode: lastMode, altitude: alt, targetAltitude: targetAlt(), spaceClock, banner: L.banner, bannerShown: lastDrawn.banner,
+        addT, mode: lastMode, altitude: alt, targetAltitude: targetAlt(), spaceClock, banners: bannerList(), bannersSaved: L.banners.slice(), bannerShown: lastDrawn.banner,
         planeActive: !!planeShow, skyClock, hud: lastDrawn.hud || '', shootingStarActive: !!ssShow, alienActive: !!alienShow,
         stage: b.stage, scale: cam.scale, allVisible: vis.all, seed: seedVal
       };
     },
     bands() { return computeBands(); },
-    bannerFor(pass, setting, seed) { return pickBanner(setting || L.banner, seed == null ? seedVal : seed, pass); },
-    constants: { GROUND_MAX, SKY_END, SUN_END, SPACE_IN0, ALIEN_FIRST, BANNER_RED },
+    bannerFor(pass, seed) { return pickBanner(seed == null ? seedVal : seed, pass).text; },
+    bannerPick(pass, seed) { return pickBanner(seed == null ? seedVal : seed, pass); },
+    constants: { GROUND_MAX, SKY_END, SUN_END, SPACE_IN0, ALIEN_FIRST, BANNER_RED, BANNER_MAX, BANNER_LIMIT, DEFAULT_BANNERS },
+    cleanBannerInput, bannerBlocked, displayBanner,
     altitudeFor: altitudeOf,
     visibility,
     reset() { resetHouse(0); lastMode = 'idle'; previewed = false; snapCam(lastVw, lastVh, 0); },
@@ -722,13 +859,43 @@
       if (k === 'interval') L.interval = clamp(Math.round(+v || 60), MIN_I, MAX_I);
       else if (k === 'best') L.best = Math.max(0, Math.round(+v || 0));
       else if (k === 'plane') { if (v === 'now') launchPlane(true); else if (v === 'off') planeShow = null; }
-      else if (k === 'banner') L.banner = BANNERS.indexOf(v) >= 0 ? v : DEFAULTS.banner;
+      else if (k === 'banners') L.banners = readBanners(v);
       else if (k === 'seed') { reseed(v); }
       else if (k === 'pace') {
         const n = +v;
         L.interval = clamp(Math.round(n >= 15 ? n : n * 60), MIN_I, MAX_I);
       }
-      save(); if (this._redrawPanel) this._redrawPanel();
+      save(); refreshBannerUi(false);
+    },
+    setBannerText(i, raw) {
+      i = Math.round(+i);
+      if (i < 0 || i >= L.banners.length) return { ok: false, reason: 'That banner is not on the list.' };
+      const t = cleanBannerInput(raw);
+      if (t && bannerBlocked(t)) return { ok: false, reason: 'Please use classroom-friendly words.' };
+      L.banners[i] = t;
+      save(); refreshBannerUi(false);
+      return { ok: true, text: displayBanner(t, i), saved: t };
+    },
+    addBanner(raw) {
+      if (L.banners.length >= BANNER_LIMIT) return { ok: false, reason: 'You can have 3 banners at most.' };
+      const t = raw == null ? '' : cleanBannerInput(raw);
+      if (t && bannerBlocked(t)) return { ok: false, reason: 'Please use classroom-friendly words.' };
+      L.banners.push(t);
+      save(); refreshBannerUi(true);
+      return { ok: true, text: displayBanner(t, L.banners.length - 1), saved: t };
+    },
+    removeBanner(i) {
+      i = Math.round(+i);
+      if (L.banners.length <= 1) return { ok: false, reason: 'Keep at least one banner.' };
+      if (i < 0 || i >= L.banners.length) return { ok: false, reason: 'That banner is not on the list.' };
+      L.banners.splice(i, 1);
+      save(); refreshBannerUi(true);
+      return { ok: true };
+    },
+    resetBanners() {
+      L.banners = DEFAULT_BANNERS.slice();
+      save(); refreshBannerUi(true);
+      return { ok: true, banners: bannerList() };
     },
     update(dt, loud, sp, mode) {
       dt = Math.min(Math.max(0, dt || 0), 0.2);
@@ -785,6 +952,7 @@
       else tickCam(dt, lastVw, lastVh);
     },
     draw(c, t, vw, vh) {
+      ensureBannerBtn();
       vw = vw || 1920; vh = vh || 1080;
       const dtDraw = lastDrawT ? Math.min(0.1, Math.max(0, t - lastDrawT)) : 1 / 60;
       lastDrawT = t; lastVw = vw; lastVh = vh;
@@ -798,15 +966,7 @@
       const gy = toScreen(0, 0).y;
       if (gy < vh + 80 && alt < SPACE_IN0) {
         c.globalAlpha = 1 - fade01(alt, 2200, 3600);
-        const hill = 48 * Math.max(cam.scale, 0.2);
-        c.fillStyle = '#7cb342';
-        c.beginPath();
-        c.moveTo(-30, gy - hill);
-        c.quadraticCurveTo(vw * 0.3, gy - hill * 1.7, vw * 0.55, gy - hill * 0.5);
-        c.quadraticCurveTo(vw * 0.8, gy + hill * 0.1, vw + 30, gy - hill * 0.7);
-        c.lineTo(vw + 30, vh + 30); c.lineTo(-30, vh + 30); c.closePath(); c.fill();
-        c.fillStyle = '#689f38';
-        c.fillRect(-30, gy, vw + 60, vh + 40);
+        drawGroundBand(c, vw, vh, gy);
         c.globalAlpha = 1;
       }
       c.save();
@@ -853,21 +1013,19 @@
           el('div', { class: 'lp-body' },
             el('p', { class: 'lp-note', text: 'While the room stays under the noise limit, a new balloon ties onto the house on this timer and the house lifts. There is no limit — the view zooms out so you can still see the whole bunch. If the meter goes over, balloons pop one at a time and the house sinks back. Quiet again adds balloons from however many are left.' }),
             slider,
-            el('fieldset', { class: 'lp-fieldset', id: 'bh_banner' },
-              el('legend', { text: 'Banner on the plane' }),
-              ...BANNERS.map(k => {
-                const inp = el('input', { type: 'radio', name: 'bh_banner', value: k, id: 'bh_banner_' + k, onchange: () => { Balloons.set('banner', k); } });
-                inp.checked = L.banner === k;
-                return el('label', { class: 'lp-switch' }, inp, el('span', { text: BANNER_LABEL[k] + (k === 'random' ? ' (default)' : '') }));
-              }),
-              el('p', { class: 'lp-note', text: 'The plane only flies when the house is up in the sky. Random picks again on every pass.' })),
+            el('div', { class: 'lp-fieldset', id: 'bh_banner' },
+              el('h3', { text: 'Banners on the plane' }),
+              el('p', { class: 'lp-note', id: 'bh_bannerList', text: bannerSummary() }),
+              el('button', { type: 'button', class: 'lp-reset', id: 'bh_editBanners', onclick: () => Balloons.openEditor() }, 'Edit banner text')),
             el('button', { type: 'button', class: 'lp-reset', id: 'bhStartOver', 'aria-label': 'Start over: send the house back to the ground with no balloons', onclick: () => Balloons.startOver() }, 'Start over'),
             el('button', { class: 'lp-reset', onclick: () => { L.interval = DEFAULTS.interval; save(); draw(); } }, 'Back to 1 minute')));
         panel.querySelector('.lp-body').scrollTop = st;
       }
       Balloons._redrawPanel = draw;
     },
-    closePanel() { if (panel) { panel.remove(); panel = null; } Balloons._redrawPanel = null; }
+    closePanel() { if (panel) { panel.remove(); panel = null; } Balloons._redrawPanel = null; },
+    openEditor() { openBannerEditor(); },
+    closeEditor() { closeBannerEditor(); }
   };
 
   /* URL shortcuts for this scene: ?pace= (seconds if 15+, otherwise minutes) and ?seed=. */
@@ -875,8 +1033,130 @@
   if (params.get('seed')) Balloons.set('seed', params.get('seed'));
 
   leaveSpace(); resetSky();
-  let panel = null;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel && panel.isConnected) Balloons.closePanel(); });
+
+  function bannerSummary() {
+    return 'The plane flies: ' + bannerList().map(t => '"' + t + '"').join(', ') + '. Up to 3 banners. A new pass picks one at random.';
+  }
+  function refreshBannerUi(rebuildEditor) {
+    if (Balloons._redrawPanel) Balloons._redrawPanel();
+    const list = document.getElementById('bh_bannerList');
+    if (list) list.textContent = bannerSummary();
+    const add = document.getElementById('bhBannerAdd');
+    if (add) add.disabled = L.banners.length >= BANNER_LIMIT;
+    if (rebuildEditor) drawBannerEditor();
+  }
+  function ensureBannerBtn() {
+    const root = document.getElementById('app');
+    if (!root) return;
+    const el = UI.el;
+    if (!bannerBtn) {
+      bannerBtn = el('button', { type: 'button', id: 'bhBannerBtn', class: 'bh-banner-btn', 'aria-label': 'Edit banner text', 'aria-haspopup': 'dialog', onclick: () => Balloons.openEditor() },
+        el('span', { class: 'bh-banner-btn-icon', 'aria-hidden': 'true', text: '\u270e' }),
+        el('span', { class: 'bh-banner-btn-lbl', text: 'Banners' }));
+      root.append(bannerBtn);
+    }
+    const on = !!(window.App && App.funId === 'balloons');
+    bannerBtn.hidden = !on;
+    if (!on) closeBannerEditor();
+    else placeBannerBtn();
+  }
+  function placeBannerBtn() {
+    if (!bannerBtn || bannerBtn.hidden) return;
+    const gap = 8;
+    let y = gap;
+    const tb = document.getElementById('topbar');
+    if (tb && getComputedStyle(tb).display !== 'none') y = Math.max(y, Math.ceil(tb.getBoundingClientRect().bottom) + gap);
+    const sim = document.getElementById('simPanel');
+    if (sim && !sim.hidden && getComputedStyle(sim).display !== 'none') y = Math.max(y, Math.ceil(sim.getBoundingClientRect().bottom) + gap);
+    bannerBtn.style.top = y + 'px';
+  }
+  function closeBannerEditor() {
+    if (editorRoot) { editorRoot.remove(); editorRoot = null; }
+    bannerMsg = '';
+    Balloons._redrawEditor = null;
+    if (bannerBtn) bannerBtn.setAttribute('aria-expanded', 'false');
+  }
+  function openBannerEditor() {
+    const el = UI.el;
+    const root = document.getElementById('app');
+    if (!root) return;
+    if (editorRoot && editorRoot.isConnected) { drawBannerEditor(); focusBannerEditor(); return; }
+    editorRoot = el('div', { id: 'bhBannerScrim', class: 'bh-banner-scrim', onpointerdown: e => { if (e.target === editorRoot) Balloons.closeEditor(); } });
+    root.append(editorRoot);
+    if (bannerBtn) bannerBtn.setAttribute('aria-expanded', 'true');
+    drawBannerEditor();
+    focusBannerEditor();
+  }
+  function focusBannerEditor() {
+    const box = editorRoot && editorRoot.querySelector('#bhBannerEditor');
+    const first = box && box.querySelector('input,button');
+    if (first) first.focus();
+  }
+  function focusableInEditor() {
+    if (!editorRoot) return [];
+    return [...editorRoot.querySelectorAll('button,input')].filter(x => !x.disabled && !x.hidden && x.getClientRects().length);
+  }
+  function drawBannerEditor() {
+    if (!editorRoot || !editorRoot.isConnected) return;
+    const el = UI.el;
+    const keep = document.activeElement && document.activeElement.id;
+    editorRoot.textContent = '';
+    const rows = L.banners.map((stored, i) => {
+      const inp = el('input', { type: 'text', id: 'bh_banner_' + i, class: 'bh-banner-input', maxlength: String(BANNER_MAX), 'aria-label': 'Banner ' + (i + 1) + ' text', autocomplete: 'off' });
+      inp.value = stored;
+      inp.addEventListener('input', () => {
+        const before = L.banners[i];
+        const r = Balloons.setBannerText(i, inp.value);
+        const msg = document.getElementById('bhBannerMsg');
+        if (!r.ok) {
+          bannerMsg = r.reason;
+          inp.value = before;
+        } else {
+          bannerMsg = '';
+          if (inp.value !== r.saved && inp.value.trim() !== r.saved) inp.value = r.saved;
+        }
+        if (msg) msg.textContent = bannerMsg;
+      });
+      const rm = el('button', { type: 'button', class: 'bh-banner-remove', id: 'bh_banner_rm_' + i, 'aria-label': 'Remove banner ' + (i + 1), onclick: () => { bannerMsg = ''; Balloons.removeBanner(i); }, text: 'Remove' });
+      rm.disabled = L.banners.length <= 1;
+      const hint = (!cleanBannerInput(stored)) ? el('p', { class: 'bh-banner-hint', text: 'The plane will show: ' + displayBanner(stored, i) }) : null;
+      return el('div', { class: 'bh-banner-row' },
+        el('label', { class: 'bh-banner-lab', for: 'bh_banner_' + i, text: 'Banner ' + (i + 1) }),
+        el('div', { class: 'bh-banner-row-ctrl' }, inp, rm),
+        hint);
+    });
+    const add = el('button', { type: 'button', class: 'bh-banner-add', id: 'bhBannerAdd', onclick: () => { bannerMsg = ''; Balloons.addBanner(''); }, text: 'Add a banner' });
+    add.disabled = L.banners.length >= BANNER_LIMIT;
+    const dlg = el('div', { id: 'bhBannerEditor', class: 'bh-banner-editor', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'bhBannerTitle', tabindex: '-1' },
+      el('div', { class: 'bh-banner-head' },
+        el('h2', { id: 'bhBannerTitle', text: 'Banner text' }),
+        el('button', { type: 'button', class: 'bh-banner-x', id: 'bhBannerClose', 'aria-label': 'Close banner editor', onclick: () => Balloons.closeEditor(), text: '\u00d7' })),
+      el('p', { class: 'bh-banner-note', text: 'The plane tows one of these each pass, when the house is up in the sky. You can have up to 3. Each can be 24 characters.' }),
+      ...rows,
+      el('p', { class: 'bh-banner-msg', id: 'bhBannerMsg', role: 'status', 'aria-live': 'polite', text: bannerMsg || (L.banners.length >= BANNER_LIMIT ? '3 banners is the maximum.' : '') }),
+      el('div', { class: 'bh-banner-actions' },
+        add,
+        el('button', { type: 'button', class: 'bh-banner-reset', id: 'bhBannerReset', onclick: () => { bannerMsg = ''; Balloons.resetBanners(); }, text: 'Reset to defaults' })));
+    editorRoot.append(dlg);
+    if (keep) {
+      const again = document.getElementById(keep);
+      if (again) { const v = again.value; again.focus(); if (typeof again.setSelectionRange === 'function') again.setSelectionRange(v.length, v.length); }
+    }
+  }
+
+  Balloons.placeChrome = placeBannerBtn;
+  window.addEventListener('resize', placeBannerBtn);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && editorRoot && editorRoot.isConnected) { e.stopPropagation(); Balloons.closeEditor(); return; }
+    if (e.key === 'Tab' && editorRoot && editorRoot.isConnected) {
+      const els = focusableInEditor();
+      if (!els.length) return;
+      const i = els.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); els[els.length - 1].focus(); }
+      else if (!e.shiftKey && (i === els.length - 1 || i < 0)) { e.preventDefault(); els[0].focus(); }
+    }
+    if (e.key === 'Escape' && panel && panel.isConnected) Balloons.closePanel();
+  });
 
   const SVG_BH = '<svg viewBox="0 0 200 160" aria-hidden="true" focusable="false"><rect x="70" y="88" width="60" height="44" rx="4" fill="#fff3e0" stroke="#fff" stroke-width="4"/><path d="M64 88L100 52L136 88Z" fill="#e85d4c" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="92" y="108" width="16" height="24" fill="#8d4e2a"/><circle cx="78" cy="44" r="14" fill="#ff5b6b"/><circle cx="100" cy="30" r="14" fill="#ffb703"/><circle cx="122" cy="44" r="14" fill="#3d9ef5"/><path d="M100 72L78 56M100 72L100 44M100 72L122 56" stroke="#fff" stroke-width="2.5" fill="none"/></svg>';
   if (window.Hub && !Hub.has('fun', 'balloons')) {

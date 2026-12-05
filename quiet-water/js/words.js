@@ -49,7 +49,7 @@ window.WATER_DEFAULT = {
     { id: "atmosphere", term: "atmosphere", rarity: "uncommon", art: "atmosphere", x: 1080, y: 165,
       def: "The blanket of air around Earth. It holds water vapor, clouds and the air we breathe." },
     { id: "cloud", term: "cloud", rarity: "common", art: "cloud", x: 1320, y: 162,
-      def: "A floating group of tiny water drops or ice crystals that formed when water vapor condensed." },
+      def: "A floating group of tiny water drops or ice crystals that form when water vapor condenses." },
     { id: "water-vapor", term: "water vapor", rarity: "uncommon", art: "watervapor", x: 1540, y: 162,
       def: "Water in the form of a gas. You cannot see it, but it is in the air all around us." },
     { id: "condensation", term: "condensation", rarity: "common", art: "condensation", x: 1780, y: 165,

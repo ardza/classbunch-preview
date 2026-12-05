@@ -1,5 +1,5 @@
 /* Mrs. Ardagna's classroom dashboard: a customizable widget board.
-   Plain JavaScript, no libraries. Everything typed is saved in this browser only (localStorage).
+   Plain JavaScript, no libraries. Typed content is saved in localStorage, and to the teacher's account when signed in so it can follow them.
    Optional network requests: the weather widget (js/weather.js) and the school lunch widget (js/lunch.js). */
 (function () {
   'use strict';
@@ -38,7 +38,7 @@
     weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
     lunch: { title: "Today's Lunch", icon: '🍽️', desc: 'Today’s elementary school lunch menu for the selected school district.', single: true, size: 's', editable: false, init: function () { return {}; } },
     notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', single: true, size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
-    picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. Names stay on this device only.', single: true, size: 's', editable: true, init: function () { return {}; } },
+    picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. When you are signed in, names are saved to your account so they follow you. When you are signed out, they stay on this device.', single: true, size: 's', editable: true, init: function () { return {}; } },
     jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
     quiet: { title: 'Quiet Time', icon: '🤫', desc: 'Link card to the Quiet Time noise monitor.', single: true, size: 's', editable: false, init: function () { return {}; } },
     pages: { title: 'My pages', icon: '🔗', desc: 'Links to the pages on this site.', single: true, size: 's', editable: false, init: function () { return {}; } }
@@ -511,7 +511,7 @@
   /* student picker (the class list is shared with Class jobs) */
   var spinning = false;
   BUILD.picker = function (it) {
-    var body = h('div', { class: 'body' }), privacy = h('p', { class: 'privacy', text: 'Names are saved on this computer. If you are signed in, they follow your account.' });
+    var body = h('div', { class: 'body' }), privacy = h('p', { class: 'privacy', text: 'When you are signed in, names are saved to your account so they follow you. When you are signed out, they stay on this device.' });
     if (editing[it.id]) {
       var t = h('textarea', { class: 'edit-first roster-in', rows: '6', 'aria-label': 'Student names, one per line', placeholder: 'One name per line', maxlength: '4000' }); t.value = state.roster.join('\n');
       t.addEventListener('input', function () { state.roster = cleanRoster(t.value.split('\n')); state.used = state.used.filter(function (n) { return state.roster.indexOf(n) >= 0; }); pushRoster(); save(); });
@@ -581,7 +581,7 @@
       h('li', null, h('a', { href: 'countdown/', text: 'Countdown' }), h('span', { text: 'last day of school and breaks' })),
       h('li', null, h('a', { href: 'quiet-water/', text: 'Quiet Time' }), h('span', { text: 'Units and Fun, a classroom noise monitor' })),
       h('li', null, h('a', { href: 'classroom-tools/', text: 'Tools' }), h('span', { text: 'base-ten blocks, fractions, number line, ten-frame, 100 chart, scoreboard, x-y grid, spinning wheel, dice, document, whiteboard' })),
-      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: 'Matching, Password, Hangman, Word Scramble and Bingo' })),
+      h('li', null, h('a', { href: 'games/', text: 'Games' }), h('span', { text: 'Matching, Password, Word Guess, Word Scramble and Bingo' })),
       h('li', null, h('a', { href: 'settings/', text: 'Settings' }), h('span', { text: 'themes and more' })))));
   };
 
@@ -769,7 +769,7 @@
   });
 
 
-  /* ---------- saved dashboard layouts (arrangement only; stored in this browser) ---------- */
+  /* ---------- saved dashboard layouts (arrangement only; saved to the account when signed in) ---------- */
   var LAYOUTS_KEY = 'ma:layouts:v1', LAYOUTS_MAX = 12, LAYOUTS_NAME_MAX = 30, layoutsRenaming = '';
   function layoutSig(arr) {
     return sanitizeLayout(arr).map(function (it) { return it.type + ':' + it.size; }).join('|');
@@ -971,7 +971,7 @@
   function fit() {
     var r = document.documentElement; r.style.fontSize = ''; resetFill(); if (!present || window.innerWidth < 1000) return;
     var fs = parseFloat(getComputedStyle(r).fontSize), doc = document.scrollingElement || document.documentElement;
-    while (doc.scrollHeight > window.innerHeight + 1 && fs > 10) { fs *= 0.96; r.style.fontSize = fs.toFixed(2) + 'px'; }
+    while (doc.scrollHeight > window.innerHeight + 1 && fs > 16) { var next = fs * 0.96; if (next < 16) { r.style.fontSize = '16px'; break; } fs = next; r.style.fontSize = fs.toFixed(2) + 'px'; }
     fillCards();
   }
   function fitSoon() { clearTimeout(fitT); fitT = setTimeout(fit, 120); }

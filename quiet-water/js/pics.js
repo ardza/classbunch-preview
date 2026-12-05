@@ -1,5 +1,5 @@
 /* Pictures on Quiet Time: add a picture from a file, by paste (Ctrl+V) or by dragging it onto the scene. Works in every scene.
-   The picture never leaves this computer: it is read in the browser, shrunk a little, and drawn on the scene. Move it by dragging,
+   The picture is read and drawn in the browser. A small copy is saved in localStorage (qw:pics:v1). When the teacher is signed in, that copy is saved to the account so it follows them. Move it by dragging,
    resize with the corner handle, remove with the red x. Small pictures are remembered in this browser (localStorage "qw:pics:v1");
    a picture that is too big to remember stays until the page is closed. */
 (function () {
@@ -7,7 +7,7 @@
   const t = (k, v) => I18N.t(k, v);
   const el = (...a) => UI.el(...a);
   Object.assign(I18N.dicts.en, { addPicture: 'Add picture', picture: 'Picture', removePicture: 'Remove picture', resizePicture: 'Resize picture', picTooMany: 'That is enough pictures for one scene. Remove one first.', picNotImage: 'That file is not a picture.', picSessionOnly: 'Added. It is too big to remember, so it stays until you close this page.', picAdded: 'Picture added. Drag it, resize it, or tap the red x to remove it.', picFailed: 'That picture could not be opened.' });
-  Object.assign(I18N.dicts.es, { addPicture: 'Añadir imagen', picture: 'Imagen', removePicture: 'Quitar imagen', resizePicture: 'Cambiar tamaño', picTooMany: 'Ya hay suficientes imágenes. Quita una primero.', picNotImage: 'Ese archivo no es una imagen.', picSessionOnly: 'Añadida. Es muy grande para recordarla; se queda hasta cerrar la página.', picAdded: 'Imagen añadida. Arrástrala, cambia su tamaño o toca la x roja para quitarla.', picFailed: 'No se pudo abrir esa imagen.' });
+  Object.assign(I18N.dicts.es, { addPicture: 'Agregar imagen', picture: 'Imagen', removePicture: 'Quitar imagen', resizePicture: 'Cambiar tamaño', picTooMany: 'Ya hay suficientes imágenes. Quita una primero.', picNotImage: 'Ese archivo no es una imagen.', picSessionOnly: 'Agregada. Es muy grande para recordarla; se queda hasta cerrar la página.', picAdded: 'Imagen agregada. Arrástrala, cambia su tamaño o toca la x roja para quitarla.', picFailed: 'No se pudo abrir esa imagen.' });
   Object.assign(I18N.dicts.fr, { addPicture: 'Ajouter une image', picture: 'Image', removePicture: "Retirer l'image", resizePicture: "Redimensionner l'image", picTooMany: "Assez d'images pour une scène. Retirez-en une d'abord.", picNotImage: "Ce fichier n'est pas une image.", picSessionOnly: "Ajoutée. Elle est trop grande pour être gardée, elle reste jusqu'à la fermeture de la page.", picAdded: 'Image ajoutée. Faites-la glisser, redimensionnez-la ou touchez la croix rouge pour la retirer.', picFailed: "Impossible d'ouvrir cette image." });
 
   const KEY = 'qw:pics:v1', MAX_PICS = 6, MAX_DIM = 1400, MAX_ONE = 900000, MAX_SAVE = 3000000;

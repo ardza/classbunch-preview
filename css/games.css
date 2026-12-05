@@ -143,7 +143,7 @@
 .bg-which{margin:0 0 .4rem;font-weight:800;font-size:1.2rem}
 .bg-board{--n:5;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.3rem;max-width:36rem}
 .bg-board.bingo{outline:.28rem solid #2E7D32;outline-offset:.2rem;border-radius:.6rem}
-.bg-cell{font:inherit;font-size:clamp(.78rem,1.45vw,1.15rem);font-weight:800;line-height:1.15;min-height:4.2rem;padding:.25rem .2rem;border:.14rem solid var(--line);border-radius:.5rem;background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;overflow-wrap:normal;word-break:normal;hyphens:auto}
+.bg-cell{font:inherit;font-size:clamp(1rem,1.45vw,1.15rem);font-weight:800;line-height:1.15;min-height:4.2rem;padding:.25rem .2rem;border:.14rem solid var(--line);border-radius:.5rem;background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;overflow-wrap:normal;word-break:normal;hyphens:auto}
 .bg-cell.on{background:#E3F5E4;border-color:#2E7D32}
 .bg-cell.free{background:#FFF0C2;border-color:#A15C00}
 .bg-print-sheet,.bg-call-list{display:none}

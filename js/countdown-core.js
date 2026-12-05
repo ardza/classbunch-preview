@@ -21,7 +21,7 @@
   function fmt(s, withYear) { var d = new Date(num(s) * 86400000); return WD[d.getUTCDay()] + ' ' + MO[d.getUTCMonth()] + ' ' + d.getUTCDate() + (withYear ? ', ' + d.getUTCFullYear() : ''); }
   function diff(a, b) { return num(b) - num(a); }   // whole calendar days from a to b
 
-  /* ---------- user edits (this browser only) ---------- */
+  /* ---------- user edits (saved to the account when signed in; on this device when signed out) ---------- */
   var idN = 0;
   function newId() { idN++; return 'c' + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3) + idN; }
   function loadUser() {

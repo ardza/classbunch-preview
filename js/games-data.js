@@ -1,5 +1,5 @@
 /* Starter units for the Games > Matching game. Each unit is a list of [term, definition] pairs. A definition that is only an emoji becomes a picture card.
-   There are three built-in units: States & Capitals (all 50), Math vocabulary, and Science: the water cycle. Teachers can also make their own units (saved in this browser). The 50 states and capitals are public facts. */
+   There are three built-in units: States & Capitals (all 50), Math vocabulary, and Science: the water cycle. Teachers can also make their own units (saved to the account when signed in, or on this device when signed out). The 50 states and capitals are public facts. */
 (function () {
   'use strict';
   window.MAGamesData = [

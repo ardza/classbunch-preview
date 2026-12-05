@@ -5,30 +5,34 @@
    ocean on the right, sky / atmosphere / clouds above. */
 (function () {
   const TAU = Math.PI * 2, W = 1920, H = 1080;
+  const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const ART = 161, ART_PACKED = 136;  // +15% vs 140/118; labels stay at LABEL_FONT
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function mod(a, n) { return ((a % n) + n) % n; }
   function bigCloud(c, x, y, s, a) {
-    c.fillStyle = `rgba(255,255,255,${a})`;
-    c.beginPath(); c.arc(x, y, s * 0.5, 0, TAU); c.arc(x + s * 0.55, y + s * 0.08, s * 0.42, 0, TAU); c.arc(x - s * 0.55, y + s * 0.1, s * 0.38, 0, TAU);
-    c.arc(x + s * 0.1, y - s * 0.3, s * 0.4, 0, TAU); c.fill();
+    /* art pass: the same silhouette, with a soft blue-grey underside so clouds read as round and lit from above */
+    const lobes = (dy) => { c.beginPath(); c.arc(x, y + dy, s * 0.5, 0, TAU); c.arc(x + s * 0.55, y + s * 0.08 + dy, s * 0.42, 0, TAU); c.arc(x - s * 0.55, y + s * 0.1 + dy, s * 0.38, 0, TAU); c.arc(x + s * 0.1, y - s * 0.3 + dy, s * 0.4, 0, TAU); c.fill(); };
+    c.fillStyle = `rgba(200,222,240,${a * 0.85})`; lobes(s * 0.09);
+    c.fillStyle = `rgba(255,255,255,${a})`; lobes(0);
   }
   function sun(c, x, y, r, t) {
-    const g = c.createRadialGradient(x, y, r * 0.5, x, y, r * 3.2); g.addColorStop(0, 'rgba(255,240,170,.75)'); g.addColorStop(1, 'rgba(255,240,170,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3.2, 0, TAU); c.fill();
-    c.save(); c.translate(x, y); c.rotate(t * 0.05); c.strokeStyle = 'rgba(255,225,110,.55)'; c.lineWidth = 6; c.lineCap = 'round';
-    for (let i = 0; i < 12; i++) { c.rotate(TAU / 12); c.beginPath(); c.moveTo(r * 1.35, 0); c.lineTo(r * 1.75, 0); c.stroke(); } c.restore();
-    c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-    c.fillStyle = '#fff3a8'; c.beginPath(); c.arc(x - r * 0.25, y - r * 0.25, r * 0.55, 0, TAU); c.fill();
+    const g = c.createRadialGradient(x, y, r * 0.5, x, y, r * 3.4); g.addColorStop(0, 'rgba(255,242,180,.8)'); g.addColorStop(0.45, 'rgba(255,238,170,.25)'); g.addColorStop(1, 'rgba(255,240,170,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3.4, 0, TAU); c.fill();
+    c.save(); c.translate(x, y); c.rotate(t * 0.05); c.strokeStyle = 'rgba(255,225,110,.5)'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); for (let i = 0; i < 12; i++) { const an = TAU * (i + 1) / 12, r1 = r * 1.35, r2 = r * (i % 2 ? 1.62 : 1.78); c.moveTo(Math.cos(an) * r1, Math.sin(an) * r1); c.lineTo(Math.cos(an) * r2, Math.sin(an) * r2); } c.stroke(); c.restore();
+    const d = c.createRadialGradient(x - r * 0.3, y - r * 0.32, r * 0.08, x, y, r);
+    d.addColorStop(0, '#fffbe2'); d.addColorStop(0.5, '#ffe36a'); d.addColorStop(1, '#ffcc3a');
+    c.fillStyle = d; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
   }
   function pine(c, x, y, s, col) {
     c.fillStyle = '#6b4a2b'; c.fillRect(x - s * 0.05, y - s * 0.1, s * 0.1, s * 0.25);
     for (let i = 0; i < 3; i++) {
-      c.fillStyle = col || '#2f7d46'; c.beginPath();
-      const top = y - s * 0.95 + i * s * 0.22;
-      const half = s * (0.28 + i * 0.1);
-      c.moveTo(x, top); c.lineTo(x + half, y - s * 0.15 + i * s * 0.22); c.lineTo(x - half, y - s * 0.15 + i * s * 0.22); c.closePath(); c.fill();
+      const top = y - s * 0.95 + i * s * 0.22, base = y - s * 0.15 + i * s * 0.22, half = s * (0.28 + i * 0.1);
+      c.fillStyle = col || '#2f7d46'; c.beginPath(); c.moveTo(x, top); c.lineTo(x + half, base); c.lineTo(x - half, base); c.closePath(); c.fill();
+      /* lit side (the sun is up and to the right) and a darker lower edge */
+      c.fillStyle = 'rgba(150,215,140,.28)'; c.beginPath(); c.moveTo(x, top); c.lineTo(x + half, base); c.lineTo(x + half * 0.15, base); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(10,40,20,.18)'; c.beginPath(); c.moveTo(x - half, base); c.lineTo(x + half, base); c.lineTo(x + half * 0.8, base - s * 0.04); c.lineTo(x - half * 0.8, base - s * 0.04); c.closePath(); c.fill();
     }
   }
   function tree(c, x, y, s) { Art.util.tree(c, x, y, s, '#4fa84a'); }
@@ -124,16 +128,17 @@
        lake + flowing river / coast, beach and ocean. */
     // ---- sky, sun, clouds (two drift speeds for depth)
     const sg = c.createLinearGradient(0, -400, 0, 600);
-    sg.addColorStop(0, '#3d9ee0'); sg.addColorStop(0.5, '#86cdf5'); sg.addColorStop(1, '#eaf8ff');
+    sg.addColorStop(0, '#3b97dc'); sg.addColorStop(0.45, '#82c9f3'); sg.addColorStop(0.85, '#dff3fd'); sg.addColorStop(1, '#f6f2e2');
     c.fillStyle = sg; c.fillRect(-2000, -2000, W + 4000, 600 + 2000);
+    { const hz = c.createRadialGradient(1000, 140, 40, 1000, 140, 900); hz.addColorStop(0, 'rgba(255,246,214,.35)'); hz.addColorStop(1, 'rgba(255,246,214,0)'); c.fillStyle = hz; c.fillRect(0, -200, W, 800); }   // warm light around the sun
     sun(c, 1000, 95, 48, t);
     for (const [x, y, s, v, a] of [[300, 215, 60, 3, .5], [900, 250, 70, 2.5, .45], [1500, 230, 64, 3.5, .5], [1820, 270, 54, 2, .4]]) bigCloud(c, mod(x + t * v + 300, W + 600) - 300, y, s, a);
     for (const [x, y, s, v, a] of [[80, 90, 130, 6, .92], [640, 70, 150, 4, .88], [1250, 84, 120, 7, .9], [1560, 55, 110, 5, .82], [1800, 100, 100, 8, .85]]) bigCloud(c, mod(x + t * v + 300, W + 600) - 300, y, s, a);
 
     // ---- far ranges (hazy, low contrast)
-    c.fillStyle = '#cddff0'; c.beginPath();
+    { const f1 = c.createLinearGradient(0, 340, 0, 580); f1.addColorStop(0, '#c4d8ee'); f1.addColorStop(1, '#e2eef7'); c.fillStyle = f1; } c.beginPath();
     c.moveTo(500, 560); c.lineTo(700, 400); c.lineTo(820, 440); c.lineTo(1010, 340); c.lineTo(1190, 440); c.lineTo(1380, 360); c.lineTo(1560, 450); c.lineTo(1760, 380); c.lineTo(1960, 470); c.lineTo(1960, 580); c.lineTo(500, 580); c.fill();
-    c.fillStyle = '#b3cae2'; c.beginPath();
+    { const f2 = c.createLinearGradient(0, 300, 0, 600); f2.addColorStop(0, '#a6bfdc'); f2.addColorStop(1, '#cddcec'); c.fillStyle = f2; } c.beginPath();
     c.moveTo(520, 580); c.lineTo(640, 440); c.lineTo(760, 300); c.lineTo(860, 410); c.lineTo(940, 380); c.lineTo(1080, 500);
     c.lineTo(1260, 410); c.lineTo(1330, 380); c.lineTo(1480, 500); c.lineTo(1620, 430); c.lineTo(1700, 420); c.lineTo(1820, 520); c.lineTo(1960, 470); c.lineTo(1960, 600); c.lineTo(520, 600); c.fill();
     c.fillStyle = 'rgba(255,255,255,.95)';
@@ -148,6 +153,7 @@
     c.lineTo(340, 200); c.lineTo(440, 300); c.lineTo(550, 430); c.lineTo(680, 590); c.lineTo(820, 680); c.lineTo(-200, 760); c.closePath(); c.fill();
     c.fillStyle = 'rgba(25,40,75,.22)'; c.beginPath();
     c.moveTo(260, 90); c.lineTo(340, 200); c.lineTo(440, 300); c.lineTo(550, 430); c.lineTo(680, 590); c.lineTo(820, 680); c.lineTo(520, 680); c.lineTo(400, 470); c.lineTo(300, 330); c.closePath(); c.fill();
+    { const ml = c.createLinearGradient(60, 300, 300, 520); ml.addColorStop(0, 'rgba(255,255,255,.14)'); ml.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = ml; c.beginPath(); c.moveTo(260, 90); c.lineTo(300, 330); c.lineTo(400, 470); c.lineTo(520, 680); c.lineTo(-200, 740); c.lineTo(-100, 640); c.lineTo(60, 400); c.lineTo(170, 240); c.closePath(); c.fill(); }
     // snow cap with a ragged lower edge and a few snowy gullies
     c.fillStyle = '#f7fcff'; c.beginPath();
     c.moveTo(260, 90); c.lineTo(190, 190); c.lineTo(214, 200); c.lineTo(176, 262); c.lineTo(232, 244); c.lineTo(250, 292); c.lineTo(286, 246);
@@ -158,8 +164,9 @@
 
     // ---- hills (three soft layers), calm greens so the pop-ups stand out
     const hill = (col, pts) => { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k += 3) c.bezierCurveTo(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], pts[k + 2][0], pts[k + 2][1]); c.lineTo(pts[pts.length - 1][0], 700); c.lineTo(pts[0][0], 700); c.closePath(); c.fill(); };
-    hill('#a6cfa0', [[520, 600], [640, 500], [820, 470], [980, 540], [1100, 590], [1260, 490], [1440, 520], [1560, 540], [1700, 480], [1960, 520]]);
-    hill('#8cc383', [[560, 650], [700, 560], [860, 540], [1000, 600], [1140, 640], [1300, 560], [1470, 590], [1580, 600], [1760, 560], [1960, 600]]);
+    const hg = (a, b, y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+    hill(hg('#b2d8a8', '#9cc795', 470, 640), [[520, 600], [640, 500], [820, 470], [980, 540], [1100, 590], [1260, 490], [1440, 520], [1560, 540], [1700, 480], [1960, 520]]);
+    hill(hg('#98cd8c', '#80b878', 540, 690), [[560, 650], [700, 560], [860, 540], [1000, 600], [1140, 640], [1300, 560], [1470, 590], [1580, 600], [1760, 560], [1960, 600]]);
 
     // ---- meadow: one big calm ground shape, no gaps below the hills
     const gr = c.createLinearGradient(0, 540, 0, H);
@@ -246,10 +253,12 @@
       c.fillStyle = `rgba(60,72,98,${0.9 * a})`; c.beginPath(); c.arc(x, y, 140, 0, TAU); c.arc(x + 110, y + 30, 120, 0, TAU); c.fill();
     }
     c.strokeStyle = `rgba(190,215,245,${0.55 * a})`; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath();
     for (let i = 0; i < 180; i++) {
       const x = mod(i * 97 + t * 90, W + 200) - 60, y = mod(i * 53 + t * 1000 * (0.8 + (i % 5) * 0.08), H + 100) - 50;
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x - 10, y + 34); c.stroke();
+      c.moveTo(x, y); c.lineTo(x - 10, y + 34);
     }
+    c.stroke();
     // foggy murk over the ocean half, slightly heavier
     // (soft radial fade with no hard edges; this used to be a flat fillRect(1400,200,...) that showed up as a light box)
     c.save(); c.translate(1560, 560); c.scale(1.3, 1);
@@ -415,7 +424,11 @@
   }
 
   const SCENES = { water: drawLand };   // chapter scene id -> draw(ctx, t) on the 1920x1080 stage
-  function drawScene(c, t) { const id = window.Chapters ? window.Chapters.current().scene : 'water'; (SCENES[id] || drawLand)(c, t); }
+  function drawScene(c, t) {
+    const id = window.Chapters ? window.Chapters.current().scene : 'water';
+    /* reduced motion: the landscape holds still (clouds, sun rays, water); the too-loud storm still shows */
+    (SCENES[id] || drawLand)(c, REDUCED ? 0 : t);
+  }
   function register(id, fn) { SCENES[id] = fn; }
   window.Scenes = { W, H, ART, ART_PACKED, draw: drawScene, register, weather, drawTerm, drawPos, fleePos, label, termRect, pack, placeOne, placeAll, artSizeFor, overlapsOf };
 })();

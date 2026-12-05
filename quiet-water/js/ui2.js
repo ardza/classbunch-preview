@@ -129,6 +129,7 @@
       if (!$('#meterbar').hidden) UI.applyMeterPos();
     }
     if (!$('#simPanel').hidden && !$('#simPanel').firstChild) UI.buildSim();
+    UI.placeSimPanel && UI.placeSimPanel();
   };
   let prevSim = null;
   document.addEventListener('keydown', e => { if (e.code === 'Space' && QAudio.mode === 'sim' && App.running && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName) && !e.target.isContentEditable) { if (prevSim == null) { prevSim = QAudio.simLevel; QAudio.simLevel = 85; } e.preventDefault(); } });

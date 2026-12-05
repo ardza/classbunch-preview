@@ -72,7 +72,7 @@
     }
     function apply(p) {
       p.x = p.ux * L; p.y = p.uy * L; var e = p.el; e.style.width = wOf(p.n) + 'px'; e.style.height = hp() + 'px'; e.style.left = p.x + 'px'; e.style.top = p.y + 'px';
-      e.style.fontSize = Math.max(15, Math.min(hp() * .5, wOf(p.n) * .34)) + 'px'; e.textContent = lab(p.n);
+      e.style.fontSize = Math.max(16, Math.min(hp() * .5, wOf(p.n) * .34)) + 'px'; e.textContent = lab(p.n);
     }
     function put(p, x, y) {
       var r = mat.getBoundingClientRect(), w = wOf(p.n), h = hp();

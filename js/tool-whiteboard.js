@@ -113,7 +113,7 @@
     if (!o || typeof o !== 'object') return null; var id = typeof o.id === 'string' ? o.id.slice(0, 40) : uid();
     if (o.t === 'stroke') { if (!Array.isArray(o.pts) || !o.pts.length) return null; var pts = o.pts.slice(0, 20000).filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }); if (!pts.length) return null; return { t: 'stroke', id: id, kind: o.kind === 'hl' || o.kind === 'erase' ? o.kind : 'pen', color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111', w: Math.max(1, Math.min(400, num(o.w, 6))), pts: pts }; }
     if (o.t === 'shape') return { t: 'shape', id: id, kind: ['line', 'arrow', 'rect', 'ellipse'].indexOf(o.kind) >= 0 ? o.kind : 'line', color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111', w: Math.max(1, Math.min(100, num(o.w, 6))), x1: num(o.x1, 0), y1: num(o.y1, 0), x2: num(o.x2, 0), y2: num(o.y2, 0) };
-    if (o.t === 'text') return { t: 'text', id: id, x: num(o.x, 0), y: num(o.y, 0), w: Math.max(60, Math.min(4000, num(o.w, 500))), text: String(o.text || '').slice(0, 5000), fs: Math.max(10, Math.min(400, num(o.fs, 48))), color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111' };
+    if (o.t === 'text') return { t: 'text', id: id, x: num(o.x, 0), y: num(o.y, 0), w: Math.max(60, Math.min(4000, num(o.w, 500))), text: String(o.text || '').slice(0, 5000), fs: Math.max(16, Math.min(400, num(o.fs, 48))), color: typeof o.color === 'string' ? o.color.slice(0, 9) : '#111111' };
     if (o.t === 'image' && typeof o.key === 'string') return { t: 'image', id: id, key: o.key.slice(0, 60), x: num(o.x, 0), y: num(o.y, 0), w: Math.max(10, num(o.w, 300)), h: Math.max(10, num(o.h, 200)) };
     return null;
   }

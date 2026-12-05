@@ -99,7 +99,7 @@
   var G = null, timerId = 0, hideTimer = 0;
   function isPicture(t) { return !/[A-Za-z0-9]/.test(t) && t.length <= 12; }
   function startGame(id, opts) {
-    var u = unitById(id); if (!u || u.pairs.length < 2) return;
+    var u = unitById(id); if (!u || u.pairs.length < 2) return; window.MAUsage && MAUsage.track('game', 'matching');
     opts = opts || {}; var size = opts.size || S.size, teams = opts.teams != null ? opts.teams : S.teams;
     var npairs = Math.min(size / 2, u.pairs.length), pick = shuffle(u.pairs.map(function (p, i) { return i; })).slice(0, npairs), cards = [];
     pick.forEach(function (pi, k) { var p = u.pairs[pi]; cards.push({ pair: k, side: 't', text: p[0] }, { pair: k, side: 'd', text: p[1] }); });

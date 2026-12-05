@@ -38,7 +38,7 @@
   var G = null, viewCard = 0;
   function startGame(id) {
     Gx.flushSave();
-    var u = Gx.unitById(id); if (!u || u.pairs.length < 4) return;
+    var u = Gx.unitById(id); if (!u || u.pairs.length < 4) return; window.MAUsage && MAUsage.track('game', 'bingo');
     var words = u.pairs.map(function (p) { return { word: p[0], hint: p[1] }; });
     var grid = gridFor(words.length);
     var cards = [];

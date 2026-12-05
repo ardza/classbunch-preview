@@ -1,4 +1,4 @@
-/* Countdown page. Dates live in js/calendar-data.js (one calendar per district); edits made here are saved in this browser only. */
+/* Countdown page. Dates live in js/calendar-data.js (one calendar per district); when you are signed in, edits are saved to your account so they follow you; when you are signed out, they stay on this device. */
 (function () {
   'use strict';
   var C = window.MACount, CV = window.MACountView;
@@ -69,6 +69,7 @@
     var b = el('a', null, BASE().districtPageUrl.replace('https://', '')); b.href = BASE().districtPageUrl; b.rel = 'noopener'; s.append(b, '. These dates were last checked on ' + longDate(BASE().asOf) + '. ');
     s.append('The district can change its calendar, so please confirm anything important with the school.');
     $('#changeNote').textContent = BASE().changeNote || '';
+    $('#minDayNote').hidden = !BASE().mondayMinimum; /* only shown for a district whose official calendar says so */
   }
 
   /* ---------- my events ---------- */

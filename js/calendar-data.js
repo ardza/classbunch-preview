@@ -1,7 +1,7 @@
 /* ===========================================================================================
    SCHOOL CALENDAR DATA: this is the one file to edit when the district changes a date.
    (Mrs. Ardagna can also fix any date in the page itself: Countdown page > "Edit dates".
-    Those edits are saved in this browser only and never change this file.)
+    When you are signed in, those edits are saved to your account so they follow you. When you are signed out, they stay on this device. They never change this file.)
 
    District: Cajon Valley Union School District, El Cajon, California (cajonvalley.net)
    All dates are plain calendar dates, YYYY-MM-DD, in Pacific time. A multi-day entry is start..end, both included.
@@ -25,6 +25,7 @@ window.MA_CALENDAR = {
   asOf: '2026-12-01',            // the day these dates were last checked against the sources above
   firstDay: '2026-08-13',        // first day of school for students
   lastDay: '2027-06-15',         // last day of school for students (a minimum day)
+  mondayMinimum: true,           // official calendar: "Minimum Days for All Students: Every Monday (except Holidays) and the Last Day"
 
   /* Breaks: runs of no-school weekdays. start = first day OFF, end = last day OFF.
      The "last school day before" and "first day back" are worked out automatically from the days off. */

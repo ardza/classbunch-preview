@@ -1,4 +1,4 @@
-/* Today's weather for the dashboard. The ONE outside request this site makes:
+/* Today's weather for the dashboard. One of the outside requests this site can make:
      GET https://api.open-meteo.com/v1/forecast?...   (free, no account, no API key, no cookies, no tracking)
    It sends only El Cajon's fixed coordinates, nothing about Mrs. Ardagna or her students.
    The answer is cached in localStorage for 30 minutes; offline or on error the widget says "Weather unavailable"

@@ -34,7 +34,7 @@
   function buildDeck(u) { return Gx.shuffle(Gx.deck(u, u.id === 'states-all')); }
   function startGame(id) {
     Gx.flushSave();
-    var u = Gx.unitById(id); if (!u || !u.pairs.length) return;
+    var u = Gx.unitById(id); if (!u || !u.pairs.length) return; window.MAUsage && MAUsage.track('game', 'password');
     var deck = buildDeck(u); if (!deck.length) return;
     clearInterval(tickId);
     G = { unit: u.id, name: u.name, deck: deck, i: 0, teams: Gx.makeTeams(prefs.teams), turn: 0, shown: false, left: prefs.timer, timer: prefs.timer, endsAt: 0, over: false, correct: 0, skipped: 0 };

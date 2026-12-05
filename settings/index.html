@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Settings · Mrs. Ardagna's Classroom</title>
 <meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
-<meta name="description" content="Settings for Mrs. Ardagna's classroom site: pick a seasonal theme (Fall, Winter, Spring, Summer or the Default look).">
+<meta name="description" content="Settings for Mrs. Ardagna's classroom site: pick a theme (Fall, Winter, Spring, Summer, Ocean, Western, Lava Lamp or the Default look).">
 <meta name="theme-color" content="#0E6F78">
 <link rel="canonical" href="https://mrsardagna.com/settings/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mrs. Ardagna's Classroom">
 <meta property="og:title" content="Settings · Mrs. Ardagna's Classroom">
-<meta property="og:description" content="Pick a seasonal theme for the classroom dashboard.">
+<meta property="og:description" content="Pick a theme for the classroom dashboard.">
 <meta property="og:url" content="https://mrsardagna.com/settings/">
 <meta property="og:image" content="https://mrsardagna.com/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,8 +20,8 @@
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../js/theme.js?v=39"></script>
-<link rel="stylesheet" href="../css/site.css?v=39">
+<script src="../js/theme.js?v=44"></script>
+<link rel="stylesheet" href="../css/site.css?v=44">
 </head>
 <body class="page-settings">
 <a class="skip" href="#main">Skip to the settings</a>
@@ -39,13 +39,13 @@
     </ul>
   </nav>
 </header>
-<script src="../js/teacher-name.js?v=39"></script>
-<script src="../js/district.js?v=39"></script>
+<script src="../js/teacher-name.js?v=44"></script>
+<script src="../js/district.js?v=44"></script>
 
 <main id="main" class="cdp settings">
   <div class="cdp-hero">
     <h1>Settings</h1>
-    <p class="cdp-sub">Changes save by themselves. They stay on this computer only.</p>
+    <p class="cdp-sub">Changes save by themselves. When you are signed in, they are saved to your account so they follow you. When you are signed out, they stay on this device.</p>
   </div>
   <noscript><p class="noscript">Settings need JavaScript turned on.</p></noscript>
 
@@ -82,7 +82,7 @@
     <p class="hint">This picks the school calendar for the countdown and the menu for Today’s Lunch. The change happens right away, with no reload.</p>
     <label class="field district-field"><span>District</span>
       <select id="districtSelect" aria-label="School district">
-        <option value="cajon">Cajon Valley Unified School District</option>
+        <option value="cajon">Cajon Valley Union School District</option>
         <option value="ramona">Ramona Unified School District</option>
       </select>
     </label>
@@ -90,23 +90,30 @@
   </section>
 
   <section class="cdp-card set-sec" id="classListSettings" aria-labelledby="h-classes">
-    <h2 id="h-classes">Class list</h2>
-    <p class="hint">Names for the Student picker and Class jobs on the dashboard. You can keep more than one class and switch between them. They save on this computer, and they follow your account when you are signed in.</p>
+    <h2 id="h-classes">Class lists</h2>
+    <p class="hint">Names for the Student picker and Class jobs. You can keep more than one class.</p>
   </section>
 
   <section class="cdp-card set-sec" id="moreSettings" aria-labelledby="h-more">
     <h2 id="h-more">Other settings</h2>
     <p class="hint">Nothing else to change for now. New settings will show up here.</p>
   </section>
+
+  <section class="cdp-card set-sec" id="maResetAccount" aria-labelledby="h-reset-account" hidden>
+    <h2 id="h-reset-account">Reset my account</h2>
+    <p class="hint">This clears every saved class list, layout, scoreboard, picture, whiteboard, document, dictionary lookup, and other saved content on this account and on this device. Your email, password, plan, and membership are not changed. It cannot be undone. You need to be signed in.</p>
+    <div id="maResetAccountMount"></div>
+  </section>
 </main>
 
 <footer class="site-footer" id="siteFooter">
-  <p>Mrs. Ardagna's Classroom · Free classroom tools · What you choose here stays on this device and is never sent anywhere.</p>
+  <p>Mrs. Ardagna's Classroom · Free classroom tools · When you are signed in, what you choose here is saved to your account so it follows you. When you are signed out, it stays on this device.</p>
+  <nav class="legal-links" aria-label="Legal and help"><a href="../privacy.html">Privacy Policy</a> <a href="../terms.html">Terms of Use</a> <a href="../student-privacy.html">Student Privacy</a> <a href="../accessibility.html">Accessibility</a> <a href="../contact.html">Contact</a> <a href="../contact.html#report">Report a Problem</a></nav>
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
-<script src="../js/classes.js?v=39"></script>
-<script src="../js/settings-page.js?v=39"></script>
-<script src="../js/season.js?v=39"></script>
+<script src="../js/classes.js?v=44"></script>
+<script src="../js/settings-page.js?v=44"></script>
+<script src="../js/season.js?v=44"></script>
 </body>
 </html>

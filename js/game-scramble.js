@@ -34,7 +34,7 @@
   }
   function startGame(id) {
     Gx.flushSave();
-    var u = Gx.unitById(id); if (!u || !u.pairs.length) return;
+    var u = Gx.unitById(id); if (!u || !u.pairs.length) return; window.MAUsage && MAUsage.track('game', 'scramble');
     G = { unit: u.id, name: u.name, deck: Gx.shuffle(Gx.deck(u, false)), i: 0, teams: prefs.teams ? Gx.makeTeams(prefs.teams) : null, turn: 0, over: false, solved: 0 };
     $('#win').hidden = true; show('play'); deal();
   }

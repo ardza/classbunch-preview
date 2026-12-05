@@ -141,7 +141,7 @@
     var L = Bg.settings();
     lavaBox.textContent = '';
     lavaBox.append(el2('h3', { id: 'lavaTuneH', text: 'Lava lamp colors and intensity' }),
-      el2('p', { class: 'panel-note', text: 'These are the same looks and sliders as the Quiet Time lava lamp. They are saved in this browser with your theme (they do not change the Quiet Time lamp).' }));
+      el2('p', { class: 'panel-note', text: 'These are the same looks and sliders as the Quiet Time lava lamp. When you are signed in, they are saved to your account with your theme. When you are signed out, they stay on this device. They do not change the Quiet Time lamp.' }));
     var sw = el2('div', { class: 'slt-swatches', role: 'group', 'aria-label': 'Lamp looks' });
     Bg.PRESETS.forEach(function (p) {
       sw.append(el2('button', { type: 'button', class: 'slt-swatch' + (L.preset === p.id ? ' on' : ''), 'data-preset': p.id, 'aria-pressed': String(L.preset === p.id), onclick: function () { Bg.setPreset(p.id); renderLavaThemePanel(); } },
