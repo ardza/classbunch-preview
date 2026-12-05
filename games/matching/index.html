@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
 <script src="../../js/theme.js?v=44"></script>
-<link rel="stylesheet" href="../../css/site.css?v=44">
+<link rel="stylesheet" href="../../css/site.css?v=46">
 <link rel="stylesheet" href="../../css/tools.css?v=44">
 <link rel="stylesheet" href="../../css/games.css?v=44">
 </head>
@@ -34,14 +34,20 @@
     <ul class="nav-links">
       <li><a href="../../">Dashboard</a></li>
       <li><a href="../../countdown/">Countdown</a></li>
-      <li><a href="../../quiet-water/">Quiet Time</a></li>
-      <li><a href="../../classroom-tools/">Tools</a></li>
+      <li class="nav-item-tools">
+        <button type="button" class="nav-dd-btn" id="navToolsBtn" aria-expanded="false" aria-haspopup="true" aria-controls="navToolsMenu">Tools</button>
+        <ul class="nav-dd-menu" id="navToolsMenu" hidden>
+          <li><a href="../../classroom-tools/">Classroom tools</a></li>
+          <li><a href="../../quiet-water/">Quiet Time</a></li>
+        </ul>
+      </li>
       <li><a href="../../games/" aria-current="page">Games</a></li>
       <li><a href="../../settings/">Settings</a></li>
     </ul>
   </nav>
 </header>
 <script src="../../js/teacher-name.js?v=44"></script>
+<script src="../../js/nav-menu.js?v=46"></script>
 
 <main id="main" class="tools-main mt-main">
   <section id="vPick" aria-labelledby="pickH">
