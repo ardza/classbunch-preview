@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   var BW = 1920, BH = 1080, PAD = 8, MAXBOARDS = 30, MAXOBJS = 4000, MAXIMG = 1920, HIST = 100, MAXFILE = 40 * 1024 * 1024;
+  var LINED_STEP = 72, LINED_FIRST = 120, LINED_MARGIN = 170, LINED_LIFT = 6, GRID_STEP = 60;
+  var HOLES = [[72, 180], [72, 540], [72, 900]], HOLE_R = 28;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function h(tag, attrs) {
     var e = document.createElement(tag); attrs = attrs || {};
@@ -126,8 +128,33 @@
 
   /* ---------- text layout ---------- */
   var FONT = 'system-ui,"Segoe UI",Arial,sans-serif', mctx = document.createElement('canvas').getContext('2d'), lcache = {};
-  function layout(o) {
-    var key = o.fs + '|' + o.w + '|' + o.text; if (lcache[key]) return lcache[key];
+  function paperStep(bg) { return bg === 'lined' ? LINED_STEP : bg === 'grid' ? GRID_STEP : 0; }
+  function textLineHeight(bg, fs) {
+    var step = paperStep(bg);
+    if (!step) return fs * 1.25;
+    return Math.max(step, Math.ceil(fs / step) * step);
+  }
+  function linedRule(y) {
+    var maxI = Math.floor((BH - 1 - LINED_FIRST) / LINED_STEP), i = Math.round((y - LINED_FIRST) / LINED_STEP);
+    if (i < 0) i = 0; if (i > maxI) i = maxI;
+    return LINED_FIRST + i * LINED_STEP;
+  }
+  function gridSnap(n, max) {
+    var v = Math.round(n / GRID_STEP) * GRID_STEP;
+    if (v < 0) v = 0; if (max != null && v > max) v = Math.floor(max / GRID_STEP) * GRID_STEP;
+    return v;
+  }
+  function fontMetrics(fs) {
+    mctx.font = '600 ' + fs + 'px ' + FONT;
+    var m = mctx.measureText('Hg');
+    return {
+      up: m.fontBoundingBoxAscent != null ? m.fontBoundingBoxAscent : (m.actualBoundingBoxAscent || fs * 0.8),
+      dn: m.fontBoundingBoxDescent != null ? m.fontBoundingBoxDescent : (m.actualBoundingBoxDescent || fs * 0.2)
+    };
+  }
+  function layout(o, bg) {
+    var lh = textLineHeight(bg || (board() && board().bg), o.fs);
+    var key = o.fs + '|' + o.w + '|' + o.text + '|' + lh; if (lcache[key]) return lcache[key];
     mctx.font = '600 ' + o.fs + 'px ' + FONT; var maxw = Math.max(20, o.w - PAD * 2), lines = [];
     String(o.text).split('\n').forEach(function (para) {
       var words = para.split(' '), line = '';
@@ -138,14 +165,45 @@
       });
       lines.push(line);
     });
-    var lh = o.fs * 1.25, r = { lines: lines, lh: lh, h: lines.length * lh + PAD * 2 };
+    var paper = !!paperStep(bg || (board() && board().bg)), r = { lines: lines, lh: lh, h: paper ? lines.length * lh : lines.length * lh + PAD * 2 };
     if (Object.keys(lcache).length > 300) lcache = {}; lcache[key] = r; return r;
+  }
+  function textMetrics(o, bg) {
+    bg = bg || (board() && board().bg);
+    var L = layout(o, bg), paper = !!paperStep(bg), n = Math.max(1, L.lines.length), baselines = [], i;
+    if (paper) for (i = 0; i < n; i++) baselines.push(o.y + L.lh - LINED_LIFT + i * L.lh);
+    return { lines: L.lines, lh: L.lh, h: L.h, paper: paper, x: o.x + PAD, boxX: o.x, boxY: o.y, baselines: baselines };
+  }
+  function snapText(o, bg) {
+    bg = bg || (board() && board().bg);
+    if (!o || o.t !== 'text' || !paperStep(bg)) return o;
+    var lh = textLineHeight(bg, o.fs);
+    if (bg === 'lined') {
+      o.x = Math.max(LINED_MARGIN, o.x);
+      var rule = linedRule(o.y + lh), ny = rule - lh;
+      if (ny < 0) { rule = linedRule(Math.max(lh, LINED_FIRST)); if (rule < lh) rule += LINED_STEP; ny = rule - lh; }
+      if (ny < 0) ny = 0;
+      o.y = ny;
+    } else {
+      o.x = gridSnap(o.x, BW - 80);
+      o.y = gridSnap(o.y, BH - lh);
+      if (o.x < 0) o.x = 0; if (o.y < 0) o.y = 0;
+    }
+    if (o.w > BW - o.x - 8) o.w = Math.max(80, BW - o.x - 8);
+    return o;
+  }
+  function snapBoardText(b) {
+    if (!b || !paperStep(b.bg)) return;
+    b.objs.forEach(function (o) { if (o.t === 'text') snapText(o, b.bg); });
   }
 
   /* ---------- geometry ---------- */
   function bounds(o) {
     if (o.t === 'image') return { x: o.x, y: o.y, w: o.w, h: o.h };
-    if (o.t === 'text') return { x: o.x, y: o.y, w: o.w, h: o.text ? layout(o).h : o.fs * 1.25 + PAD * 2 };
+    if (o.t === 'text') {
+      var bgb = board() && board().bg, Lb = layout(o, bgb);
+      return { x: o.x, y: o.y, w: o.w, h: o.text ? Lb.h : (paperStep(bgb) ? Lb.lh : o.fs * 1.25 + PAD * 2) };
+    }
     var x1, y1, x2, y2, i, pad = o.w / 2 + (o.kind === 'arrow' ? Math.max(18, o.w * 4) / 2 : 0);
     if (o.t === 'shape') { x1 = Math.min(o.x1, o.x2); x2 = Math.max(o.x1, o.x2); y1 = Math.min(o.y1, o.y2); y2 = Math.max(o.y1, o.y2); }
     else { x1 = y1 = Infinity; x2 = y2 = -Infinity; for (i = 0; i < o.pts.length; i++) { var p = o.pts[i]; if (p[0] < x1) x1 = p[0]; if (p[0] > x2) x2 = p[0]; if (p[1] < y1) y1 = p[1]; if (p[1] > y2) y2 = p[1]; } }
@@ -180,7 +238,7 @@
     for (var i = 1; i < pts.length - 1; i++) { var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; c.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); }
     c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
   }
-  function drawObj(c, o) {
+  function drawObj(c, o, bg) {
     c.save();
     if (o.t === 'stroke') {
       c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = o.w; c.strokeStyle = o.color;
@@ -197,8 +255,12 @@
       } else if (o.kind === 'rect') { c.strokeRect(Math.min(o.x1, o.x2), Math.min(o.y1, o.y2), Math.abs(o.x2 - o.x1), Math.abs(o.y2 - o.y1)); }
       else { c.beginPath(); c.ellipse((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2, Math.max(0.5, Math.abs(o.x2 - o.x1) / 2), Math.max(0.5, Math.abs(o.y2 - o.y1) / 2), 0, 0, Math.PI * 2); c.stroke(); }
     } else if (o.t === 'text') {
-      var L = layout(o); c.font = '600 ' + o.fs + 'px ' + FONT; c.fillStyle = o.color; c.textBaseline = 'top';
-      for (var i = 0; i < L.lines.length; i++) c.fillText(L.lines[i], o.x + PAD, o.y + PAD + i * L.lh + (L.lh - o.fs) / 2);
+      var L = layout(o, bg), paper = !!paperStep(bg); c.font = '600 ' + o.fs + 'px ' + FONT; c.fillStyle = o.color;
+      c.textBaseline = paper ? 'alphabetic' : 'top';
+      for (var i = 0; i < L.lines.length; i++) {
+        var ty = paper ? (o.y + L.lh - LINED_LIFT + i * L.lh) : (o.y + PAD + i * L.lh + (L.lh - o.fs) / 2);
+        c.fillText(L.lines[i], o.x + PAD, ty);
+      }
     } else if (o.t === 'image') {
       var im = needImg(o.key);
       if (im && im.img) c.drawImage(im.img, o.x, o.y, o.w, o.h); else { c.fillStyle = '#E4E8EE'; c.fillRect(o.x, o.y, o.w, o.h); c.strokeStyle = '#9AA3B2'; c.lineWidth = 2; c.strokeRect(o.x, o.y, o.w, o.h); }
@@ -206,19 +268,23 @@
     c.restore();
   }
   var scratch = null;
-  function drawObjs(c, list, skip) {
+  function drawObjs(c, list, skip, bg) {
     var hasErase = false, i; for (i = 0; i < list.length; i++) if (list[i].t === 'stroke' && list[i].kind === 'erase') { hasErase = true; break; }
-    if (!hasErase) { for (i = 0; i < list.length; i++) if (list[i].id !== skip) drawObj(c, list[i]); return; }
+    if (!hasErase) { for (i = 0; i < list.length; i++) if (list[i].id !== skip) drawObj(c, list[i], bg); return; }
     var cw = c.canvas.width, ch = c.canvas.height; if (!scratch) scratch = document.createElement('canvas'); if (scratch.width !== cw || scratch.height !== ch) { scratch.width = cw; scratch.height = ch; }
     var lc = scratch.getContext('2d'); lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, cw, ch); lc.setTransform(c.getTransform());
-    for (i = 0; i < list.length; i++) if (list[i].id !== skip) drawObj(lc, list[i]);
+    for (i = 0; i < list.length; i++) if (list[i].id !== skip) drawObj(lc, list[i], bg);
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(scratch, 0, 0); c.restore();
   }
   function drawBg(c, b) {
     c.fillStyle = b.bg === 'chalk' ? '#2B3F36' : '#FFFFFF'; c.fillRect(0, 0, BW, BH);
     var i;
     if (b.bg === 'grid') { c.strokeStyle = '#D3DCE8'; c.lineWidth = 2; c.beginPath(); for (i = 60; i < BW; i += 60) { c.moveTo(i, 0); c.lineTo(i, BH); } for (i = 60; i < BH; i += 60) { c.moveTo(0, i); c.lineTo(BW, i); } c.stroke(); }
-    if (b.bg === 'lined') { c.strokeStyle = '#B5C9E2'; c.lineWidth = 2; c.beginPath(); for (i = 120; i < BH; i += 72) { c.moveTo(0, i); c.lineTo(BW, i); } c.stroke(); c.strokeStyle = '#E8A3A3'; c.beginPath(); c.moveTo(170, 0); c.lineTo(170, BH); c.stroke(); }
+    if (b.bg === 'lined') {
+      c.strokeStyle = '#B5C9E2'; c.lineWidth = 2; c.beginPath(); for (i = LINED_FIRST; i < BH; i += LINED_STEP) { c.moveTo(0, i); c.lineTo(BW, i); } c.stroke();
+      c.strokeStyle = '#E8A3A3'; c.beginPath(); c.moveTo(LINED_MARGIN, 0); c.lineTo(LINED_MARGIN, BH); c.stroke();
+      drawLinedHoles(c);
+    }
     if (b.bgImg) {
       var im = needImg(b.bgImg.key);
       if (im && im.img) {
@@ -228,7 +294,17 @@
       }
     }
   }
-  function drawBoardTo(c, b, extra, skip) { c.save(); c.beginPath(); c.rect(0, 0, BW, BH); c.clip(); drawBg(c, b); drawObjs(c, extra ? b.objs.concat([extra]) : b.objs, skip); c.restore(); }
+  function drawLinedHoles(c) {
+    var i, x, y, g;
+    for (i = 0; i < HOLES.length; i++) {
+      x = HOLES[i][0]; y = HOLES[i][1];
+      g = c.createRadialGradient(x, y - HOLE_R * 0.16, 0, x, y - HOLE_R * 0.16, HOLE_R * 1.1);
+      g.addColorStop(0, '#BCC6D2'); g.addColorStop(0.75, '#DCE2E9'); g.addColorStop(1, '#AEB9C6');
+      c.beginPath(); c.arc(x, y, HOLE_R, 0, Math.PI * 2); c.fillStyle = g; c.fill();
+      c.lineWidth = 1.5; c.strokeStyle = '#9FABB9'; c.stroke();
+    }
+  }
+  function drawBoardTo(c, b, extra, skip) { c.save(); c.beginPath(); c.rect(0, 0, BW, BH); c.clip(); drawBg(c, b); drawObjs(c, extra ? b.objs.concat([extra]) : b.objs, skip, b.bg); c.restore(); }
 
   function draw() { if (!raf) raf = requestAnimationFrame(render); }
   function render() {
@@ -340,7 +416,7 @@
   function applyToSel(what) {
     var o = S.tool === 'select' ? selObj() : null; if (!o) return; var c = clone(o), k = ctxKind(), ok = false;
     if (what === 'color' && (o.t === 'stroke' || o.t === 'shape' || o.t === 'text')) { c.color = S.color; ok = true; }
-    if (what === 'size') { if (o.t === 'text') { c.fs = SIZES.text[S.idx.text][1]; ok = true; } else if (o.t === 'stroke' && o.kind !== 'erase') { c.w = SIZES[o.kind === 'hl' ? 'hl' : 'pen'][S.idx[o.kind === 'hl' ? 'hl' : 'pen']][1]; ok = true; } else if (o.t === 'shape') { c.w = SIZES.pen[S.idx.pen][1]; ok = true; } }
+    if (what === 'size') { if (o.t === 'text') { var bgS = board().bg, keep = o.y + textLineHeight(bgS, o.fs); c.fs = SIZES.text[S.idx.text][1]; c.y = keep - textLineHeight(bgS, c.fs); snapText(c, bgS); ok = true; } else if (o.t === 'stroke' && o.kind !== 'erase') { c.w = SIZES[o.kind === 'hl' ? 'hl' : 'pen'][S.idx[o.kind === 'hl' ? 'hl' : 'pen']][1]; ok = true; } else if (o.t === 'shape') { c.w = SIZES.pen[S.idx.pen][1]; ok = true; } }
     if (!ok) return; replaceObj(c); changed();
   }
   function deleteSel() { var i = S.sel ? findObj(S.sel) : -1; if (i < 0) return; board().objs.splice(i, 1); S.sel = null; changed(); say('Deleted.'); }
@@ -377,7 +453,7 @@
       bgPanel.appendChild(fr);
     }
   }
-  function setBg(k) { var b = board(); if (b.bg === k) return; b.bg = k; if (k === 'chalk' && S.color.toLowerCase() === '#111111') { S.color = '#FFFFFF'; savePrefs(); } else if (k !== 'chalk' && S.color.toLowerCase() === '#ffffff') { S.color = '#111111'; savePrefs(); } changed(); renderBgPanel(); say('Background: ' + BGS.filter(function (x) { return x[0] === k; })[0][1]); }
+  function setBg(k) { var b = board(); if (b.bg === k) return; b.bg = k; if (k === 'chalk' && S.color.toLowerCase() === '#111111') { S.color = '#FFFFFF'; savePrefs(); } else if (k !== 'chalk' && S.color.toLowerCase() === '#ffffff') { S.color = '#111111'; savePrefs(); } snapBoardText(b); changed(); renderBgPanel(); say('Background: ' + BGS.filter(function (x) { return x[0] === k; })[0][1]); }
   function setBgFit(f) { var b = board(); if (!b.bgImg || b.bgImg.fit === f) return; b.bgImg = { key: b.bgImg.key, fit: f }; changed(); renderBgPanel(); }
   function removeBgImg() { var b = board(); if (!b.bgImg) return; b.bgImg = null; changed(); renderBgPanel(); say('Picture background removed.'); }
   function setBgFromFile(file) {
@@ -417,9 +493,20 @@
 
   /* ---------- text boxes ---------- */
   function placeEdit() {
-    if (!editing) return; var o = editing.o, v = S.view;
-    edit.style.left = (v.ox + o.x * v.s) + 'px'; edit.style.top = (v.oy + o.y * v.s) + 'px'; edit.style.width = (o.w * v.s) + 'px'; edit.style.fontSize = (o.fs * v.s) + 'px'; edit.style.padding = (PAD * v.s) + 'px'; edit.style.color = o.color; edit.style.lineHeight = '1.25';
-    edit.style.height = 'auto'; edit.style.height = Math.max(edit.scrollHeight, o.fs * 1.25 * v.s + PAD * 2 * v.s) + 'px';
+    if (!editing) return; var o = editing.o, v = S.view, bg = board() && board().bg, L = layout(o, bg), fm, padT, padB;
+    edit.style.left = (v.ox + o.x * v.s) + 'px'; edit.style.top = (v.oy + o.y * v.s) + 'px'; edit.style.width = (o.w * v.s) + 'px'; edit.style.fontSize = (o.fs * v.s) + 'px'; edit.style.color = o.color;
+    if (paperStep(bg)) {
+      fm = fontMetrics(o.fs);
+      padT = (L.lh - LINED_LIFT) - (L.lh + fm.up - fm.dn) / 2;
+      if (padT < 0) padT = 0;
+      padB = Math.max(0, LINED_LIFT - fm.dn);
+      edit.style.lineHeight = (L.lh * v.s) + 'px';
+      edit.style.padding = (padT * v.s) + 'px ' + (PAD * v.s) + 'px ' + (padB * v.s) + 'px';
+      edit.style.height = 'auto'; edit.style.height = Math.max(edit.scrollHeight, (L.lh + padT + padB) * v.s) + 'px';
+    } else {
+      edit.style.lineHeight = '1.25'; edit.style.padding = (PAD * v.s) + 'px';
+      edit.style.height = 'auto'; edit.style.height = Math.max(edit.scrollHeight, o.fs * 1.25 * v.s + PAD * 2 * v.s) + 'px';
+    }
   }
   function startEdit(o, isNew) {
     commitEdit(); editing = { o: o, isNew: isNew, before: o.text }; S.sel = isNew ? null : o.id; edit.value = o.text; edit.hidden = false; placeEdit(); draw();
@@ -494,8 +581,8 @@
     if (drag && drag.o) {
       var pt = toBoard(e), dx2 = pt.x - drag.start.x, dy2 = pt.y - drag.start.y, o = drag.orig;
       if (!drag.moved && Math.hypot(dx2, dy2) * S.view.s < 3) return; drag.moved = true; var c;
-      if (drag.mode === 'move') c = moved(o, dx2, dy2);
-      else if (drag.mode === 'rs') { c = clone(o); if (o.t === 'image') { var nw = Math.max(40, o.w + dx2); c.w = nw; c.h = nw * drag.ratio; } else { c.w = Math.max(80, o.w + dx2); } }
+      if (drag.mode === 'move') { c = moved(o, dx2, dy2); if (c.t === 'text') snapText(c, board().bg); }
+      else if (drag.mode === 'rs') { c = clone(o); if (o.t === 'image') { var nw = Math.max(40, o.w + dx2); c.w = nw; c.h = nw * drag.ratio; } else { c.w = Math.max(80, o.w + dx2); if (c.t === 'text' && board().bg === 'grid') c.w = Math.max(GRID_STEP, gridSnap(c.w, BW - c.x - 8)); if (c.t === 'text') snapText(c, board().bg); } }
       else { c = clone(o); if (drag.mode === 'p1') { c.x1 = pt.x; c.y1 = pt.y; } else { c.x2 = pt.x; c.y2 = pt.y; } }
       drag.o = c; replaceObj(c); draw();
     }
@@ -513,9 +600,13 @@
       return;
     }
     if (pend) {
-      var pe = pend; pend = null; var fs = SIZES.text[S.idx.text][1], dragged = Math.hypot(e.clientX - pe.sx, e.clientY - pe.sy) > 30, x = dragged ? Math.min(pe.x, pe.x2) : pe.x, wd = dragged ? Math.abs(pe.x2 - pe.x) : Math.min(640, BW - pe.x - 20);
-      var y = dragged ? Math.min(pe.y, pe.y2) : pe.y - fs * 0.6;
-      startEdit({ t: 'text', id: uid(), x: Math.max(0, x), y: Math.max(0, y), w: Math.max(160, wd), text: '', fs: fs, color: S.color }, true); return;
+      var pe = pend; pend = null; var fs = SIZES.text[S.idx.text][1], bg = board().bg, lh0 = textLineHeight(bg, fs);
+      var dragged = Math.hypot(e.clientX - pe.sx, e.clientY - pe.sy) > 30, x = dragged ? Math.min(pe.x, pe.x2) : pe.x, wd = dragged ? Math.abs(pe.x2 - pe.x) : Math.min(640, BW - pe.x - 20);
+      var y = dragged ? Math.min(pe.y, pe.y2) : (bg === 'lined' ? linedRule(pe.y) - lh0 : bg === 'grid' ? pe.y : pe.y - fs * 0.6);
+      var to = { t: 'text', id: uid(), x: Math.max(0, x), y: Math.max(0, y), w: Math.max(160, wd), text: '', fs: fs, color: S.color };
+      snapText(to, bg);
+      if (to.w > BW - to.x - 8) to.w = Math.max(160, BW - to.x - 8);
+      startEdit(to, true); return;
     }
     if (drag && drag.o) {
       var dg = drag; drag = null;
@@ -577,13 +668,21 @@
   var MAWB = window.MAWB = {
     state: function () { var b = board(); return { tool: S.tool, color: S.color, board: S.cur, boards: S.boards.length, bg: b.bg, bgImg: b.bgImg, sel: S.sel, present: S.present, scale: S.view.s, editing: !!editing, objs: b.objs.map(function (o) { return { t: o.t, kind: o.kind, id: o.id, text: o.text, x: o.x, y: o.y, w: o.w, h: o.h, fs: o.fs, color: o.color, n: o.pts ? o.pts.length : undefined, lw: o.t === 'stroke' || o.t === 'shape' ? o.w : undefined, x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2 }; }) }; },
     toScreen: toScreen, BW: BW, BH: BH, saveNow: saveNow, lastSave: 0, ready: false,
-    pixel: function (x, y) { var c = exportCanvas(), d = c.getContext('2d').getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2], d[3]]; },
+    paper: { stepLined: LINED_STEP, first: LINED_FIRST, margin: LINED_MARGIN, lift: LINED_LIFT, stepGrid: GRID_STEP, holes: HOLES, holeR: HOLE_R },
+    textLayout: function (id) {
+      var b = board(), o = null, i; if (!b) return null;
+      for (i = 0; i < b.objs.length; i++) if (b.objs[i].id === id || (id == null && b.objs[i].t === 'text')) { if (b.objs[i].t === 'text') o = b.objs[i]; if (b.objs[i].id === id) break; }
+      return o ? textMetrics(o, b.bg) : null;
+    },
+    exportCanvas: exportCanvas,
+    pixel: function (x, y) { var c = exportCanvas(), d = c.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data; return [d[0], d[1], d[2], d[3]]; },
     hist: function () { var b = board(); return { i: b.hi, n: b.hist.length }; }
   };
   buildBars(); paintBars();
   function boot(rec) {
     try { if (rec && Array.isArray(rec.boards) && rec.boards.length) { S.boards = rec.boards.slice(0, MAXBOARDS).map(cleanBoard); S.cur = Math.max(0, Math.min(S.boards.length - 1, rec.cur | 0)); } } catch (e) { S.boards = []; }
     if (!S.boards.length) { S.boards = [newBoard()]; S.cur = 0; }
+    S.boards.forEach(snapBoardText);
     S.ready = true; MAWB.ready = true; resize(); paintBars(); draw();
     // forget pictures no board uses any more (done once per visit, never while undo history could still need them)
     var used = {}; S.boards.forEach(function (b) { if (b.bgImg) used[b.bgImg.key] = 1; b.objs.forEach(function (o) { if (o.t === 'image') used[o.key] = 1; }); });
