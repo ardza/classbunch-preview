@@ -25,10 +25,15 @@
     },
     saveSettings(s) { const o = Object.assign({}, s); delete o.scene; write(K.settings, o); },
     /* ---- word list ---- */
+    dataKey(id) {
+      const ch = id || ((window.Chapters && Chapters.current().id) || 'water');
+      return ch === 'water' ? K.data : (K.data + ':' + ch);
+    },
     defaultData() { return Store.migrate(clone(window.Chapters ? window.Chapters.current().data : window.WATER_DEFAULT)); },
     migrate(d) {
       if (!d || typeof d !== 'object') return d;
-      const out = { title: d.title || 'Water & Why It Matters', words: [] };
+      const fallback = (window.Chapters && Chapters.current().data && Chapters.current().data.title) || 'Water - Part 1';
+      const out = { title: d.title || fallback, words: [] };
       for (const w of (d.words || [])) {
         if (!w) continue;
         const copy = Object.assign({}, w);
@@ -38,15 +43,15 @@
       return out;
     },
     data() {
-      const d = read(K.data, null);
+      const d = read(Store.dataKey(), null);
       if (!d || !Array.isArray(d.words)) return Store.defaultData();
       const m = Store.migrate(d);
-      if (d.scenes || (d.words[0] && 'scene' in d.words[0])) write(K.data, m);
+      if (d.scenes || (d.words[0] && 'scene' in d.words[0])) write(Store.dataKey(), m);
       return m;
     },
-    saveData(d) { write(K.data, Store.migrate(d)); },
-    resetData() { try { localStorage.removeItem(K.data); } catch (e) {} },
-    isCustom() { return !!read(K.data, null); },
+    saveData(d) { write(Store.dataKey(), Store.migrate(d)); },
+    resetData() { try { localStorage.removeItem(Store.dataKey()); } catch (e) {} },
+    isCustom() { return !!read(Store.dataKey(), null); },
     validate(d) {
       if (!d || typeof d !== 'object' || !Array.isArray(d.words)) return 'This file does not look like a word list (no "words").';
       const m = Store.migrate(d);

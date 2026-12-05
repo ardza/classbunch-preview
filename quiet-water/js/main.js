@@ -19,9 +19,10 @@
       return { name: t('lavaName'), sub: t('lavaSub'), options: () => Lava.openPanel(), optionsLabel: t('lampColors'), optionsIcon: '🎨', setBtnId: 'setLampColors', tbId: 'tbColors', tbKey: 'lampColors' };
     },
     closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); if (window.Balloons) Balloons.closePanel(); },
-    showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); },
-    openUnit() { if (this.running) this.leave(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); },
-    openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); },
+    scrollTop() { try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; const app = $('#app'); if (app) app.scrollTop = 0; } catch (e) {} },
+    showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
+    openUnit(id) { if (this.running) this.leave(); if (window.Chapters) { if (id && Chapters.get(id)) Chapters.setCurrent(id); else if (!Chapters.current()) Chapters.setCurrent('water'); } this.data = Store.data(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); this.scrollTop(); },
+    openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
     funCfg() { return { goal: this.S.goal, mode: 'pause', paceMin: 60, chances: { common: 1, uncommon: 0, rare: 0 }, words: [], place() { return { x: 0, y: 0 }; }, seen: () => false }; },
     t,
     save() { Store.saveSettings(this.S); },
@@ -156,7 +157,8 @@
     const wantFun = params.get('fun'), auto = params.get('demo') === '1' ? 'sim' : params.get('mic') === '1' ? 'mic' : null;
     if (wantFun && Hub.has('fun', wantFun)) App.openFun(wantFun);
     else if (params.get('unit') === 'states' && Hub.has('units', 'states')) States.open();
-    else if (auto || params.get('unit')) App.openUnit();
+    else if (params.get('unit') && window.Chapters && Chapters.get(params.get('unit'))) App.openUnit(params.get('unit'));
+    else if (auto || params.get('unit')) App.openUnit('water');
     else App.showChooser();
     if (auto) App.start(auto);
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.get('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
