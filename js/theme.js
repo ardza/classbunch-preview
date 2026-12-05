@@ -55,4 +55,6 @@
     s.src = tag.src.replace(/theme\.js[^/]*$/, 'lava-bg.js' + (q >= 0 ? tag.src.slice(q) : ''));
     tag.parentNode.insertBefore(s, tag.nextSibling);
   })();
+  /* ?edit=1 on a unit game: keep the picker hidden until the game script decides (games-common.js planWait), so it never flashes */
+  try { if (new URLSearchParams(location.search).get('edit') === '1' && /\/games\/(matching|hangman|password|scramble)\//.test(location.pathname)) document.documentElement.classList.add('gx-edit-link'); } catch (e) {}
 })(window);

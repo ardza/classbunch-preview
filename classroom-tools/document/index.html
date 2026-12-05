@@ -20,9 +20,9 @@
 <link rel="shortcut icon" href="../../favicon.ico">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
-<script src="../../js/theme.js?v=44"></script>
-<link rel="stylesheet" href="../../css/site.css?v=50">
-<link rel="stylesheet" href="../../css/tools.css?v=50">
+<script src="../../js/theme.js?v=53"></script>
+<link rel="stylesheet" href="../../css/site.css?v=53">
+<link rel="stylesheet" href="../../css/tools.css?v=53">
 </head>
 <body class="page-tool page-doc">
 <a class="skip" href="#main">Skip to the document</a>
@@ -56,6 +56,7 @@
     </div>
     <div class="tool-actions" id="fileBar">
       <button type="button" class="tbtn primary" id="openBtn">📂 Open a file</button>
+      <button type="button" class="tbtn primary doc-has" id="presentBtn" data-ma-tile="tool-document-present" aria-pressed="false" title="Present: full screen, big text, no editing buttons (Esc to exit)" hidden>▶ Present</button>
       <button type="button" class="tbtn doc-has" id="printBtn">🖨 Print</button>
       <details class="doc-dl doc-has" id="dlMenu">
         <summary class="tbtn">⬇ Download ▾</summary>
@@ -93,7 +94,7 @@
         <p class="doc-types">The file stays on this device and is not uploaded.</p>
       </div>
       <div class="doc-sheet" id="sheet" hidden></div>
-      <div class="doc-paper" id="paper" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document text" spellcheck="true" hidden></div>
+      <div class="doc-paper" id="paper" contenteditable="true" tabindex="0" role="textbox" aria-multiline="true" aria-label="Document text" spellcheck="true" hidden></div>
     </div>
     <div class="doc-foot"><p class="doc-msg" id="docMsg" role="status" aria-live="polite"></p><p class="doc-save" id="docSave" aria-live="off"></p></div>
   </section>
@@ -105,9 +106,15 @@
 </footer>
 
 <div id="printArea" aria-hidden="true"></div>
+<div class="doc-pres-nav" id="docPresNav" role="group" aria-label="Pages" hidden>
+  <button type="button" class="tbtn sq" id="presPrev" aria-label="Previous page">◀</button>
+  <output id="presPg" class="doc-out" aria-live="polite"></output>
+  <button type="button" class="tbtn sq" id="presNext" aria-label="Next page">▶</button>
+</div>
+<button type="button" class="btn exit-present" id="docExit" hidden>Exit present mode (Esc)</button>
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
 <script src="../../js/tools-common.js?v=44"></script>
 <script src="../../js/usage.js?v=44"></script>
-<script src="../../js/tool-document.js?v=44"></script>
+<script src="../../js/tool-document.js?v=53"></script>
 </body>
 </html>

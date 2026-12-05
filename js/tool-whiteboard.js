@@ -766,7 +766,8 @@
   function exitPresent() { commitEdit(); setPresent(false); if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } if ($('#wbPresent')) $('#wbPresent').focus(); }
   $('#wbPresent').addEventListener('click', function () { S.present ? exitPresent() : enterPresent(); });
   $('#wbExit').addEventListener('click', exitPresent);
-  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && S.present) setPresent(false); });
+  /* The browser's own Esc (or a swipe) can leave full screen without any keydown reaching the page: leave Present too and give focus back to the Present button. */
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && !document.webkitFullscreenElement && S.present) { setPresent(false); if ($('#wbPresent')) $('#wbPresent').focus(); } });
   window.addEventListener('resize', function () { resize(); });
   if (window.ResizeObserver) new ResizeObserver(function () { var r = host.getBoundingClientRect(); if (Math.round(r.width) !== W || Math.round(r.height) !== H) resize(); }).observe(host);
 

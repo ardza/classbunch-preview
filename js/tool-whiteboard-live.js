@@ -116,7 +116,8 @@
     tip.addEventListener('mouseenter', function () { if (!tip.hidden) openTip(tipSticky); });
     help.addEventListener('mouseleave', maybeCloseFromPointer);
     tip.addEventListener('mouseleave', maybeCloseFromPointer);
-    help.addEventListener('focus', function () { openTip(false); });
+    var skipFocusOpen = false;
+    help.addEventListener('focus', function () { if (!skipFocusOpen) openTip(false); });
     help.addEventListener('blur', function () { setTimeout(function () { if (!tipSticky && document.activeElement !== help && (!tip || !tip.contains(document.activeElement))) closeTip(); }, 0); });
     help.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
@@ -135,7 +136,11 @@
     }, true);
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || !tip || tip.hidden) return;
+      /* Esc closes only the tip (it does not leave Present). If focus was inside the tip (the Report a Bug button) or on the ?, put it back on the ?
+         so it is not lost when the tip hides. Focusing the ? would normally reopen the tip, so that one focus is not allowed to. */
+      var ae = document.activeElement, inTip = !!(ae && (ae === help || tip.contains(ae))), lost = !ae || ae === document.body;
       closeTip();
+      if (inTip || lost) { skipFocusOpen = true; try { help.focus(); } catch (x) { } skipFocusOpen = false; }
       e.preventDefault();
       e.stopPropagation();
     }, true);

@@ -167,3 +167,8 @@ body:not(.game-present) .game-present-chrome,.game-present-chrome[hidden]{displa
 .game-present-chrome .game-full{background:#fff;color:#0d3b66}
 .game-present-chrome .game-exit:hover,.game-present-chrome .game-full:hover{filter:brightness(1.08)}
 .game-present-chrome .game-exit:focus-visible,.game-present-chrome .game-full:focus-visible{outline:.25rem solid #ffc94a;outline-offset:.15rem}
+/* ?edit=1 while the plan check is out (games-common.js planWait) */
+html.gx-edit-link #vPick{visibility:hidden}
+.gx-plan-wait{font-size:1.25rem;font-weight:700;text-align:center;margin:2.5rem auto;padding:1rem}
+.gx-plan-wait p{margin:0 0 1rem}
+.gx-plan-back{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;min-width:2.75rem;font-size:1.1rem;text-decoration:none}

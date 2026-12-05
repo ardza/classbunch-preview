@@ -80,14 +80,40 @@
     if (F && typeof F.locked === 'function' && F.locked('unit-editing')) { if (showDialog && typeof F.showModal === 'function') F.showModal('unit-editing'); return true; }
     return false;
   }
+  /* ?edit=1 while the plan check is still out: a short "Checking your plan…" note instead of the picker (no picker flash).
+     stuck: the check has taken about 10s or failed and is being retried, so say so and offer a way back to the games. */
+  function planWait(on, stuck) {
+    var note = document.getElementById('gxPlanWait'), pick = document.getElementById('vPick');
+    if (!on) { if (note) note.remove(); return; }
+    ['vPick', 'vPlay', 'vEdit'].forEach(function (id) { var v = document.getElementById(id); if (v) v.hidden = true; });
+    document.body.setAttribute('data-view', 'checking');
+    if (!note && pick) { note = h('div', { id: 'gxPlanWait', class: 'gx-plan-wait', role: 'status' }); pick.parentNode.insertBefore(note, pick); }
+    if (!note || note.getAttribute('data-stuck') === String(!!stuck)) return;
+    note.setAttribute('data-stuck', String(!!stuck)); note.textContent = '';
+    note.appendChild(h('p', { class: 'gx-plan-msg', text: stuck ? 'We could not check your plan yet. Still trying\u2026' : 'Checking your plan\u2026' }));
+    if (stuck) note.appendChild(h('a', { class: 'tbtn gx-plan-back', href: '../', text: 'Back to games' }));
+  }
   /* ?edit=1 opens the editor while the page is still loading, before the sign-in check is back. With a remembered sign-in that
-     allows editing, open now (and close again if the answer comes back different). Otherwise show the picker, wait for the answer,
-     then open the editor or show the Premium dialog. Free and signed-out people still get the dialog; saving is blocked either way. */
+     allows editing, open now (and close again if the answer comes back different). Otherwise show a short "Checking your plan" note, wait for the answer,
+     then open the editor or show the picker and the Premium dialog. Free and signed-out people still get the dialog; saving is blocked either way. */
+  /* openEditLink checks the lock itself before every show('edit') (Y1, premium-bypass hunt): when blocked it stays on the picker
+     and shows the Premium dialog. show() keeps its own check too, so a change to either one alone cannot open the editor. */
   function openEditLink(show) {
     var A = window.MAAccounts;
-    if (!A || typeof A.whenReady !== 'function' || !A.pending) { show('edit'); return; }
+    document.documentElement.classList.remove('gx-edit-link');   /* set by theme.js so the picker cannot flash before this runs */
+    if (!A || typeof A.whenReady !== 'function' || !A.pending) { if (editBlocked(true)) { show('pick'); return; } show('edit'); return; }
     if (!editBlocked(false)) { show('edit'); A.whenReady().then(function () { if (editBlocked(false)) { show('pick'); editBlocked(true); } }); return; }
-    show('pick'); A.whenReady().then(function () { show('edit'); });
+    /* wait as long as it takes: about 10s in, or if the check came back unanswered (a remembered sign-in the server has not
+       confirmed yet), say we are still trying; the editor or the Premium dialog only comes once the server has answered */
+    planWait(true);
+    var finished = false, timer = setTimeout(function () { if (!finished) planWait(true, true); }, 10000);
+    var finish = function () {
+      if (finished) return; finished = true; clearTimeout(timer); window.removeEventListener('ma-acc-state', check); planWait(false);
+      if (editBlocked(true)) { show('pick'); return; } show('edit');
+    };
+    var check = function () { if (A.pending) return; if (A.confirmed === false && A.user) { planWait(true, true); return; } finish(); };
+    window.addEventListener('ma-acc-state', check);
+    A.whenReady().then(check, check);
   }
   function writeUnits() {
     if (editBlocked(false)) return false;

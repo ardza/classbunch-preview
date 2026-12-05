@@ -1,4 +1,4 @@
-/* Tick-Tock Tower (builds on css/math-games.css). */
+/* Hour Hand Heights (builds on css/math-games.css). */
 .ct-stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .ct-art svg{display:block;width:auto;height:auto;max-width:100%;max-height:100%}
 .ct-hand{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s ease-in-out}
@@ -6,3 +6,15 @@
 .ct-nexticon{width:1.2em;height:1.2em;vertical-align:-.2em}
 @media (prefers-reduced-motion:reduce){.ct-hand{transition:none}}
 @media (max-width:900px){.ct-stage{grid-template-columns:1fr}.ct-art svg{max-width:30rem;margin:0 auto}}
+/* B-new3 on phones: the fit-to-screen play view leaves the tower clock only a few px tall at 375 (numerals ~2px), and kids read
+   those numbers to answer. Up to 600px wide this game scrolls instead: full-width clock (numerals 16px+), question and answers below. */
+/* B-new3: up to 1023px wide the play view scrolls so the clock numerals stay 16px+ (tablets 601-1023 were under 16px in the fit layout).
+   1024px and up keep the fit-to-screen play view with no scroll. Full screen/Exit are position:absolute here so they scroll away and do not cover the clock. */
+@media (max-width:1023px){
+  body.page-clock-tower.game-present{overflow:auto}
+  body.page-clock-tower.game-present .mg-main{height:auto;overflow:visible}
+  .page-clock-tower #vPlay.mg-play,.page-clock-tower #vPlay.mg-play>.mg-card,.page-clock-tower #vPlay.mg-play .mg-stage{height:auto;overflow:visible;flex:none}
+  .page-clock-tower #vPlay.mg-play .mg-art{display:block;overflow:visible}
+  .page-clock-tower #vPlay.mg-play .ct-art svg{width:100%;max-width:30rem;max-height:none;margin:0 auto}
+  body.page-clock-tower.game-present .game-present-chrome{position:absolute}
+}

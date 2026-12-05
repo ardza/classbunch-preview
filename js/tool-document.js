@@ -20,7 +20,8 @@
   var FONT_SIZES = [16, 20, 24, 28, 32, 36, 44, 54, 64, 80];
   var MAXBYTES = 80 * 1024 * 1024;
 
-  var S = { kind: 'none', name: '', mime: '', buf: null, pages: [], page: 0, zoom: 1, fit: 'width', tool: 'select', color: '#D92B1B', wi: 1, hist: [], hi: -1, sel: null, baseFs: 28, token: 0, restored: false };
+  var S = { kind: 'none', name: '', mime: '', buf: null, pages: [], page: 0, zoom: 1, fit: 'width', tool: 'select', color: '#D92B1B', wi: 1, hist: [], hi: -1, sel: null, baseFs: 28, token: 0, restored: false, tfit: false };
+  var pres = { on: false, opener: null, prev: null, wake: null, gen: 0, fsSeen: false, fsPromise: false, fsSeenTimer: 0 };   // Present mode state (see the Present section)
   var nextId = 1;
   function say(t, bad) { msg.textContent = t || ''; msg.classList.toggle('bad', !!bad); if (t) { var a = $('#announce'); if (a) a.textContent = t; } }
   function setKind(k) { S.kind = k; stage.setAttribute('data-kind', k); document.body.setAttribute('data-doc', k); }
@@ -158,9 +159,12 @@
     [['Black', '#111111'], ['Red', '#D92B1B'], ['Blue', '#1B4FD8'], ['Green', '#1E7F46']].forEach(function (c) { tc.append(keepSel(h('button', { type: 'button', class: 'doc-sw', 'data-fc': c[1], style: 'background:' + c[1], 'aria-label': 'Text ' + c[0], onclick: function () { fmt('foreColor', c[1]); } }))); }); tx.append(tc, h('span', { class: 'doc-sep' }),
       pr(tbtn('fUl', '• List', 'Bulleted list', function () { fmt('insertUnorderedList'); })), pr(tbtn('fOl', '1. List', 'Numbered list', function () { fmt('insertOrderedList'); })), h('span', { class: 'doc-sep' }),
       pr(tbtn('fL', '⯇', 'Align left', function () { fmt('justifyLeft'); })), pr(tbtn('fC', '≡', 'Center', function () { fmt('justifyCenter'); })), pr(tbtn('fR', '⯈', 'Align right', function () { fmt('justifyRight'); })), h('span', { class: 'doc-sep' }),
-      pr(tbtn('fUndo', '↶ Undo', 'Undo', function () { fmt('undo'); })), pr(tbtn('fRedo', '↷ Redo', 'Redo', function () { fmt('redo'); })));
+      pr(tbtn('fUndo', '↶ Undo', 'Undo', function () { fmt('undo'); })), pr(tbtn('fRedo', '↷ Redo', 'Redo', function () { fmt('redo'); })), h('span', { class: 'doc-sep' }),
+      tbtn('tFitW', 'Fit width', 'Fit width: stretch the page across the whole box', function () { S.tfit = !S.tfit; syncTextFit(); }));
+    syncTextFit();
     syncBars();
   }
+  function syncTextFit() { paper.classList.toggle('fit-w', !!S.tfit); var b = $('#tFitW'); if (b) b.setAttribute('aria-pressed', String(!!S.tfit)); }
   function syncBars() {
     document.querySelectorAll('.doc-tool').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tool') === S.tool)); });
     document.querySelectorAll('#barTools .doc-sw').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-color') === S.color)); });
@@ -172,6 +176,7 @@
     }
     var dis = S.pages.length < 2; var pb = $('#prevPg'); if (pb && dis) { pb.disabled = true; $('#nextPg').disabled = true; }
     sheet.setAttribute('data-tool', S.tool);
+    if (pres.on) syncPresNav();
   }
   function setTool(t) { S.tool = t; if (t === 'hl' && (S.color === '#111111' || S.color === '#FFFFFF')) S.color = '#F2C200'; if (t === 'text') say('Click on the page where the text should go.'); syncBars(); }
   function setColor(c) { S.color = c; var b = S.sel && boxById(S.sel); if (b) { b.mark.c = c; applyBox(b); histPush(); } syncBars(); }
@@ -193,14 +198,25 @@
     var base = h('div', { class: 'doc-base' }, h('span', { class: 'doc-loading', text: 'Loading page…' })); sheet.append(base, ink, boxLayer); inkCtx = ink.getContext('2d'); bindInk(); layout();
     return pageBitmap(i).then(function (cv) { if (tok !== S.token || S.page !== i) return; base.textContent = ''; cv.className = 'doc-bmp'; base.append(cv); sheet.setAttribute('data-ready', '1'); }).catch(function () { base.textContent = 'This page could not be drawn.'; });
   }
-  function fitZoom() { var p = S.pages[S.page]; if (!p) return 1; var cw = scroll.clientWidth - 40, ch = scroll.clientHeight - 30; var z = S.fit === 'page' ? Math.min(cw / p.W, ch / p.H) : cw / p.W; return Math.max(.1, Math.min(4, z)); }
+  function fitZoom() {   /* the page fits inside the box's padding */ var p = S.pages[S.page]; if (!p) return 1; var cs = getComputedStyle(scroll), cw = scroll.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ch = scroll.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);   var z = S.fit === 'page' ? Math.min(cw / p.W, ch / p.H) : cw / p.W; return Math.max(.1, Math.min(4, z)); }
   function layout() {
     var p = S.pages[S.page]; if (!p) return; if (S.fit) S.zoom = fitZoom(); sheet.style.width = Math.round(p.W * S.zoom) + 'px'; sheet.style.height = Math.round(p.H * S.zoom) + 'px'; sheet.style.setProperty('--z', S.zoom);
+    /* a tall page brings up the vertical scrollbar, which narrows the box: fit again so there is never a sideways scrollbar */
+    if (S.fit && scroll.scrollWidth > scroll.clientWidth + 1) { S.zoom = fitZoom(); sheet.style.width = Math.round(p.W * S.zoom) + 'px'; sheet.style.height = Math.round(p.H * S.zoom) + 'px'; sheet.style.setProperty('--z', S.zoom); }
     var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.min(4096, Math.round(p.W * S.zoom * dpr)); ink.width = w; ink.height = Math.round(w * p.H / p.W); drawInk(); rebuildBoxes(); syncBars();
   }
   function setFit(m) { S.fit = m; layout(); }
   function zoomBy(f) { S.fit = null; S.zoom = Math.max(.2, Math.min(4, S.zoom * f)); layout(); }
-  window.addEventListener('resize', function () { if (S.pages.length && S.fit) layout(); });
+  /* The document box fills the rest of the window under the title and buttons (so a whole page fits without shrinking the browser). */
+  function sizeStage() {
+    if (pres.on || window.innerWidth <= 760) { stage.style.height = ''; return; }
+    var top = stage.getBoundingClientRect().top + window.scrollY, hh = Math.max(480, window.innerHeight - top - 10);
+    if (stage.style.height !== hh + 'px') { stage.style.height = hh + 'px'; if (S.pages.length && S.fit) layout(); }
+  }
+  window.addEventListener('resize', function () { sizeStage(); if (S.pages.length && S.fit) layout(); });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(function () { sizeStage(); }); ro.observe($('.tool-head')); ro.observe($('#siteHeader')); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeStage);
+  window.addEventListener('load', sizeStage); sizeStage();
 
   /* ---------- drawing marks ---------- */
   function strokeMark(ctx, m, k, u) {
@@ -295,6 +311,7 @@
   function redo() { if (S.kind === 'text') return; if (S.hi >= S.hist.length - 1) return; S.hi++; applySnap(S.hist[S.hi]); }
   function clearMarks() { var p = S.pages[S.page]; if (!p || !p.marks.length) return; p.marks = []; drawInk(); rebuildBoxes(); histPush(); say('Markup on this page cleared. “Undo” brings it back.'); }
   document.addEventListener('keydown', function (e) {
+    if (pres.on) return;   // Present mode has its own keys
     var inText = e.target && (e.target.isContentEditable || /INPUT|TEXTAREA/.test(e.target.tagName));
     if ((e.ctrlKey || e.metaKey) && !inText && S.kind !== 'text' && S.kind !== 'none') { if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key === 'y') { e.preventDefault(); redo(); } }
     else if (!inText && S.pages.length > 1 && (e.key === 'PageDown' || e.key === 'ArrowRight')) { goPage(S.page + 1); } else if (!inText && S.pages.length > 1 && (e.key === 'PageUp' || e.key === 'ArrowLeft')) { goPage(S.page - 1); }
@@ -324,6 +341,7 @@
   function changed() { if (S.kind === 'text') queueSave(); }
   paper.addEventListener('input', changed);
   paper.addEventListener('paste', function (e) {
+    if (pres.on) { e.preventDefault(); return; }   // Present: never edit or re-save
     var cd = e.clipboardData; if (!cd) return; var f = cd.files && cd.files[0];
     if (f && /^image\/(png|jpeg|gif|webp)$/.test(f.type)) { e.preventDefault(); readDataUrl(f).then(function (u) { document.execCommand('insertImage', false, u); paper.querySelectorAll('img').forEach(function (im) { im.style.maxWidth = '100%'; }); changed(); }); return; }
     e.preventDefault(); var html = cd.getData('text/html'), txt = cd.getData('text/plain');
@@ -340,9 +358,9 @@
   document.addEventListener('dragenter', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { dragN++; stage.classList.add('dragging'); } });
   document.addEventListener('dragleave', function () { dragN = Math.max(0, dragN - 1); if (!dragN) stage.classList.remove('dragging'); });
   document.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); });
-  document.addEventListener('drop', function (e) { dragN = 0; stage.classList.remove('dragging'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); openFile(f); } });
+  document.addEventListener('drop', function (e) { if (pres.on) { e.preventDefault(); return; } dragN = 0; stage.classList.remove('dragging'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); openFile(f); } });
   document.addEventListener('paste', function (e) {
-    if (e.defaultPrevented) return; var f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0];
+    if (e.defaultPrevented || pres.on) return; var f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0];
     if (f && /^image\//.test(f.type)) { e.preventDefault(); var named = f.name && f.name !== 'image.png' ? f : new File([f], 'Pasted picture.png', { type: f.type }); openFile(named); }
   });
 
@@ -393,8 +411,95 @@
   }
   $('#printBtn').addEventListener('click', doPrint);
 
+
+  /* ---------- Present mode (same idea as the whiteboard's Present) ----------
+     Full screen (Fullscreen API, with a CSS full-window fallback), the document big, and nothing but the document on screen:
+     no site header, account menu or email, no Report a Bug button, no toolbars or editing buttons, no download or print.
+     Esc and the Exit button both leave it and give focus back to the element that opened it. The button only shows when the console
+     switch "tool-document-present" is On (accounts-switches.js shows or hides [data-ma-tile]); without it Present never opens. */
+  var presBtn = $('#presentBtn'), presExit = $('#docExit'), presNav = $('#docPresNav');
+  function isShown(el) { return !!(el && el.isConnected && !el.closest('[hidden]') && el.getClientRects().length); }
+  function inFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function markFsSeenSoon() {   // wait a tick so a leftover exitFullscreen from a previous Present does not count as "this Present was full screen"
+    if (pres.fsSeenTimer) clearTimeout(pres.fsSeenTimer);
+    pres.fsSeenTimer = setTimeout(function () {
+      pres.fsSeenTimer = 0;
+      if (pres.on && inFullscreen()) pres.fsSeen = true;
+    }, 80);
+  }
+  function presentFs() { return Math.max(S.baseFs, Math.round(window.innerWidth / 40)); }
+  function applyPresentFonts(on) {   // floor author-sized spans at the Present base; leave larger sizes alone; clear on exit so a save does not keep the helper property
+    paper.querySelectorAll('[style]').forEach(function (el) {
+      if (!el.style.fontSize) return;
+      if (on) el.style.setProperty('--docafs', el.style.fontSize); else el.style.removeProperty('--docafs');
+    });
+  }
+  function syncPresNav() {
+    var many = pres.on && S.kind !== 'text' && S.pages.length > 1; presNav.hidden = !many; if (!many) return;
+    $('#presPg').textContent = (S.page + 1) + ' of ' + S.pages.length; $('#presPg').setAttribute('aria-label', 'Page ' + (S.page + 1) + ' of ' + S.pages.length);
+    $('#presPrev').disabled = S.page <= 0; $('#presNext').disabled = S.page >= S.pages.length - 1;
+  }
+  function setPresent(on) {
+    pres.on = on; document.body.classList.toggle('present', on); document.body.classList.toggle('doc-present', on);
+    presBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); presExit.hidden = !on;
+    if (on) { scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', 'Document: use the arrow keys to scroll'); } else { scroll.removeAttribute('tabindex'); scroll.removeAttribute('role'); scroll.removeAttribute('aria-label'); }
+    sheet.inert = on; paper.setAttribute('contenteditable', on ? 'false' : 'true'); paper.setAttribute('tabindex', on ? '-1' : '0'); if (on) paper.setAttribute('aria-readonly', 'true'); else paper.removeAttribute('aria-readonly');
+    if (S.kind === 'text') { paper.style.setProperty('--docfs', (on ? presentFs() : S.baseFs) + 'px'); applyPresentFonts(on); }
+    else if (S.pages.length) { if (on) S.fit = 'page'; else { S.fit = pres.prev ? pres.prev.fit : 'width'; if (!S.fit && pres.prev) S.zoom = pres.prev.zoom; } layout(); }
+    sizeStage();
+    syncPresNav(); scroll.scrollTop = on ? 0 : (pres.prev ? pres.prev.top : 0);
+    try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { pres.wake = l; }).catch(function () { }); if (!on && pres.wake) { pres.wake.release(); pres.wake = null; } } catch (e) { }
+    var again = function () { if (pres.on !== on) return; if (S.kind === 'text') { paper.style.setProperty('--docfs', (on ? presentFs() : S.baseFs) + 'px'); applyPresentFonts(on); } else if (S.pages.length && S.fit) layout(); };
+    setTimeout(again, 60); setTimeout(again, 400);
+  }
+  function enterPresent() {
+    if (pres.on || S.kind === 'none' || presBtn.hidden) return;   // nothing open, or the console switch is Off
+    var ae = document.activeElement; pres.opener = ae && ae !== document.body ? ae : presBtn;
+    commitBoxes(); deselect(); if (S.kind === 'text' && document.activeElement === paper) paper.blur(); if (saveT) saveNow();
+    pres.prev = { fit: S.fit, zoom: S.zoom, top: scroll.scrollTop }; pres.fsSeen = false;
+    setPresent(true);
+    var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    var gen = ++pres.gen; pres.fsPromise = false;
+    if (rq) { try { var pr = rq.call(el); if (pr && pr.then) { pres.fsPromise = true; pr.then(function () { if (!pres.on) { if (inFullscreen()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } return; } if (pres.gen === gen && inFullscreen()) markFsSeenSoon(); }, function () { }); } } catch (e) { } }
+    presExit.focus(); say('Presenting. Press Escape or the Exit button to leave.');
+  }
+  function exitPresent() {
+    if (!pres.on) return;
+    if (pres.fsSeenTimer) { clearTimeout(pres.fsSeenTimer); pres.fsSeenTimer = 0; }
+    setPresent(false);
+    if (inFullscreen()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } }
+    var el = pres.opener; pres.opener = null; pres.prev = null;
+    if (!isShown(el)) el = isShown(presBtn) ? presBtn : $('#openBtn');
+    if (el) el.focus();   // back to whatever opened Present, so a keyboard user is not dropped at the top of the page
+    say('Present mode closed.');
+  }
+  presBtn.addEventListener('click', function () { pres.on ? exitPresent() : enterPresent(); });
+  presExit.addEventListener('click', exitPresent);
+  $('#presPrev').addEventListener('click', function () { goPage(S.page - 1); });
+  $('#presNext').addEventListener('click', function () { goPage(S.page + 1); });
+  /* The browser's own Esc (or a swipe) can leave full screen with no keydown reaching the page: leave Present too, and give focus back. */
+  function onFsChange() {
+    if (!pres.on) return;
+    if (inFullscreen()) { if (!pres.fsPromise) pres.fsSeen = true; return; }   // (browsers without a promise from the request: trust the event)
+    if (pres.fsSeen) exitPresent();   // only after this Present really was full screen: a late "left full screen" event from an earlier Present must not close a new one
+  }
+  document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
+  document.addEventListener('keydown', function (e) {
+    if (!pres.on) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); exitPresent(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
+    var k = e.key, step = 0;
+    if (S.kind === 'text') {
+      step = k === 'ArrowDown' ? 90 : k === 'ArrowUp' ? -90 : k === 'PageDown' ? scroll.clientHeight * .9 : k === 'PageUp' ? -scroll.clientHeight * .9 : 0;
+      if (k === 'Home') { e.preventDefault(); scroll.scrollTop = 0; return; } if (k === 'End') { e.preventDefault(); scroll.scrollTop = scroll.scrollHeight; return; }
+      if (step) { e.preventDefault(); scroll.scrollBy({ top: step }); }
+    } else if (S.pages.length > 1) {
+      if (k === 'ArrowRight' || k === 'PageDown' || k === 'ArrowDown') { e.preventDefault(); goPage(S.page + 1); } else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') { e.preventDefault(); goPage(S.page - 1); }
+    }
+  });
+
   /* ---------- start ---------- */
-  var MADoc = window.MADoc = { state: S, open: openFile, ready: null, lastSave: 0, lastExport: '', get marks() { return S.pages.map(function (p) { return p.marks; }); }, saveNow: saveNow, sanitize: sanitize, print: doPrint };
+  var MADoc = window.MADoc = { state: S, open: openFile, ready: null, lastSave: 0, lastExport: '', get marks() { return S.pages.map(function (p) { return p.marks; }); }, saveNow: saveNow, sanitize: sanitize, print: doPrint, present: enterPresent, exitPresent: exitPresent, get presenting() { return pres.on; } };
   setKind('none');
   MADoc.ready = (function () {
     return kv('readonly', function (st) { return st.get('current'); }).then(function (rec) {

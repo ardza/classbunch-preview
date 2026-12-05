@@ -19,7 +19,7 @@ window.MAToolIcons = {
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#C4A06A\"/><path d=\"M66 92L70 72H90L94 92Z\" fill=\"#C8693A\" stroke=\"#26243A\" stroke-width=\"3\"/><rect x=\"72\" y=\"18\" width=\"16\" height=\"56\" rx=\"8\" fill=\"#3E9B5F\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M72 54H58V30M88 44H102V22\" stroke=\"#26243A\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M72 54H58V30M88 44H102V22\" stroke=\"#3E9B5F\" stroke-width=\"7\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"80\" cy=\"16\" r=\"6\" fill=\"#FFC94A\" stroke=\"#26243A\" stroke-width=\"2\"/><circle cx=\"80\" cy=\"16\" r=\"2.5\" fill=\"#F2593F\"/></svg>"
  },
  "game-clock-tower": {
-  "title": "Tick-Tock Tower",
+  "title": "Hour Hand Heights",
   "href": "games/clock-tower/",
   "desc": "Teams take turns reading the big clock on the tower and picking the matching digital time. First team to 5 right answers wins.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M56 96L59 14H101L104 96Z\" fill=\"#E2B887\" stroke=\"#26243A\" stroke-width=\"3\"/><circle cx=\"80\" cy=\"42\" r=\"18\" fill=\"#FFFBF3\" stroke=\"#26243A\" stroke-width=\"3\"/><path d=\"M80 42V29\" stroke=\"#B83A25\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M80 42L89 46\" stroke=\"#0A545B\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M72 96V80A8 8 0 0 1 88 80V96Z\" fill=\"#0E6F78\"/><rect x=\"112\" y=\"34\" width=\"40\" height=\"22\" rx=\"6\" fill=\"#0E6F78\"/><text x=\"132\" y=\"51\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"900\" fill=\"#fff\" font-family=\"sans-serif\">3:05</text></svg>"
@@ -87,7 +87,7 @@ window.MAToolIcons = {
  "games": {
   "title": "Games",
   "href": "games/",
-  "desc": "Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Tick-Tock Tower and Lily Pad Leap, using your unit vocabulary.",
+  "desc": "Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Hour Hand Heights and Lily Pad Leap, using your unit vocabulary.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"10\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#0E6F78\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"31\" y=\"52\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"900\" fill=\"#fff\" font-family=\"sans-serif\">?</text><rect x=\"58\" y=\"22\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"79\" y=\"58\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">sum</text><rect x=\"106\" y=\"14\" width=\"42\" height=\"56\" rx=\"7\" fill=\"#FFF0C2\" stroke=\"#26243A\" stroke-width=\"3\"/><text x=\"127\" y=\"50\" text-anchor=\"middle\" font-size=\"26\" font-weight=\"900\" fill=\"#26243A\" font-family=\"sans-serif\">+</text><path d=\"M20 88h120\" stroke=\"#B83A25\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 12\"/></svg>"
  },
  "document": {

@@ -406,12 +406,41 @@ body[data-doc=text] .doc-dl .only-text,body[data-doc=image] .doc-dl .only-page,b
 .doc-tb-rs{position:absolute;right:-.5rem;bottom:-.5rem;width:1.8rem;height:1.8rem;display:none;background:#1B4FD8;border:.15rem solid #fff;border-radius:50%;cursor:nwse-resize;touch-action:none}
 .doc-tb.sel .doc-tb-bar,.doc-tb:focus-within .doc-tb-bar,.doc-tb.sel .doc-tb-del,.doc-tb:focus-within .doc-tb-del{display:flex}
 .doc-tb.sel .doc-tb-rs,.doc-tb:focus-within .doc-tb-rs{display:block}
-.doc-paper{--docfs:28px;max-width:58rem;min-height:100%;margin:0 auto;background:#fff;color:#111;border-radius:.3rem;box-shadow:0 .3rem 1.2rem #0006;padding:2.2rem 2.6rem;font-family:system-ui,"Segoe UI",Arial,sans-serif;font-size:var(--docfs);line-height:1.45;outline:none;box-sizing:border-box;overflow-wrap:anywhere}
+.doc-paper{--docfs:28px;max-width:min(100%,1500px);min-height:100%;margin:0 auto;background:#fff;color:#111;border-radius:.3rem;box-shadow:0 .3rem 1.2rem #0006;padding:2.2rem 2.6rem;font-family:system-ui,"Segoe UI",Arial,sans-serif;font-size:var(--docfs);line-height:1.45;outline:none;box-sizing:border-box;overflow-wrap:anywhere}
 .doc-paper:focus{outline:.2rem solid var(--teal);outline-offset:.15rem}
 .doc-paper p{margin:0 0 .5em}.doc-paper h1{font-size:1.7em}.doc-paper h2{font-size:1.45em}.doc-paper h3{font-size:1.25em}
 .doc-paper h1,.doc-paper h2,.doc-paper h3,.doc-paper h4{margin:.6em 0 .3em;line-height:1.2}
 .doc-paper img{max-width:100%;height:auto}
 .doc-paper table{border-collapse:collapse;max-width:100%}.doc-paper td,.doc-paper th{border:1px solid #888;padding:.2em .4em}
+/* present mode (same feel as the whiteboard's Present): only the document on screen */
+body.doc-present{overflow:hidden}
+body.doc-present .tool-head,body.doc-present .site-header,body.doc-present .skip{display:none!important}
+body.doc-present .tools-main{padding:0;max-width:none}
+body.doc-present .doc-stage{position:fixed;inset:0;z-index:60;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;padding:0;gap:0;background:#8A93A1;box-shadow:none}
+/* everything in the stage except the page itself: toolbars, confirm banner, messages, save note */
+body.doc-present .doc-stage>:not(.doc-scroll){display:none!important}
+body.doc-present .doc-scroll{border-radius:0;padding:4.2rem 1.4rem 4.6rem;background:#8A93A1}
+body.doc-present .doc-paper{max-width:min(100%,90rem);padding:2.4rem 3rem;min-height:0}
+/* Present: author-shrunk text (16/20px) is never smaller than the Present base; larger sizes stay larger. Normal view is unchanged. */
+body.doc-present .doc-paper [style*="font-size"]{font-size:max(1em,var(--docafs,0px),var(--docfs))!important}
+/* account menu, email, Report a Bug and every account pop-up are hidden while presenting (kids only see the document) */
+body.doc-present [id^=maAcc],body.doc-present .maAccChip,body.doc-present [id^=maBug],body.doc-present .maBugMount,body.doc-present .maBugOpen,body.doc-present [id^=maLand]{display:none!important}
+body.doc-present .exit-present{top:12px;bottom:auto;right:12px;z-index:70;opacity:.85;min-height:48px;min-width:44px;font-size:16px}
+.doc-pres-nav{display:none;position:fixed;top:12px;left:12px;z-index:70;align-items:center;gap:10px;background:var(--card);border:.14rem solid var(--teal-d);border-radius:1.1rem;padding:.3rem .6rem;box-shadow:0 .4rem 1.5rem #0008}
+body.doc-present .doc-pres-nav:not([hidden]){display:flex}
+.doc-pres-nav .tbtn{min-width:3.2rem;min-height:3.2rem;font-size:1.3rem}
+.doc-pres-nav .doc-out{min-width:5rem;font-size:1.2rem}
+@media (max-width:620px){.doc-pres-nav{top:68px}body.doc-present .doc-scroll{padding-top:7.6rem}}
+/* hide the footer (including legal links) while presenting, the same as the classroom games; it comes back on exit */
+body.doc-present .site-footer,body.doc-present.present .site-footer{display:none!important}
+/* bigger document box: wider page, tighter title row, and the box runs down to the bottom of the window (tool-document.js sets its height) */
+.doc-paper.fit-w{max-width:none}
+.page-doc .tools-main{max-width:none;padding:.4rem .8rem .8rem}
+.page-doc .tool-head.compact>div{display:flex;align-items:baseline;gap:.2rem 1rem;flex-wrap:wrap}
+.page-doc .tool-head.compact h1{font-size:clamp(1.7rem,2.6vw,2.3rem)}
+.page-doc .tool-head.compact .tool-crumb{margin:0}
+@media (min-width:900px){.page-doc .tool-head.compact{flex-wrap:nowrap}}
+.page-doc .doc-stage{height:calc(100dvh - 6.6rem)}
 #printArea{display:none}
 @media print{
   body.doc-printing>*:not(#printArea){display:none!important}
@@ -419,7 +448,7 @@ body[data-doc=text] .doc-dl .only-text,body[data-doc=image] .doc-dl .only-page,b
   .doc-print-pg{display:block;width:100%;page-break-after:always;break-after:page}
   .doc-print-text{font-family:system-ui,Arial,sans-serif;line-height:1.45;color:#000}
 }
-@media (max-width:760px){.doc-stage{height:auto;min-height:calc(100dvh - 7rem)}.doc-scroll{min-height:60vh}}
+@media (max-width:760px){.page-doc .doc-stage{height:auto}.doc-stage{height:auto;min-height:calc(100dvh - 7rem)}.doc-scroll{min-height:60vh}}
 
 /* whiteboard tool */
 .page-wb [hidden]{display:none!important}

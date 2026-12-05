@@ -1,4 +1,4 @@
-/* Tick-Tock Tower: teams take turns reading the big clock on the adobe tower and picking the matching digital time.
+/* Hour Hand Heights: teams take turns reading the big clock on the adobe tower and picking the matching digital time.
    The short teal hand is the hour and the long coral hand is the minutes. Wrong answers are the usual mix-ups:
    hands swapped, hour off by one, minutes off by 15. First team to 5 right answers wins; the class high score is the
    fewest turns that team needed (a number only). Questions come from the Telling time topic's clock types. */
@@ -21,9 +21,11 @@
       var a = -Math.PI / 2 + i * 2 * Math.PI / 60, inner = R - (i % 5 === 0 ? 18 : 10);
       s += '<line x1="' + (inner * Math.cos(a)).toFixed(1) + '" y1="' + (inner * Math.sin(a)).toFixed(1) + '" x2="' + ((R - 6) * Math.cos(a)).toFixed(1) + '" y2="' + ((R - 6) * Math.sin(a)).toFixed(1) + '" stroke="' + INK + '" stroke-width="' + (i % 5 === 0 ? 5 : 3) + '" stroke-linecap="round"/>';
     }
+    /* numerals: 34 units so kids can read them at 16px+ on a 375-wide phone (B-new3); pulled in to 0.66R so "10"-"12" clear the ticks */
+    var NFS = Math.floor(R * 0.27), NR = R * 0.66;
     for (var n = 1; n <= 12; n++) {
       var b = -Math.PI / 2 + n * 2 * Math.PI / 12;
-      s += '<text x="' + (R * 0.72 * Math.cos(b)).toFixed(1) + '" y="' + (R * 0.72 * Math.sin(b) + R * 0.07).toFixed(1) + '" font-size="' + Math.floor(R * 0.22) + '" font-weight="900" fill="' + INK + '" text-anchor="middle" font-family="Nunito, \'Varela Round\', ui-rounded, system-ui, sans-serif">' + n + '</text>';
+      s += '<text class="ct-num" x="' + (NR * Math.cos(b)).toFixed(1) + '" y="' + (NR * Math.sin(b) + NFS * 0.36).toFixed(1) + '" font-size="' + NFS + '" font-weight="900" fill="' + INK + '" text-anchor="middle" font-family="Nunito, \'Varela Round\', ui-rounded, system-ui, sans-serif">' + n + '</text>';
     }
     s += '<line class="ct-hand" id="ctHour" x1="0" y1="0" x2="0" y2="' + (-R * 0.48).toFixed(1) + '" stroke="' + TEAL_D + '" stroke-width="14" stroke-linecap="round"/>';
     s += '<line class="ct-hand" id="ctMin" x1="0" y1="0" x2="0" y2="' + (-R * 0.72).toFixed(1) + '" stroke="' + CORAL_D + '" stroke-width="8" stroke-linecap="round"/>';
