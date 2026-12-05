@@ -9,6 +9,11 @@
   var qs = new URLSearchParams(location.search);
 
   function $(id) { return document.getElementById(id); }
+  function sizeStage() {
+    var hd = $('siteHeader');
+    var h = (hd && !document.body.classList.contains('game-present')) ? hd.offsetHeight : 0;
+    document.documentElement.style.setProperty('--hdrh', h + 'px');
+  }
   function el(tag, attrs, kids) {
     var e = document.createElement(tag);
     if (attrs) Object.keys(attrs).forEach(function (k) {
@@ -151,7 +156,7 @@
       var seed = parseInt(qs.get('seed'), 10); g.rng = makeRng(seed > 0 ? seed : (Date.now() ^ Math.floor(Math.random() * 1e9)));
       g.team = 0; g.over = false; g.waiting = false; g.turns = []; g.scores = [];
       for (var i = 0; i < g.teams; i++) { g.turns.push(0); g.scores.push(0); }
-      $('vPick').hidden = true; $('vPlay').hidden = false; $('win').hidden = true;
+      $('vPick').hidden = true; $('vPlay').hidden = false; $('win').hidden = true; document.body.setAttribute('data-view', 'play'); sizeStage();
       if (window.MAUsage) MAUsage.track('game', cfg.slug);
       cfg.newGame(g); g.paint(); g.setMsg(''); hideNext(); cfg.newTurn(g);
       announce(g.teamName(0) + "'s turn. " + g.topicTitle(g.topic) + '.');
@@ -191,7 +196,7 @@
       $('win').hidden = false; $('winAgain').focus();
       announce($('winTitle').textContent + ' ' + $('winSub').textContent + ' ' + $('winBest').textContent);
     }
-    function toSetup() { $('win').hidden = true; $('vPlay').hidden = true; $('vPick').hidden = false; g.over = true; paintBest(); var s = $('startBtn'); if (s) s.focus({ preventScroll: true }); }
+    function toSetup() { $('win').hidden = true; $('vPlay').hidden = true; $('vPick').hidden = false; document.body.setAttribute('data-view', 'pick'); sizeStage(); g.over = true; paintBest(); var s = $('startBtn'); if (s) s.focus({ preventScroll: true }); }
     $('startBtn').addEventListener('click', g.start);
     $('backBtn').addEventListener('click', toSetup);
     $('winAgain').addEventListener('click', g.start);
@@ -199,6 +204,8 @@
     if ($('nextBtn')) $('nextBtn').addEventListener('click', g.nextTurn);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('win').hidden) toSetup(); });
     window.MAMathGameNow = g;
+    sizeStage();
+    window.addEventListener('resize', sizeStage);
     if (qs.get('start') === '1') g.start();
     return g;
   }

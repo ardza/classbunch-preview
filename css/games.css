@@ -145,3 +145,25 @@
 .define-status[data-define=busy]{color:var(--teal-d)}
 .define-lookup{margin:.15rem 0 .35rem;padding:.25rem 0;min-height:2.5rem;border:0;background:none;color:var(--teal-d);font:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
 .define-lookup:focus-visible{outline:.2rem solid var(--teal);outline-offset:.15rem}
+
+/* ----- Present-style play (all games): hide site chrome, fill the screen. Page layout only (no Fullscreen API). ----- */
+body.game-present{overflow:hidden}
+body.game-present .site-header,body.game-present .site-footer{display:none!important}
+body.game-present .tools-main,body.game-present .mg-main,body.game-present .mt-main{padding:0;max-width:none;height:100vh;height:100dvh;overflow:hidden}
+body.game-present #vPlay{height:100%;min-height:0}
+body.game-present #vPlay .mt-hud,body.game-present #vPlay .mg-top{padding-right:14rem} /* room for Full screen + Exit */
+html.ma-acc-gated body.game-present .site-header,
+html.ma-off-page body.game-present .site-header,
+html.ma-prem-page body.game-present .site-header{display:block!important}
+html.ma-acc-gated body.game-present,
+html.ma-off-page body.game-present,
+html.ma-prem-page body.game-present{overflow:auto}
+.game-present-chrome{position:fixed;top:12px;right:12px;z-index:70;display:flex;gap:8px;align-items:center}
+body:not(.game-present) .game-present-chrome,.game-present-chrome[hidden]{display:none!important}
+.game-present-chrome .game-exit,.game-present-chrome .game-full{
+  position:static;opacity:1;right:auto;bottom:auto;z-index:auto;
+  font:700 16px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:48px;min-width:44px;padding:8px 14px;border-radius:12px;border:2px solid #0d3b66;background:#0d3b66;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28)
+}
+.game-present-chrome .game-full{background:#fff;color:#0d3b66}
+.game-present-chrome .game-exit:hover,.game-present-chrome .game-full:hover{filter:brightness(1.08)}
+.game-present-chrome .game-exit:focus-visible,.game-present-chrome .game-full:focus-visible{outline:.25rem solid #ffc94a;outline-offset:.15rem}

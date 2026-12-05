@@ -38,7 +38,16 @@
 
 /* ----- play screen ----- */
 #vPlay[hidden],#vPick[hidden]{display:none}
-#vPlay.mg-play{display:block;height:auto;min-height:0}
+/* Play fills the remaining viewport, like the word games: the art scales down, the question and Next stay on screen. */
+#vPlay.mg-play{display:flex;flex-direction:column;height:calc(100vh - var(--hdrh,64px) - 1.6rem);height:calc(100dvh - var(--hdrh,64px) - 1.6rem);min-height:0;overflow:hidden}
+.page-mathgame[data-view=play] .site-footer{display:none}
+.page-mathgame[data-view=play] .tools-main{padding-bottom:.4rem;padding-top:.6rem}
+#vPlay.mg-play>.mg-card{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#vPlay.mg-play .mg-top,#vPlay.mg-play .mg-banner{flex:0 0 auto}
+#vPlay.mg-play .mg-stage{flex:1;min-height:0;overflow:hidden;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+#vPlay.mg-play .mg-art{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#vPlay.mg-play .mg-art svg{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+#vPlay.mg-play .mg-panel{min-height:0;max-height:100%;overflow:auto}
 .mg-top{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;background:var(--mg-teal-d);color:#fff;padding:.6rem 1rem}
 .mg-top .mg-back{font:inherit;font-size:1.05rem;font-weight:900;min-height:44px;padding:.2rem .9rem;border-radius:999px;border:.16rem solid #fff;background:transparent;color:#fff;cursor:pointer}
 .mg-top .mg-back:hover{background:rgba(255,255,255,.15)}
@@ -53,7 +62,7 @@
 .mg-banner::before{content:'';width:1.1rem;height:1.1rem;border-radius:50%;background:var(--c);flex:0 0 auto}
 .mg-stage{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:1rem;padding:1rem;align-items:center}
 .mg-art{min-width:0}
-.mg-art svg{display:block;width:100%;height:auto;max-height:62vh}
+.mg-art svg{display:block;width:100%;height:auto;max-height:100%}
 .mg-panel{background:#fff;border:.22rem solid var(--mg-ink);border-radius:1.3rem;padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.8rem;min-width:0}
 .mg-q{margin:0;font-size:clamp(1.7rem,3.6vw,3.2rem);font-weight:900;line-height:1.15;color:var(--mg-ink);overflow-wrap:anywhere}
 .mg-q.small{font-size:clamp(1.3rem,2.4vw,2.1rem)}
@@ -95,3 +104,18 @@
 }
 @media (prefers-reduced-motion:reduce){.mg-card *{transition:none!important;animation:none!important}}
 
+
+@media (max-height:800px){
+  #vPlay.mg-play .mg-stage{gap:.6rem;padding:.6rem}
+  #vPlay.mg-play .mg-panel{padding:.7rem .9rem;gap:.5rem}
+  .mg-ans{min-height:52px}
+  .ps-frac{font-size:clamp(2rem,7vh,6.4rem)}
+  .nl-target{font-size:clamp(2rem,6vh,4.4rem)}
+}
+
+#vPlay.mg-play .tw-stage{grid-template-rows:minmax(0,1fr) auto}
+#vPlay.mg-play .nl-stage{grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch}
+#vPlay.mg-play .tw-stage .mg-art,#vPlay.mg-play .nl-stage .nl-scroll{min-height:0;max-height:100%}
+#vPlay.mg-play .nl-scroll,#vPlay.mg-play .nl-board{display:flex;align-items:center;justify-content:center;height:100%;max-height:100%}
+#vPlay.mg-play .nl-board{position:relative;width:auto;max-width:100%}
+#vPlay.mg-play .nl-board svg{width:auto;height:100%;max-width:100%;max-height:100%}
