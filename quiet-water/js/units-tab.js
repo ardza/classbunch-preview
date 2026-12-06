@@ -111,14 +111,39 @@
     }
     return out;
   }
+  /* Unit id -> image path under quiet-water/ (usually assets/backgrounds/<id>.webp).
+     Topic, Thinking and Both parts share the scene.
+     Water, custom units, and any unit not listed here stay on the coded water landscape. */
+  const UNIT_BACKGROUND_PATHS = {
+    'g4-exploring-space': 'assets/backgrounds/g4-exploring-space.webp',
+    'g5-the-american-west': 'assets/backgrounds/g5-the-american-west.webp',
+    'g5-energy-and-electricity': 'assets/backgrounds/g5-energy-and-electricity.webp',
+    'g3-plant-life': 'assets/backgrounds/g3-plant-life.webp',
+  };
+  function sceneFor(unitId) { return (unitId && UNIT_BACKGROUND_PATHS[unitId]) ? unitId : 'water'; }
+  function registerMappedBackgrounds() {
+    Object.keys(UNIT_BACKGROUND_PATHS).forEach(id => {
+      const path = UNIT_BACKGROUND_PATHS[id];
+      if (path && window.Scenes && typeof Scenes.registerImage === 'function') Scenes.registerImage(id, path);
+    });
+  }
+  /* Test hook and later art drop: set or clear a unit's background at runtime and update its already-registered parts. */
+  function setBackground(unitId, path) {
+    if (!unitId) return;
+    if (path) UNIT_BACKGROUND_PATHS[unitId] = path;
+    else delete UNIT_BACKGROUND_PATHS[unitId];
+    if (window.Scenes && typeof Scenes.registerImage === 'function') Scenes.registerImage(unitId, path || null);
+    [unitId + '-1', unitId + '-2', unitId + '-both'].forEach(cid => { const ch = Chapters.get(cid); if (ch) ch.scene = path ? unitId : 'water'; });
+  }
   function addPart(grade, u, part, pairs, title) {
     const id = u.id + '-' + part;   // ids stay -1 / -2 / -both (saved settings, qw:data:<id> and links use them); only the label changed
     const label = part === 'both' ? 'Both parts' : part === 1 ? 'Topic words' : 'Thinking words';
-    Chapters.add({ id, name: u.name + ' - ' + label, scene: 'water', grade, unitName: u.name, part: part === 'both' ? 'both' : +part, data: { title: u.name + ' - ' + label, words: wordsFrom(pairs) } });
+    Chapters.add({ id, name: u.name + ' - ' + label, scene: sceneFor(u.id), grade, unitName: u.name, part: part === 'both' ? 'both' : +part, data: { title: u.name + ' - ' + label, words: wordsFrom(pairs) } });
     return id;
   }
   const lib = [];   // [{ grade, units: [{ id, name, n1, n2, ids: { p1, p2, both } }] }]
   function registerLibrary() {
+    registerMappedBackgrounds();
     for (const g of (window.UNIT_LIBRARY || [])) {
       const row = { grade: g.grade, units: [] };
       for (const u of g.units) {
@@ -464,6 +489,7 @@
   }
   const Units = window.Units = {
     LIMITS, KEY, hooks, blocked, clean, validate, listCustom, saveCustom, deleteCustom, customToChapter,
+    sceneFor, setBackground, backgrounds: UNIT_BACKGROUND_PATHS,
     library: () => lib, openEditor, openPicker, confirmDelete,
     openLibrary() { Hub.wantLibrary = true; statusMsg = ''; App.showChooser(); }
   };

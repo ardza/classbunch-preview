@@ -273,9 +273,12 @@
       const c = preview.getContext('2d'); const k = 960 / Scenes.W;
       c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(0, 0, Scenes.W, Scenes.H); c.clip();
       Scenes.draw(c, 2);
-      const prefer = ['watershed', 'atmosphere', 'condensation', 'runoff', 'evaporation', 'fresh-water', 'aquifer', 'climate', 'canal', 'channel', 'region', 'course', 'capacity', 'scarcity', 'function', 'supply'];
-      const show = prefer.filter(id => A.data.words.some(w => w.id === id));
-      for (const w of A.data.words) if (show.includes(w.id) && w.x != null) Art.draw(c, w.art, w.x, w.y, 200, 1, { halo: false });
+      const sceneId = (window.Chapters && Chapters.current() && Chapters.current().scene) || 'water';
+      if (sceneId === 'water') {
+        const prefer = ['watershed', 'atmosphere', 'condensation', 'runoff', 'evaporation', 'fresh-water', 'aquifer', 'climate', 'canal', 'channel', 'region', 'course', 'capacity', 'scarcity', 'function', 'supply'];
+        const show = prefer.filter(id => A.data.words.some(w => w.id === id));
+        for (const w of A.data.words) if (show.includes(w.id) && w.x != null) Art.draw(c, w.art, w.x, w.y, 200, 1, { halo: false });
+      }
     });
     const langSel = el('select', { class: 'langsel', 'aria-label': t('language'), onchange: e => A.setLang(e.target.value) }, ...I18N.langs.map(l => el('option', { value: l.id, selected: A.S.lang === l.id ? 'selected' : null, text: l.name })));
     s.append(el('div', { class: 'start-in' },

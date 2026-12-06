@@ -558,9 +558,41 @@
   }
 
   /* ---------- Ocean: gentle waves along the bottom, seagulls, bubbles and a little crab ---------- */
+  /* Wings can reach 1.2*s above the draw point, which also bobs by 8px. Keep every visible
+     gull fully below the nav strip, and (at 1151px+) inside the hero, without flying across
+     the greeting: the band is capped above #greeting, and a gull that cannot fit is hidden. */
+  function oceanGullExtent(s) { s = s || 13; return { up: 8 + 1.2 * s, down: 8 + 0.4 * s }; }
+  function oceanGullClearance(s) { return oceanGullExtent(s).up + 6; }
+  function oceanGullFloor() {
+    var header = document.querySelector('.site-header');
+    var hero = document.querySelector('.card-header .hero');
+    var floor = 0;
+    if (header) floor = Math.max(floor, header.getBoundingClientRect().bottom);
+    /* Only use the hero top at 1151px and up, where padding leaves a sky band above the greeting.
+       Below that, the greeting sits just under the hero top, so that floor would push gulls onto the text. */
+    if (hero && vw() >= 1151) floor = Math.max(floor, hero.getBoundingClientRect().top);
+    return floor;
+  }
+  function oceanGullCeiling() {
+    var greet = document.getElementById('greeting');
+    if (!greet) return Infinity;
+    return greet.getBoundingClientRect().top;
+  }
+  function placeOceanGulls() {
+    if (!gulls.length) return;
+    var floor = oceanGullFloor(), ceil = oceanGullCeiling();
+    var base = Math.max(80, floor + oceanGullClearance(gulls[0].s));
+    for (var i = 0; i < gulls.length; i++) {
+      var g = gulls[i], ext = oceanGullExtent(g.s);
+      g.y = base + i * 46;
+      /* Hide if the bobbing sprite would be clipped by the header/strip or would cross the greeting. */
+      g.hide = (g.y - ext.up < floor - 0.5) || (g.y + ext.down > ceil - 2);
+    }
+  }
   function seedOcean() {
     var w = vw(), h = vh(), i;
     gulls = []; for (i = 0; i < 3; i++) gulls.push({ x: w * (0.12 + 0.33 * i), y: 80 + i * 46, s: 13 + i * 2, v: 20 + i * 7, ph: i * 2.1, flap: 1.5 + i * 0.3, dir: i === 1 ? -1 : 1 });
+    placeOceanGulls();
     bubbles = []; for (i = 0; i < 9; i++) bubbles.push({ x: w * ((i * 0.618) % 1), y: h * ((i * 0.37 + 0.1) % 1), r: 3 + (i % 3) * 1.6, v: 14 + (i % 4) * 5, ph: i * 1.3 });
     crab = { x: w * 0.3, dir: 1, ph: 0 };
   }
@@ -674,9 +706,10 @@
   }
   function drawOcean(list) {
     var tsec = staticOnly() ? 0 : elapsed / 1000, i;
+    placeOceanGulls();
     drawWaves(tsec);
     for (i = 0; i < bubbles.length; i++) { var b = bubbles[i]; if (overInterior(list, b.x, b.y)) continue; drawBubble(b); }
-    for (i = 0; i < gulls.length; i++) { var g = gulls[i]; if (overInterior(list, g.x, g.y)) continue; drawGull(g, tsec); }
+    for (i = 0; i < gulls.length; i++) { var g = gulls[i]; if (g.hide || overInterior(list, g.x, g.y)) continue; drawGull(g, tsec); }
     if (crab && !overInterior(list, crab.x, vh() - 30)) drawCrab(crab, tsec);
   }
 
@@ -952,7 +985,7 @@
     positions: function () {
       if (theme() === 'fall') return leaves.map(function (L) { return { x: L.x, y: L.y, r: L.s }; });
       if (theme() === 'spring') return critters.map(function (c) { return { x: c.x, y: c.y, kind: c.kind, state: c.state }; });
-      if (theme() === 'ocean') return gulls.map(function (g) { return { x: g.x, y: g.y, kind: 'gull' }; }).concat(bubbles.map(function (b) { return { x: b.x, y: b.y, kind: 'bubble' }; }), crab ? [{ x: crab.x, y: vh() - 30, kind: 'crab' }] : []);
+      if (theme() === 'ocean') return gulls.filter(function (g) { return !g.hide; }).map(function (g) { return { x: g.x, y: g.y, s: g.s, kind: 'gull' }; }).concat(bubbles.map(function (b) { return { x: b.x, y: b.y, kind: 'bubble' }; }), crab ? [{ x: crab.x, y: vh() - 30, kind: 'crab' }] : []);
       if (theme() === 'western') return (tumble ? [{ x: tumble.x, y: vh() - 36, kind: 'tumbleweed' }] : []).concat(motes.map(function (m) { return { x: m.x, y: m.y, kind: 'dust' }; }));
       return flakes.map(function (f) { return { x: f.x, y: f.y, r: f.r }; });
     },

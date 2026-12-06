@@ -430,7 +430,9 @@ body.doc-present .exit-present{top:12px;bottom:auto;right:12px;z-index:70;opacit
 body.doc-present .doc-pres-nav:not([hidden]){display:flex}
 .doc-pres-nav .tbtn{min-width:3.2rem;min-height:3.2rem;font-size:1.3rem}
 .doc-pres-nav .doc-out{min-width:5rem;font-size:1.2rem}
-@media (max-width:620px){.doc-pres-nav{top:68px}body.doc-present .doc-scroll{padding-top:7.6rem}}
+/* Mid widths (e.g. 768): arrows can cover the page, so reserve extra top space. Wide (1024+): arrows sit in the left margin, so keep the normal 4.2rem. Narrow: arrows sit under Exit (rule below). */
+@media (max-width:1023px){body.doc-present.doc-pres-paging .doc-scroll{padding-top:5.4rem}}
+@media (max-width:620px){.doc-pres-nav{top:68px}body.doc-present .doc-scroll{padding-top:7.6rem}body.doc-present.doc-pres-paging .doc-scroll{padding-top:calc(68px + 5.2rem)}}
 /* hide the footer (including legal links) while presenting, the same as the classroom games; it comes back on exit */
 body.doc-present .site-footer,body.doc-present.present .site-footer{display:none!important}
 /* bigger document box: wider page, tighter title row, and the box runs down to the bottom of the window (tool-document.js sets its height) */

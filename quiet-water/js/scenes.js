@@ -424,11 +424,47 @@
   }
 
   const SCENES = { water: drawLand };   // chapter scene id -> draw(ctx, t) on the 1920x1080 stage
+  const IMAGES = {};   // id -> { url, img, state: 'loading'|'ready'|'missing' }
+  function imageState(id) { return (IMAGES[id] && IMAGES[id].state) || 'none'; }
+  /* Image scene: cover-fit a preloaded 1920x1080 bitmap. If the file is missing, still loading, or fails,
+     draw the Water landscape instead so the stage never goes blank. Fetch first so a 404 does not log a console error. */
+  function registerImage(id, url) {
+    if (!id) return;
+    const prev = IMAGES[id];
+    if (prev && prev.abort) { try { prev.abort.abort(); } catch (e) {} }
+    if (!url) {
+      delete IMAGES[id];
+      if (id !== 'water') delete SCENES[id];
+      return;
+    }
+    const rec = { url, img: null, state: 'loading', abort: (typeof AbortController === 'function') ? new AbortController() : null };
+    IMAGES[id] = rec;
+    register(id, function (c, t) {
+      const img = rec.img;
+      if (rec.state === 'ready' && img && img.naturalWidth > 0) { c.drawImage(img, 0, 0, W, H); return; }
+      drawLand(c, t);
+    });
+    const opts = { cache: 'no-cache' };
+    if (rec.abort) opts.signal = rec.abort.signal;
+    Promise.resolve().then(() => fetch(url, opts)).then(r => {
+      if (!r.ok) { rec.state = 'missing'; return; }
+      return r.blob();
+    }).then(blob => {
+      if (!blob || rec !== IMAGES[id]) return;
+      rec.img = new Image();
+      rec.img.onload = () => { if (rec === IMAGES[id] && rec.img.naturalWidth > 0) rec.state = 'ready'; else rec.state = 'missing'; };
+      rec.img.onerror = () => { rec.state = 'missing'; };
+      rec.img.src = URL.createObjectURL(blob);
+    }).catch(err => {
+      if (err && err.name === 'AbortError') return;
+      rec.state = 'missing';
+    });
+  }
   function drawScene(c, t) {
     const id = window.Chapters ? window.Chapters.current().scene : 'water';
     /* reduced motion: the landscape holds still (clouds, sun rays, water); the too-loud storm still shows */
     (SCENES[id] || drawLand)(c, REDUCED ? 0 : t);
   }
   function register(id, fn) { SCENES[id] = fn; }
-  window.Scenes = { W, H, ART, ART_PACKED, draw: drawScene, register, weather, drawTerm, drawPos, fleePos, label, termRect, pack, placeOne, placeAll, artSizeFor, overlapsOf };
+  window.Scenes = { W, H, ART, ART_PACKED, draw: drawScene, register, registerImage, imageState, weather, drawTerm, drawPos, fleePos, label, termRect, pack, placeOne, placeAll, artSizeFor, overlapsOf };
 })();

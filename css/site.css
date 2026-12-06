@@ -531,6 +531,19 @@ body::before{content:"";position:fixed;right:0;bottom:0;width:var(--corner-w,0);
 :root[data-theme=summer] .card-header .hero{padding-right:calc(.4rem + 4.348rem)}
 :root[data-theme=ocean] .card-header .hero{padding-right:calc(.4rem + 5.4rem)}
 :root[data-theme=western] .card-header .hero{padding-right:calc(.4rem + 3.124rem)}
+/* Long greeting: keep the clock on the same row. Extra padding-top keeps the cactus, ocean
+   bubbles and hat inside the hero so they don't reach the theme strip under the nav. */
+@media (min-width:1151px){
+  :root[data-theme=summer] .card-header .hero,
+  :root[data-theme=ocean] .card-header .hero,
+  :root[data-theme=western] .card-header .hero{flex-wrap:nowrap}
+  :root[data-theme=summer] .card-header .hero-text,
+  :root[data-theme=ocean] .card-header .hero-text,
+  :root[data-theme=western] .card-header .hero-text{min-width:0;flex:1 1 auto}
+  :root[data-theme=summer] .card-header .hero{padding-top:2.5rem}
+  :root[data-theme=ocean] .card-header .hero{padding-top:4.85rem}
+  :root[data-theme=western] .card-header .hero{padding-top:4.35rem;gap:1rem 6.3rem}
+}
 @media (max-width:1150px){
   .clock-wrap::after,.clock-wrap::before{display:none}
   :root[data-theme] .card-header .hero{padding-right:.4rem}

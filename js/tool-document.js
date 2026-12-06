@@ -21,7 +21,7 @@
   var MAXBYTES = 80 * 1024 * 1024;
 
   var S = { kind: 'none', name: '', mime: '', buf: null, pages: [], page: 0, zoom: 1, fit: 'width', tool: 'select', color: '#D92B1B', wi: 1, hist: [], hi: -1, sel: null, baseFs: 28, token: 0, restored: false, tfit: false };
-  var pres = { on: false, opener: null, prev: null, wake: null, gen: 0, fsSeen: false, fsPromise: false, fsSeenTimer: 0 };   // Present mode state (see the Present section)
+  var pres = { on: false, opener: null, prev: null, wake: null, gen: 0, fsSeen: false, fsPromise: false, fsSeenTimer: 0, pendingLeaveGen: null };   // Present mode state (see the Present section)
   var nextId = 1;
   function say(t, bad) { msg.textContent = t || ''; msg.classList.toggle('bad', !!bad); if (t) { var a = $('#announce'); if (a) a.textContent = t; } }
   function setKind(k) { S.kind = k; stage.setAttribute('data-kind', k); document.body.setAttribute('data-doc', k); }
@@ -427,6 +427,24 @@
       if (pres.on && inFullscreen()) pres.fsSeen = true;
     }, 80);
   }
+  function requestPresentFs(gen) {   // enter, or re-enter after a stale exitFullscreen from a previous Present
+    var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!rq) return;
+    try {
+      var pr = rq.call(el);
+      if (pr && pr.then) {
+        pres.fsPromise = true;
+        pr.then(function () {
+          // Only auto-exit if Present is already off. A stale gen must not exit full screen
+          // (that would close a newer Present via onFsChange once fsSeen is set). If a newer
+          // Present is on, leave full screen alone and mark it as this session's so Esc or a
+          // later fullscreen exit still leaves Present.
+          if (!pres.on) { if (inFullscreen()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } return; }
+          if (inFullscreen()) markFsSeenSoon();
+        }, function () { });
+      }
+    } catch (e) { }
+  }
   function presentFs() { return Math.max(S.baseFs, Math.round(window.innerWidth / 40)); }
   function applyPresentFonts(on) {   // floor author-sized spans at the Present base; leave larger sizes alone; clear on exit so a save does not keep the helper property
     paper.querySelectorAll('[style]').forEach(function (el) {
@@ -435,7 +453,7 @@
     });
   }
   function syncPresNav() {
-    var many = pres.on && S.kind !== 'text' && S.pages.length > 1; presNav.hidden = !many; if (!many) return;
+    var many = pres.on && S.kind !== 'text' && S.pages.length > 1; document.body.classList.toggle('doc-pres-paging', !!many); presNav.hidden = !many; if (!many) return;
     $('#presPg').textContent = (S.page + 1) + ' of ' + S.pages.length; $('#presPg').setAttribute('aria-label', 'Page ' + (S.page + 1) + ' of ' + S.pages.length);
     $('#presPrev').disabled = S.page <= 0; $('#presNext').disabled = S.page >= S.pages.length - 1;
   }
@@ -445,9 +463,11 @@
     if (on) { scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', 'Document: use the arrow keys to scroll'); } else { scroll.removeAttribute('tabindex'); scroll.removeAttribute('role'); scroll.removeAttribute('aria-label'); }
     sheet.inert = on; paper.setAttribute('contenteditable', on ? 'false' : 'true'); paper.setAttribute('tabindex', on ? '-1' : '0'); if (on) paper.setAttribute('aria-readonly', 'true'); else paper.removeAttribute('aria-readonly');
     if (S.kind === 'text') { paper.style.setProperty('--docfs', (on ? presentFs() : S.baseFs) + 'px'); applyPresentFonts(on); }
-    else if (S.pages.length) { if (on) S.fit = 'page'; else { S.fit = pres.prev ? pres.prev.fit : 'width'; if (!S.fit && pres.prev) S.zoom = pres.prev.zoom; } layout(); }
+    else if (S.pages.length) { if (on) S.fit = 'page'; else { S.fit = pres.prev ? pres.prev.fit : 'width'; if (!S.fit && pres.prev) S.zoom = pres.prev.zoom; } }
+    syncPresNav();   // sets .doc-pres-paging (reserved top padding) before the page is fitted
+    if (S.pages.length) layout();
     sizeStage();
-    syncPresNav(); scroll.scrollTop = on ? 0 : (pres.prev ? pres.prev.top : 0);
+    scroll.scrollTop = on ? 0 : (pres.prev ? pres.prev.top : 0);
     try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { pres.wake = l; }).catch(function () { }); if (!on && pres.wake) { pres.wake.release(); pres.wake = null; } } catch (e) { }
     var again = function () { if (pres.on !== on) return; if (S.kind === 'text') { paper.style.setProperty('--docfs', (on ? presentFs() : S.baseFs) + 'px'); applyPresentFonts(on); } else if (S.pages.length && S.fit) layout(); };
     setTimeout(again, 60); setTimeout(again, 400);
@@ -458,16 +478,16 @@
     commitBoxes(); deselect(); if (S.kind === 'text' && document.activeElement === paper) paper.blur(); if (saveT) saveNow();
     pres.prev = { fit: S.fit, zoom: S.zoom, top: scroll.scrollTop }; pres.fsSeen = false;
     setPresent(true);
-    var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
     var gen = ++pres.gen; pres.fsPromise = false;
-    if (rq) { try { var pr = rq.call(el); if (pr && pr.then) { pres.fsPromise = true; pr.then(function () { if (!pres.on) { if (inFullscreen()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } return; } if (pres.gen === gen && inFullscreen()) markFsSeenSoon(); }, function () { }); } } catch (e) { } }
+    requestPresentFs(gen);
     presExit.focus(); say('Presenting. Press Escape or the Exit button to leave.');
   }
   function exitPresent() {
     if (!pres.on) return;
     if (pres.fsSeenTimer) { clearTimeout(pres.fsSeenTimer); pres.fsSeenTimer = 0; }
+    var leavingGen = pres.gen;
     setPresent(false);
-    if (inFullscreen()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } }
+    if (inFullscreen()) { pres.pendingLeaveGen = leavingGen; try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } }
     var el = pres.opener; pres.opener = null; pres.prev = null;
     if (!isShown(el)) el = isShown(presBtn) ? presBtn : $('#openBtn');
     if (el) el.focus();   // back to whatever opened Present, so a keyboard user is not dropped at the top of the page
@@ -479,9 +499,11 @@
   $('#presNext').addEventListener('click', function () { goPage(S.page + 1); });
   /* The browser's own Esc (or a swipe) can leave full screen with no keydown reaching the page: leave Present too, and give focus back. */
   function onFsChange() {
-    if (!pres.on) return;
-    if (inFullscreen()) { if (!pres.fsPromise) pres.fsSeen = true; return; }   // (browsers without a promise from the request: trust the event)
-    if (pres.fsSeen) exitPresent();   // only after this Present really was full screen: a late "left full screen" event from an earlier Present must not close a new one
+    if (inFullscreen()) { if (pres.on && !pres.fsPromise) pres.fsSeen = true; return; }   // (browsers without a promise from the request: trust the event)
+    // A late exitFullscreen from a previous Present must not close or drop full screen on a new one: re-request if this session already moved on.
+    if (pres.on && pres.pendingLeaveGen != null && pres.gen !== pres.pendingLeaveGen) { pres.pendingLeaveGen = null; requestPresentFs(pres.gen); return; }
+    pres.pendingLeaveGen = null;
+    if (pres.on && pres.fsSeen) exitPresent();   // only after this Present really was full screen
   }
   document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
   document.addEventListener('keydown', function (e) {

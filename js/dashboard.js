@@ -955,7 +955,7 @@
   $('#exitPresent').addEventListener('click', exitPresent);
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && present) setPresent(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && present) exitPresent(); });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (present && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); tickClock(); updateSchoolCounts(); maybeRefreshWeather(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (present && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); tickClock(); maybeRefreshWeather(); } });
 
   /* fit to the projector: in present mode shrink text a little until nothing scrolls */
   var fitT;

@@ -1,0 +1,184 @@
+/* Floating lava lamp noise meter (js/lava-float.js). Loaded only while the console switch tool-lava-float is On.
+   Art and theme tints by Chalkboard (images/lava-float/, lamp-theme-* below). Text is 16px or larger; every control is 44px or larger. */
+.lf{--lf-h:180px;position:fixed;left:16px;top:16px;z-index:70;box-sizing:border-box;width:max(140px,calc(var(--lf-h) * .4545 + 24px));
+  display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;border-radius:18px;
+  background:var(--lamp-icon-bg,#fff8f0);color:var(--lamp-icon,#26243a);border:2px solid var(--lamp-icon-line,#ebd9bc);box-shadow:0 10px 28px rgba(20,24,40,.22);
+  font:600 16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+.lf[hidden],.lf-open[hidden]{display:none !important}
+.lf *{box-sizing:border-box}
+.lf-bar,.lf-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.lf-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;border-radius:12px;background:transparent;
+  color:var(--lamp-icon,#26243a);font:700 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;touch-action:none}
+.lf-icon{width:44px;height:44px;display:block;flex:none}
+.lf-grip,.lf-lamp{cursor:grab}
+.lf-size{cursor:nwse-resize}
+.lf-start{flex:1;padding:0 12px;border:2px solid var(--lamp-icon,#26243a);background:var(--lamp-icon,#26243a);color:var(--lamp-icon-bg,#fff8f0)}
+.lf-start[aria-pressed="true"]{background:var(--lamp-icon-bg,#fff8f0);color:var(--lamp-icon,#26243a)}
+.lf-start:disabled{opacity:.6;cursor:wait}
+.lf-btn:focus-visible,.lf-open:focus-visible{outline:3px solid #ffbf00;outline-offset:2px}
+.lf-lamp{display:flex;justify-content:center;padding:2px 0}
+.lf-art{display:block;height:var(--lf-h);width:calc(var(--lf-h) * .4545);overflow:visible}
+.lf-art .blob{transform-box:fill-box;transform-origin:center}
+.lf-msg{margin:0;padding:0 2px;font-size:16px;line-height:1.3;text-align:center;min-height:2.6em}
+.lf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lf-open{position:fixed;left:16px;bottom:16px;z-index:70;width:52px;height:52px;padding:3px;border-radius:50%;border:2px solid var(--lamp-icon-line,#ebd9bc);
+  background:var(--lamp-icon-bg,#fff8f0);box-shadow:0 6px 18px rgba(20,24,40,.22);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lf-open .lf-mini{height:42px;width:19px}
+@media print{.lf,.lf-open{display:none !important}}
+
+/* ---------- theme tints: Chalkboard's art set (mrsardagna-graphics/lava-lamp-float/themes.css), copied as is. The widget wrapper gets lamp-theme-<site theme>. ---------- */
+/* Floating lava lamp — theme tints.
+   Put a class such as lamp-theme-ocean on the widget wrapper.
+   Inline the SVG so these variables reach the groups and gradients. */
+
+.lamp-theme-default {
+  --lamp-glass: #3B0A45;
+  --lamp-glass-top: #2A0733;
+  --lamp-wax: #FF4E50;
+  --lamp-wax2: #FFB347;
+  --lamp-glow: #FF7A3D;
+  --lamp-cap: #7A5560;
+  --lamp-cap-highlight: #F0D8D4;
+  --lamp-cap-shadow: #2A1820;
+  --lamp-glass-rim: #FFFFFF;
+  --lamp-icon: #26243A;
+  --lamp-icon-bg: #FFF8F0;
+  --lamp-icon-line: #EBD9BC;
+  --lamp-page: #FFF6E6;
+  --lamp-page2: #FFEBCB;
+  --lamp-ink: #26243A;
+  --lamp-muted: #575570;
+}
+
+.lamp-theme-spring {
+  --lamp-glass: #143822;
+  --lamp-glass-top: #0C2818;
+  --lamp-wax: #FF7EB3;
+  --lamp-wax2: #FFE066;
+  --lamp-glow: #8BCF5A;
+  --lamp-cap: #3D6B48;
+  --lamp-cap-highlight: #D8F0D4;
+  --lamp-cap-shadow: #1A3320;
+  --lamp-glass-rim: #FFFFFF;
+  --lamp-icon: #1F2E22;
+  --lamp-icon-bg: #FFFFFF;
+  --lamp-icon-line: #CFE3B5;
+  --lamp-page: #F4FAEA;
+  --lamp-page2: #E0F0CC;
+  --lamp-ink: #1F2E22;
+  --lamp-muted: #4B5F4F;
+}
+
+.lamp-theme-summer {
+  --lamp-glass: #083444;
+  --lamp-glass-top: #052430;
+  --lamp-wax: #FF8A1A;
+  --lamp-wax2: #FFD84A;
+  --lamp-glow: #FFC44A;
+  --lamp-cap: #2A5A68;
+  --lamp-cap-highlight: #D4EEF4;
+  --lamp-cap-shadow: #0E2830;
+  --lamp-glass-rim: #FFFFFF;
+  --lamp-icon: #16303A;
+  --lamp-icon-bg: #FFFFFF;
+  --lamp-icon-line: #F3DE93;
+  --lamp-page: #FFFBEA;
+  --lamp-page2: #FFEFA8;
+  --lamp-ink: #16303A;
+  --lamp-muted: #456068;
+}
+
+.lamp-theme-fall {
+  --lamp-glass: #3A1608;
+  --lamp-glass-top: #280E04;
+  --lamp-wax: #E86A1F;
+  --lamp-wax2: #FFC24B;
+  --lamp-glow: #E07A28;
+  --lamp-cap: #6B3A1C;
+  --lamp-cap-highlight: #F8E0C4;
+  --lamp-cap-shadow: #2A1408;
+  --lamp-glass-rim: #FFFFFF;
+  --lamp-icon: #2E1F14;
+  --lamp-icon-bg: #FFFDF8;
+  --lamp-icon-line: #E8CBA5;
+  --lamp-page: #FFF3E3;
+  --lamp-page2: #FBDFBC;
+  --lamp-ink: #2E1F14;
+  --lamp-muted: #5E4B3C;
+}
+
+.lamp-theme-winter {
+  --lamp-glass: #0A2340;
+  --lamp-glass-top: #061628;
+  --lamp-wax: #B8E8FF;
+  --lamp-wax2: #7EB8FF;
+  --lamp-glow: #8CDCFF;
+  --lamp-cap: #C5D6E8;
+  --lamp-cap-highlight: #FFFFFF;
+  --lamp-cap-shadow: #3A5070;
+  --lamp-glass-rim: #E8F2FF;
+  --lamp-icon: #14233A;
+  --lamp-icon-bg: #E8F2FF;
+  --lamp-icon-line: #C5D6E8;
+  --lamp-page: #15233A;
+  --lamp-page2: #1C2C48;
+  --lamp-ink: #E8F2FF;
+  --lamp-muted: #C5D4E8;
+}
+
+.lamp-theme-ocean {
+  --lamp-glass: #04243F;
+  --lamp-glass-top: #031830;
+  --lamp-wax: #19D3DA;
+  --lamp-wax2: #5BA8FF;
+  --lamp-glow: #22B8FF;
+  --lamp-cap: #1A4A62;
+  --lamp-cap-highlight: #D4F0F8;
+  --lamp-cap-shadow: #0A2838;
+  --lamp-glass-rim: #FFFFFF;
+  --lamp-icon: #0F2E3A;
+  --lamp-icon-bg: #FFFFFF;
+  --lamp-icon-line: #BFE3EA;
+  --lamp-page: #EAF8FB;
+  --lamp-page2: #CDEFF4;
+  --lamp-ink: #0F2E3A;
+  --lamp-muted: #3A5B6B;
+}
+
+.lamp-theme-western {
+  --lamp-glass: #2A1208;
+  --lamp-glass-top: #1A0A04;
+  --lamp-wax: #E85D2A;
+  --lamp-wax2: #F2B544;
+  --lamp-glow: #F0A030;
+  --lamp-cap: #6B3A1C;
+  --lamp-cap-highlight: #F8E2C0;
+  --lamp-cap-shadow: #2A1408;
+  --lamp-glass-rim: #FFFFFF;
+  --lamp-icon: #2D1B10;
+  --lamp-icon-bg: #FFFBF3;
+  --lamp-icon-line: #E3C494;
+  --lamp-page: #FBEBD2;
+  --lamp-page2: #F2D3A6;
+  --lamp-ink: #2D1B10;
+  --lamp-muted: #5E4430;
+}
+
+.lamp-theme-lava {
+  --lamp-glass: #1A0618;
+  --lamp-glass-top: #100410;
+  --lamp-wax: #FF4E50;
+  --lamp-wax2: #FFB347;
+  --lamp-glow: #FF7A3D;
+  --lamp-cap: #E8C8D8;
+  --lamp-cap-highlight: #FFFFFF;
+  --lamp-cap-shadow: #5A3050;
+  --lamp-glass-rim: #F4D8E8;
+  --lamp-icon: #1A1224;
+  --lamp-icon-bg: #FFFDF9;
+  --lamp-icon-line: #E6D4C8;
+  --lamp-page: #2A1038;
+  --lamp-page2: #1A0A24;
+  --lamp-ink: #FFF8FC;
+  --lamp-muted: #E6D4C8;
+}
