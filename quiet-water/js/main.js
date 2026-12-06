@@ -96,6 +96,10 @@
   };
   function render() {
     const canvas = cv(), st = $('#stage');
+    if (st && window.Scenes && typeof Scenes.syncStageEdge === 'function') {
+      const scene = (!App.isFun && App.mode !== 'choose' && window.Chapters && Chapters.current()) ? Chapters.current().scene : null;
+      Scenes.syncStageEdge(scene);
+    }
     const w = st.clientWidth, h = st.clientHeight; if (!w || !h) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -132,7 +136,8 @@
       const E = App.engine, live = App.running && !App.paused;
       if (live) { if (dt > 0.12) { for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.funCfg(), false); } else E.tick(dt * App.speed, decideLevel, App.funCfg(), false); }
       else E.animT += dt;
-      App.scene.update(dt, live && E.tooLoud, App.speed, App.running ? (App.paused ? 'paused' : 'listening') : 'idle');
+      // Cool only while the room is actually over the goal, so a latched 'too loud' does not keep draining after the meter is already back under the line.
+      App.scene.update(dt, live && E.tooLoud && decideLevel > App.S.goal, App.speed, App.running ? (App.paused ? 'paused' : 'listening') : 'idle');
     }
     else if (App.running && App.S.showAll) App.engine.animT += dt;
     else if (App.running) { const E = App.engine; if (dt > 0.12) { /* background tab: advance in small chunks */ for (let i = 0; i < Math.ceil(dt / 0.1); i++) E.tick(dt / Math.ceil(dt / 0.1) * App.speed, decideLevel, App.cfg(), App.paused); } else E.tick(dt * App.speed, decideLevel, App.cfg(), App.paused); }

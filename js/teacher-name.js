@@ -9,7 +9,8 @@
   function clean(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, MAXLEN); }
   function get() { return clean(readAll().teacherName) || DEFAULT; }
   function isDefault() { return get() === DEFAULT; }
-  function poss() { return get() + "'s"; }
+  /* Possessive: "Mrs. Jones" becomes "Mrs. Jones'", "Mrs. Ardagna" becomes "Mrs. Ardagna's". A name typed already ending in 's or ' is kept as typed. */
+  function poss() { var n = get(); if (/['\u2019]s?$/i.test(n)) return n; return /s$/i.test(n) ? n + "'" : n + "'s"; }
   function school() { return poss() + ' Classroom'; }
   function swap(s) { return s.split(TOKEN).join(poss()); }
   function save(v) {

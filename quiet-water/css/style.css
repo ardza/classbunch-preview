@@ -6,6 +6,18 @@ button{cursor:pointer}
 :focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
 #app{position:fixed;inset:0}
 #stage{position:absolute;inset:0;background:#7ec8f0;overflow:hidden;touch-action:manipulation}
+/* Per-unit stage colour so the letterbox matches the scene edge instead of a flat #7ec8f0 strip. */
+#stage[data-bg="g4-exploring-space"]{background:linear-gradient(#0A1624 50%,#6A97BA 50%)}
+#stage[data-bg="g5-the-american-west"]{background:linear-gradient(#5F93C2 50%,#C9A15B 50%)}
+#stage[data-bg="g5-energy-and-electricity"]{background:linear-gradient(#8FC8EA 50%,#4E8E44 50%)}
+#stage[data-bg="g3-plant-life"]{
+  background:
+    linear-gradient(90deg,#5FA05A 0 32%,#C9B07A 32% 68%,#5FA05A 68% 100%) bottom/100% 50% no-repeat,
+    #8FC8EA}
+#stage[data-bg="water"]{
+  background:
+    linear-gradient(90deg,#5AA347 0 78.5%,#17588F 78.5% 100%) bottom/100% 50% no-repeat,
+    linear-gradient(90deg,#7AC4F1,#B8D9DB 50%,#7AC4F1)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 

@@ -57,13 +57,14 @@
   /* ---------- timing (easy to tune) ----------
      heat is 0 (cold solid puddle) to 1 (fully active). It GROWS only with continuous quiet and FALLS while the room is loud.
        0 - 0.45  slow soft glow and a gentle wobble of the wax
-       0.45-0.85 the wax softens and heaves
-       0.9 - 1   blobs lift off and start to rise (staggered)
-     So with WARM_SECONDS = 40 the first blobs lift off after about 36 s and the lamp is fully lively at 40 s.
+       0.45-LIFT_START the wax softens and heaves
+       LIFT_START - 1   blobs lift off and start to rise (staggered)
+     So with WARM_SECONDS = 10 the first blobs start rising within about 8 to 10 s and the lamp is fully lively at 10 s.
+     A short noise spike only cools a little; it takes a long stretch of real loudness to settle back to a puddle.
      ?warm=3 (seconds) in the URL shortens the warm-up for testing/demos. */
-  const WARM_SECONDS = 40;        // continuous quiet needed to go from cold wax to rising blobs (must stay 35-45)
-  const COOL_SECONDS = 12;        // continuous loud noise needed to go from fully active back to the cold puddle (8-15)
-  const LIFT_START = 0.9;         // heat at which blobs begin to lift off
+  const WARM_SECONDS = 10;        // continuous quiet needed to go from cold wax to rising blobs (must stay 8-12)
+  const COOL_SECONDS = 30;        // continuous loud noise needed to go from fully active back to the cold puddle (24-36)
+  const LIFT_START = 0.25;        // heat at which blobs begin to lift off
   let warmSeconds = WARM_SECONDS;
   try { const w = parseFloat(new URLSearchParams(location.search).get('warm')); if (isFinite(w) && w > 0) warmSeconds = clamp(w, 0.2, 600); } catch (e) {}
 
@@ -89,7 +90,7 @@
   const sizeScale = () => 0.7 + L.size / 100 * 0.9;
   const smoothstep = smooth;
   /* how "ready" the wax is to rise (0 cold ... 1 rising). Hysteresis: it takes the full warm-up to start, but once warm it only settles as heat really falls */
-  function readiness() { const up = smooth(LIFT_START, 1, heat); const hold = warmed ? smooth(0.1, 0.7, heat) : 0; return Math.max(up, hold); }
+  function readiness() { const up = smooth(LIFT_START, 0.7, heat); const hold = warmed ? smooth(0.1, 0.7, heat) : 0; return Math.max(up, hold); }
   function makeBlob(i) {
     const r0 = BASE_R[i % BASE_R.length];
     return { x: CX + (Math.random() - 0.5) * 300, y: GBOT - 40 - Math.random() * 30, vx: 0, vy: 0, r0, r: r0, temp: 0,

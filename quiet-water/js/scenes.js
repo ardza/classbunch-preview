@@ -435,6 +435,7 @@
     if (!url) {
       delete IMAGES[id];
       if (id !== 'water') delete SCENES[id];
+      syncIfCurrent(id);
       return;
     }
     const rec = { url, img: null, state: 'loading', abort: (typeof AbortController === 'function') ? new AbortController() : null };
@@ -444,20 +445,21 @@
       if (rec.state === 'ready' && img && img.naturalWidth > 0) { c.drawImage(img, 0, 0, W, H); return; }
       drawLand(c, t);
     });
+    setImageState(id, rec, 'loading');
     const opts = { cache: 'no-cache' };
     if (rec.abort) opts.signal = rec.abort.signal;
     Promise.resolve().then(() => fetch(url, opts)).then(r => {
-      if (!r.ok) { rec.state = 'missing'; return; }
+      if (!r.ok) { setImageState(id, rec, 'missing'); return; }
       return r.blob();
     }).then(blob => {
       if (!blob || rec !== IMAGES[id]) return;
       rec.img = new Image();
-      rec.img.onload = () => { if (rec === IMAGES[id] && rec.img.naturalWidth > 0) rec.state = 'ready'; else rec.state = 'missing'; };
-      rec.img.onerror = () => { rec.state = 'missing'; };
+      rec.img.onload = () => { setImageState(id, rec, (rec === IMAGES[id] && rec.img.naturalWidth > 0) ? 'ready' : 'missing'); };
+      rec.img.onerror = () => { setImageState(id, rec, 'missing'); };
       rec.img.src = URL.createObjectURL(blob);
     }).catch(err => {
       if (err && err.name === 'AbortError') return;
-      rec.state = 'missing';
+      setImageState(id, rec, 'missing');
     });
   }
   function drawScene(c, t) {
@@ -466,5 +468,31 @@
     (SCENES[id] || drawLand)(c, REDUCED ? 0 : t);
   }
   function register(id, fn) { SCENES[id] = fn; }
-  window.Scenes = { W, H, ART, ART_PACKED, draw: drawScene, register, registerImage, imageState, weather, drawTerm, drawPos, fleePos, label, termRect, pack, placeOne, placeAll, artSizeFor, overlapsOf };
+  /* Letterbox colour: set #stage[data-bg] to the scene that is actually painted.
+     Image units use their colour only when imageState is 'ready'; while loading or after a
+     failed/missing load the canvas draws Water, so the letterbox uses Water's colours.
+     Clear it for Fun scenes, States, and the chooser so the default #7ec8f0 stays. */
+  const STAGE_EDGE_IDS = { water: 1, 'g4-exploring-space': 1, 'g5-the-american-west': 1, 'g5-energy-and-electricity': 1, 'g3-plant-life': 1 };
+  function paintedStageBg(sceneId) {
+    if (!sceneId || !STAGE_EDGE_IDS[sceneId]) return '';
+    if (sceneId !== 'water' && imageState(sceneId) !== 'ready') return 'water';
+    return sceneId;
+  }
+  function syncStageEdge(sceneId) {
+    const st = document.getElementById('stage');
+    if (!st) return;
+    const id = paintedStageBg(sceneId);
+    if (id) { if (st.getAttribute('data-bg') !== id) st.setAttribute('data-bg', id); }
+    else if (st.hasAttribute('data-bg')) st.removeAttribute('data-bg');
+  }
+  function syncIfCurrent(id) {
+    if (typeof window.App === 'undefined' || App.isFun || App.mode === 'choose') return;
+    const cur = window.Chapters && Chapters.current() && Chapters.current().scene;
+    if (cur === id) syncStageEdge(cur);
+  }
+  function setImageState(id, rec, state) {
+    if (rec) rec.state = state;
+    syncIfCurrent(id);
+  }
+  window.Scenes = { W, H, ART, ART_PACKED, draw: drawScene, register, registerImage, imageState, weather, drawTerm, drawPos, fleePos, label, termRect, pack, placeOne, placeAll, artSizeFor, overlapsOf, syncStageEdge };
 })();

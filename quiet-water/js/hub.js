@@ -11,7 +11,7 @@
     catUnitsBlurb: 'Browse every unit by grade, pick topic words, thinking words or both, or make your own.', catFunBlurb: 'Fun scenes that react to the noise in the room.',
     backChoose: 'Back to choose', chooseShort: 'Choose', pickOne: 'Pick one', lavaName: 'Lava Lamp',
     lavaBlurb: 'A glowing lamp that floats while it is quiet and settles when it is loud.',
-    lavaSub: 'The wax starts cold at the bottom. After about 40 seconds of quiet it warms up and the blobs float up. Get loud and it cools and settles again.',
+    lavaSub: 'The wax starts cold at the bottom. After about 10 seconds of quiet it warms up and the blobs float up. Get loud and it cools and settles again.',
     lampColors: 'Lamp colors', waterName: 'Water - Topic words', waterBlurb: 'Topic words: 17 water words with big definitions.', waterP2Name: 'Water - Thinking words', waterP2Blurb: 'Thinking words: 16 water words with big definitions.'
   });
   Object.assign(I18N.dicts.es, { catUnits: 'Unidades', catFun: 'Diversión', catUnitsBlurb: 'Mira todas las unidades por grado, elige las palabras del tema, las palabras para pensar o ambas, o crea la tuya.', backChoose: 'Volver a elegir', chooseTitle: '¿Qué quieres hacer?', chooseShort: 'Elegir', waterName: 'Agua - palabras del tema', waterBlurb: 'Palabras del tema: 17 palabras del agua con definiciones grandes.', waterP2Name: 'Agua - palabras para pensar', waterP2Blurb: 'Palabras para pensar: 16 palabras del agua con definiciones grandes.' });
