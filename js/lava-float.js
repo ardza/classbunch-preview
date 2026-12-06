@@ -1,6 +1,6 @@
-/* Floating lava lamp noise meter, the gate (console switch "tool-lava-float": Free, starts Off).
-   This tiny file is the one every dashboard, settings, tool and game page includes. It loads the lamp itself
-   (js/lava-float-app.js, same ?v=) ONLY when the switch list says the lamp may show for this person:
+/* Floating Noise meter, the gate (console switch "tool-lava-float": Free, starts Off; the old lava names are kept on purpose).
+   This tiny file is the one every dashboard, settings, tool and game page includes. It loads the meter itself
+   (js/lava-float-app.js, same ?v=: the core and its styles) ONLY when the switch list says it may show for this person:
    accounts-switches.js (MASwitches) has it On and accounts-features.js (MAFeatures) does not lock it (Free / Premium comes from
    the console; nothing is hard-coded here). No switch list on the page = nothing loads (it starts Off).
    While Off: no timers, no polling, no extra files, nothing drawn. It looks again only when something tells it the switch list

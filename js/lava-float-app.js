@@ -1,18 +1,26 @@
-/* Floating lava lamp noise meter, the app (console switch "tool-lava-float": Free, starts Off).
-   Loaded ONLY by the tiny gate js/lava-float.js, and only after the switch list says the lamp may show (B2: while Off this file
+/* Floating Noise meter, the app (console switch "tool-lava-float": Free, starts Off; the key, the file names and the saved
+   keys lavafloat:v1 / lavafloat:listen keep their old lava names so saved console values and saved places carry over).
+   Loaded ONLY by the tiny gate js/lava-float.js, and only after the switch list says the meter may show (B2: while Off this file
    never loads and nothing runs on a timer).
-   A small lava lamp that floats over the dashboard, the tools and the games. The wax floats while the room is quiet and
-   rests at the bottom while it is loud, like the Quiet Time Lava Lamp.
-
-   - Shows ONLY when the switch list says it may: accounts-switches.js (MASwitches) has it On, and accounts-features.js
-     (MAFeatures) does not lock it for this person (Free / Premium comes from the console; nothing is hard-coded here).
-     If the switch list cannot be read on this page, nothing loads and nothing shows (it starts Off).
-   - Listening uses Quiet Time's own code, unchanged: quiet-water/js/audio.js (QAudio: the microphone becomes ONE loudness
-     number; the DC-offset / background-hum fix that keeps a silent mic reading as quiet; Quiet Time's calibration) and
-     quiet-water/js/engine.js (Engine: short noises are ignored, "too loud" latches until ~1 s of quiet). They are loaded
-     only after the teacher taps Start. Audio is never recorded, stored or sent anywhere. Closing the lamp stops the mic.
-   - Drag it by the grip or the lamp, resize it from the corner (120 to 300 px tall), arrow keys move or resize, Esc closes.
-     Where it sits, how big it is and whether it is open are saved locally in localStorage ("lavafloat:v1"), not in the account.
+   A small noise meter that floats over the dashboard, the tools and the games. It has a CORE and plug-in STYLES:
+   - The core (this file) owns everything that is not drawing: the switch, the mic (Quiet Time's audio.js + engine.js, unchanged),
+     the loudness level and the quiet / loud state with its timing, open / close, place and size, the style picker, keep-listening
+     page to page, the Quiet Time stop (this tab and other tabs), the Listening sign, the privacy rules, and Present mode
+     (on fullscreenchange the meter moves into document.fullscreenElement and back to body, so it stays on screen).
+   - A style only draws. It plugs in with window.NoiseMeterStyles.register({ id, name, aspect, messages, mount(el, api),
+     update(level, state), unmount(), stats() }). A page or a later file may also set window.NoiseMeterStyles = [def, ...]
+     before this file loads; those are registered on start. The first style is the lava lamp (registered at the end of this file).
+     update() runs every frame with level (Quiet Time's 0-100 loudness) and state = { listening, loud, quiet, dt, t, quietFor,
+     loudFor, quietTotal, loudTotal, listenedFor, level, fastLevel, goal, reduced }: quietFor / loudFor are seconds of the
+     current quiet or loud stretch, quietTotal / loudTotal add up every quiet or loud second since Start (so a style can, say,
+     climb for 20 minutes of quiet and calmly come down when it is loud). api = { el, art(name, idPrefix, cls), say(key),
+     setData(name, value), keep(obj), kept(), reduced() }: say() shows one of the style's own messages (only while listening and
+     no core message is showing), keep() saves a small bit of progress for this style in lavafloat:v1 (never audio).
+   - Audio is never recorded, stored or sent anywhere: only the loudness number is read. Closing the meter, the switch going Off
+     and a hidden tab all stop the mic. Every start without a press shows the Listening sign and says so.
+   - Drag it by the grip or the picture, resize it from the corner (120 to 300 px tall), arrow keys move or resize, Esc closes.
+     Where it sits, how big it is, whether it is open and which style is picked are saved locally in localStorage
+     ("lavafloat:v1"), not in the account.
    - Art: Chalkboard's images/lava-float/*.svg, fetched and inlined only while On (see ART_FILES). */
 (function () {
   if (window.LavaFloat && window.LavaFloat.app) return;
@@ -23,30 +31,23 @@
   var QS = typeof BOOT.qs === 'string' ? BOOT.qs : (SELF.match(/\?[^#]*$/) || [''])[0];
   /* B1: the panel's own chrome (grip bar, message, Start row, padding) is measured on screen; CHROME_H is only the first guess */
   var MIN_H = 120, MAX_H = 300, CHROME_H = 190, EDGE = 8, FIT_MIN_H = 72;
-  var WARM = 5, COOL = 2.5;   // seconds of quiet to float the wax, seconds of loud to settle it
+  var DEFAULT_STYLE = 'lava', STYLE_ID = /^[a-z0-9-]{1,32}$/;
 
   var NS = 'http://www.w3.org/2000/svg';
   /* Chalkboard's art (images/lava-float/): lamp-float.svg (viewBox 0 0 100 220) and three 44px chrome icons. Inlined so the theme
      variables (css/lava-float.css, lamp-theme-*) reach the gradients. To swap the art, replace those files and keep the .wax-1..5 / .glow classes. */
   var ART_FILES = { lamp: 'lamp-float.svg', drag: 'icon-drag.svg', size: 'icon-resize.svg', close: 'icon-close.svg' };
-  /* where each blob goes in the loud puddle, relative to its quiet spot (tx, ty, sx, sy, rotate) and how it bobs while quiet (bx, by, period s) */
-  var PUDDLE = [[0, 2, 1.06, 0.9, 0], [-10, 46, 1, 1, 0], [6, 82, 1, 1, 18], [8, 76, 1, 1, 0], [2, 26, 1, 1, -12]];
-  var BOB = [[2, -10, 9], [-4, -16, 7.5], [4, -8, 8.2], [4, -12, 6.8], [-4, -16, 10]];
-  var BLOBS = PUDDLE.map(function (q, i) { return { ph: i * 1.3, sp: 0.3 + i * 0.05 }; });
   var MSG = {
-    idle: 'Tap Start and the lamp will listen.',
+    idle: 'Tap Start and the noise meter will listen.',
     asking: 'Waiting for the microphone\u2026',
-    warming: 'Nice and quiet. The wax is warming up.',
-    float: 'Nice and quiet. The wax is floating.',
-    settle: 'A little loud. The wax is resting.',
     denied: 'The microphone is blocked. Allow it in the browser, then tap Start.',
     missing: 'No microphone was found.',
     unsupported: 'This browser cannot use the microphone here.',
-    failed: 'The lamp could not use the microphone. Check that one is plugged in and allowed, then tap Start.',
+    failed: 'The noise meter could not use the microphone. Check that one is plugged in and allowed, then tap Start.',
     lost: 'The microphone stopped. Tap Start to listen again.',
-    hidden: 'The lamp stopped listening while the page was hidden. Tap Start to listen again.',
-    qt: 'Quiet Time is listening now, so the lamp stopped. Tap Start to listen again.',
-    tap: 'Tap anywhere on the page to keep the lamp listening.',
+    hidden: 'The noise meter stopped listening while the page was hidden. Tap Start to listen again.',
+    qt: 'Quiet Time is listening now, so the noise meter stopped. Tap Start to listen again.',
+    tap: 'Tap anywhere on the page to keep the noise meter listening.',
     resumed: 'Still listening from the last page. Tap Stop to turn it off.'
   };
 
@@ -54,9 +55,10 @@
   function load() {
     var s = null; try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
     s = s && typeof s === 'object' ? s : {};
-    return { x: isFinite(s.x) ? +s.x : null, y: isFinite(s.y) ? +s.y : null, h: clamp(isFinite(s.h) ? +s.h : (Math.min(window.innerWidth, window.innerHeight) < 500 ? MIN_H : 180), MIN_H, MAX_H)   /* a phone or a short screen starts with the small lamp */, open: s.open !== false };
+    return { x: isFinite(s.x) ? +s.x : null, y: isFinite(s.y) ? +s.y : null, h: clamp(isFinite(s.h) ? +s.h : (Math.min(window.innerWidth, window.innerHeight) < 500 ? MIN_H : 180), MIN_H, MAX_H)   /* a phone or a short screen starts with the small size */, open: s.open !== false,
+      style: typeof s.style === 'string' && STYLE_ID.test(s.style) ? s.style : DEFAULT_STYLE, prog: s.prog && typeof s.prog === 'object' && !Array.isArray(s.prog) ? s.prog : {} };
   }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify({ x: st.x, y: st.y, h: st.h, open: st.open })); } catch (e) {} }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify({ x: st.x, y: st.y, h: st.h, open: st.open, style: st.style, prog: st.prog })); } catch (e) {} }
   /* "keep listening" flag: set by Start, cleared by Stop, Close, the switch going Off, a failed start and Quiet Time opening.
      sessionStorage, so it follows the teacher from page to page in THIS tab only (a new tab never starts a mic on its own). */
   var LISTEN = 'lavafloat:listen', QT_KEY = 'lavafloat:qt';
@@ -101,9 +103,9 @@
   }
 
   /* ---------- DOM ---------- */
-  var panel = null, launcher = null, svg = null, glowEl = null, blobEls = [], msgEl = null, badgeEl = null, startBtn = null, gripBtn = null, sizeBtn = null;
-  var mounted = false, listening = false, engine = null, heat = 0, loud = false, t = 0, lastMs = 0, raf = 0, timer = 0, msgKey = 'idle', errKey = '', resumedAt = 0;
-  var ys = BLOBS.map(function () { return 0; });
+  var panel = null, launcher = null, stage = null, artBox = null, msgEl = null, badgeEl = null, startBtn = null, gripBtn = null, sizeBtn = null, styleBtn = null, pickRow = null, pickSel = null;
+  var mounted = false, listening = false, engine = null, loud = false, t = 0, lastMs = 0, raf = 0, timer = 0, msgKey = 'idle', errKey = '', resumedAt = 0;
+  var quietFor = 0, loudFor = 0, quietTotal = 0, loudTotal = 0, listenedFor = 0, styleKey = '';
   var rmq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function reduced() { return !!(rmq && rmq.matches); }
 
@@ -139,38 +141,59 @@
     s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); s.setAttribute('class', cls);
     return s;
   }
+  /* the style button's icon: three small paint dots (drawn here, theme colors) */
+  function styleIcon() {
+    var g = document.createElementNS(NS, 'svg'); g.setAttribute('viewBox', '0 0 44 44'); g.setAttribute('class', 'lf-icon'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('focusable', 'false');
+    [[15, 17, 'var(--lamp-wax,#FF4E50)'], [29, 17, 'var(--lamp-wax2,#FFB347)'], [22, 29, 'var(--lamp-glow,#FF7A3D)']].forEach(function (c) {
+      var k = document.createElementNS(NS, 'circle'); k.setAttribute('cx', c[0]); k.setAttribute('cy', c[1]); k.setAttribute('r', '6'); k.setAttribute('fill', c[2]);
+      k.setAttribute('stroke', 'var(--lamp-icon,#26243A)'); k.setAttribute('stroke-width', '2'); g.appendChild(k);
+    });
+    return g;
+  }
   function build() {
-    panel = el('div', { id: 'lavaFloat', class: 'lf', role: 'region', 'aria-label': 'Lava lamp noise meter', 'data-wax': 'idle', hidden: '' });
+    panel = el('div', { id: 'lavaFloat', class: 'lf', role: 'region', 'aria-label': 'Noise meter', 'data-wax': 'idle', hidden: '' });
     var bar = el('div', { class: 'lf-bar' });
-    gripBtn = el('button', { type: 'button', class: 'lf-btn lf-grip', 'aria-label': 'Move the lava lamp. Use the arrow keys to move it.', title: 'Drag to move' });
+    gripBtn = el('button', { type: 'button', class: 'lf-btn lf-grip', 'aria-label': 'Move the noise meter. Use the arrow keys to move it.', title: 'Drag to move' });
     gripBtn.appendChild(inlineSvg(art.drag, 'lfid-', 'lf-icon'));
-    var closeBtn = el('button', { type: 'button', class: 'lf-btn lf-close', 'aria-label': 'Close the lava lamp', title: 'Close' });
+    styleBtn = el('button', { type: 'button', class: 'lf-btn lf-style', 'aria-label': 'Choose a meter style', 'aria-expanded': 'false', 'aria-controls': 'noiseMeterPick', title: 'Meter style' });
+    styleBtn.appendChild(styleIcon());
+    var closeBtn = el('button', { type: 'button', class: 'lf-btn lf-close', 'aria-label': 'Close the noise meter', title: 'Close' });
     closeBtn.appendChild(inlineSvg(art.close, 'lfic-', 'lf-icon'));
-    bar.appendChild(gripBtn); bar.appendChild(closeBtn);
-    var lamp = el('div', { class: 'lf-lamp' });
-    svg = inlineSvg(art.lamp, 'lfl-', 'lf-art');
-    blobEls = BLOBS.map(function (b, i) { return svg.querySelector('.wax-' + (i + 1)); }).filter(Boolean);
-    glowEl = svg.querySelector('.glow');
-    lamp.appendChild(svg);
+    bar.appendChild(gripBtn); bar.appendChild(styleBtn); bar.appendChild(closeBtn);
+    /* the style picker: a labelled list, shown by the style button */
+    pickRow = el('div', { class: 'lf-pick', id: 'noiseMeterPick', hidden: '' });
+    pickRow.appendChild(el('label', { for: 'noiseMeterStyle', class: 'lf-pick-label' }, 'Meter style'));
+    pickSel = el('select', { id: 'noiseMeterStyle', class: 'lf-select' });
+    pickRow.appendChild(pickSel); fillPicker();
+    stage = el('div', { class: 'lf-lamp lf-stage' });
+    artBox = el('div', { class: 'lf-art-box' });
+    stage.appendChild(artBox);
     /* the listening sign: always in the page (a live region), filled only while the mic is on */
     badgeEl = el('div', { class: 'lf-badge', role: 'status', 'aria-live': 'polite', id: 'lavaFloatBadge' });
-    lamp.appendChild(badgeEl);
+    stage.appendChild(badgeEl);
     msgEl = el('p', { class: 'lf-msg', 'aria-live': 'polite', id: 'lavaFloatMsg' }, MSG.idle);
     var foot = el('div', { class: 'lf-foot' });
     startBtn = el('button', { type: 'button', class: 'lf-btn lf-start', 'aria-pressed': 'false', 'aria-describedby': 'lavaFloatPriv', title: 'Listens for loudness only. Nothing is recorded or saved.' }, 'Start');
-    sizeBtn = el('button', { type: 'button', class: 'lf-btn lf-size', 'aria-label': 'Resize the lava lamp. Use the arrow keys to make it bigger or smaller.', title: 'Drag to resize' });
+    sizeBtn = el('button', { type: 'button', class: 'lf-btn lf-size', 'aria-label': 'Resize the noise meter. Use the arrow keys to make it bigger or smaller.', title: 'Drag to resize' });
     sizeBtn.appendChild(inlineSvg(art.size, 'lfis-', 'lf-icon'));
     foot.appendChild(startBtn); foot.appendChild(sizeBtn);
-    var priv = el('span', { id: 'lavaFloatPriv', class: 'lf-sr' }, 'The lamp only measures how loud the room is. Nothing is recorded, saved or sent.');
-    panel.appendChild(bar); panel.appendChild(lamp); panel.appendChild(msgEl); panel.appendChild(foot); panel.appendChild(priv);
+    var priv = el('span', { id: 'lavaFloatPriv', class: 'lf-sr' }, 'The noise meter only measures how loud the room is. Nothing is recorded, saved or sent.');
+    panel.appendChild(bar); panel.appendChild(pickRow); panel.appendChild(stage); panel.appendChild(msgEl); panel.appendChild(foot); panel.appendChild(priv);
 
-    launcher = el('button', { type: 'button', id: 'lavaFloatOpen', class: 'lf-open', 'aria-label': 'Open the lava lamp noise meter', title: 'Lava lamp', hidden: '' });
+    launcher = el('button', { type: 'button', id: 'lavaFloatOpen', class: 'lf-open', 'aria-label': 'Open the noise meter', title: 'Noise meter', hidden: '' });
     launcher.appendChild(inlineSvg(art.lamp, 'lfm-', 'lf-mini'));
 
     closeBtn.addEventListener('click', function () { close(true); });
+    styleBtn.addEventListener('click', function () { showPicker(pickRow.hidden); });
+    pickSel.addEventListener('change', function () { var id = pickSel.value; if (!styles[id]) return; st.style = id; save(); useStyle(id); });
     startBtn.addEventListener('click', function () { if (listening) { stopMic(); setListen(false); } else startMic(false); });
     launcher.addEventListener('click', function () { open(true); });
-    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); close(true); } });
+    panel.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' && e.key !== 'Esc') return;
+      e.preventDefault(); e.stopPropagation();
+      if (!pickRow.hidden) { showPicker(false); styleBtn.focus(); return; }   /* Esc closes the open picker first */
+      close(true);
+    });
     window.addEventListener('keydown', escSnap, true);   /* capture: how the page looked BEFORE any page handler used the key */
     window.addEventListener('keydown', pageEsc);   /* bubble phase on window: every page handler runs first */
     gripBtn.addEventListener('keydown', function (e) {
@@ -183,9 +206,100 @@
       if (k === 'ArrowUp' || k === 'ArrowLeft' || k === '-') resize(st.h - d); else if (k === 'ArrowDown' || k === 'ArrowRight' || k === '+' || k === '=') resize(st.h + d); else return;
       e.preventDefault(); save();
     });
-    dragOn(gripBtn, 'move'); dragOn(lamp, 'move'); dragOn(sizeBtn, 'size');
-    document.body.appendChild(panel); document.body.appendChild(launcher); tint();
+    dragOn(gripBtn, 'move'); dragOn(stage, 'move'); dragOn(sizeBtn, 'size');
+    var home = host(); home.appendChild(panel); home.appendChild(launcher); tint();
+    useStyle(st.style);
   }
+  function showPicker(on) {
+    if (!pickRow) return;
+    pickRow.hidden = !on; styleBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { fillPicker(); try { pickSel.focus(); } catch (e) {} }
+    if (rendered()) { applySize(Math.min(st.h, maxH())); var p = pos(); place(p.x, p.y); fit(); }
+  }
+  function fillPicker() {
+    if (!pickSel) return;
+    var want = order.map(function (id) { return id + '\n' + styles[id].name; }).join('|');
+    if (pickSel.getAttribute('data-list') !== want) {
+      pickSel.textContent = '';
+      order.forEach(function (id) { pickSel.appendChild(el('option', { value: id }, styles[id].name)); });
+      pickSel.setAttribute('data-list', want);
+    }
+    pickSel.value = cur ? cur.def.id : DEFAULT_STYLE;
+  }
+
+  /* ---------- styles (plug-ins) ---------- */
+  var styles = {}, order = [], cur = null;
+  function register(def) {
+    if (!def || typeof def !== 'object' || typeof def.id !== 'string' || !STYLE_ID.test(def.id) || styles[def.id]) return false;
+    if (typeof def.mount !== 'function' || typeof def.update !== 'function') return false;
+    if (typeof def.name !== 'string' || !def.name.trim()) return false;
+    styles[def.id] = def; order.push(def.id);
+    fillPicker();
+    if (panel && st.style === def.id && (!cur || cur.def.id !== def.id)) useStyle(def.id);   /* her saved style arrived after the meter was built */
+    return true;
+  }
+  function makeApi(def) {
+    var live = true;
+    return {
+      el: el,
+      art: function (name, prefix, cls) { if (!art || !art[name]) return null; return inlineSvg(art[name], String(prefix || 'nms-'), String(cls || '')); },
+      say: function (key) { if (!live) return; styleKey = def.messages && Object.prototype.hasOwnProperty.call(def.messages, key) ? key : ''; },
+      setData: function (name, value) { if (live && panel && /^[a-z][a-z0-9-]{0,20}$/.test(name)) { var v = String(value); if (panel.getAttribute('data-' + name) !== v) panel.setAttribute('data-' + name, v); } },
+      keep: function (obj) { if (!live) return; try { var j = JSON.stringify(obj == null ? null : obj); if (j && j.length <= 2000) { st.prog[def.id] = JSON.parse(j); save(); } } catch (e) {} },
+      kept: function () { var v = st.prog[def.id]; return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : (v === undefined ? null : v); },
+      reduced: reduced,
+      _end: function () { live = false; }
+    };
+  }
+  function msgText(k) { if (MSG[k]) return MSG[k]; var m = cur && cur.def.messages; return m && typeof m[k] === 'string' ? m[k] : ''; }
+  function useStyle(id) {
+    if (!artBox) return;
+    var def = styles[id] || styles[DEFAULT_STYLE];   /* an unknown or missing saved style falls back to the lava lamp */
+    if (!def || (cur && cur.def === def)) { fillPicker(); return; }
+    dropStyle();
+    var api = makeApi(def); cur = { def: def, api: api };
+    try { def.mount(artBox, api); }
+    catch (e) { dropStyle(); if (def.id !== DEFAULT_STYLE && styles[DEFAULT_STYLE]) return useStyle(DEFAULT_STYLE); throw e; }
+    panel.setAttribute('data-style', def.id);
+    var asp = +def.aspect; panel.style.setProperty('--lf-aspect', isFinite(asp) && asp > 0.2 && asp < 3 ? String(asp) : '.4545');
+    styleKey = ''; if (!listening && !errKey) setMsg('idle'); else if (listening && !errKey) setMsg(msgKey in MSG ? msgKey : 'idle');
+    fillPicker();
+    if (rendered()) { applySize(Math.min(st.h, maxH())); var p = pos(); place(p.x, p.y); fit(); }
+  }
+  function dropStyle() {
+    if (!cur) return; var c = cur; cur = null; c.api._end();
+    try { if (typeof c.def.unmount === 'function') c.def.unmount(artBox); } catch (e) {}
+    if (artBox) artBox.textContent = '';
+    if (panel) { panel.setAttribute('data-wax', 'idle'); }
+    styleKey = '';
+  }
+  var pending = window.NoiseMeterStyles;
+  window.NoiseMeterStyles = {
+    register: register,
+    list: function () { return order.map(function (id) { return { id: id, name: styles[id].name }; }); },
+    current: function () { return cur ? cur.def.id : null; }
+  };
+
+  /* ---------- Present mode: stay on screen when a part of the page goes full screen ----------
+     The dashboard, whiteboard and document Present modes put the whole page (documentElement) in full screen and add a body class,
+     so the meter (fixed, z-index 70, above their stage at 60) stays as it is. If a page ever puts just ONE element in full screen,
+     only that element shows, so the meter moves inside it, and back to body afterwards. Same nodes: the mic, the state, the place stay. */
+  function host() {
+    var f = document.fullscreenElement || document.webkitFullscreenElement;
+    if (f && f.nodeType === 1 && f !== document.documentElement && f !== document.body && !/^(VIDEO|IMG|CANVAS|IFRAME|SVG|svg)$/.test(f.tagName) && document.body) return f;
+    return document.body;
+  }
+  function rehome() {
+    if (!panel || !launcher) return;
+    var h = host(); if (!h) return;
+    var a = document.activeElement, had = a && (panel.contains(a) || launcher === a);
+    [panel, launcher].forEach(function (n) { if (n.parentNode !== h) h.appendChild(n); });
+    panel.classList.toggle('lf-in-fs', h !== document.body); launcher.classList.toggle('lf-in-fs', h !== document.body);
+    if (had && document.activeElement !== a) { try { a.focus({ preventScroll: true }); } catch (e) {} }
+    if (rendered()) { applySize(Math.min(st.h, maxH())); var p = pos(); place(p.x, p.y); fit(); }
+  }
+  document.addEventListener('fullscreenchange', function () { rehome(); setTimeout(rehome, 120); });
+  document.addEventListener('webkitfullscreenchange', function () { rehome(); setTimeout(rehome, 120); });
 
   var THEMES = ['default', 'spring', 'summer', 'fall', 'winter', 'ocean', 'western', 'lava'];
   function tint() {
@@ -222,13 +336,13 @@
 
   /* ---------- place and size ---------- */
   function rendered() { return !!(panel && !panel.hidden && panel.getClientRects().length); }
-  function chrome() {   /* B1: everything in the panel that is not the lamp art, as drawn right now */
-    if (!rendered() || !svg) return CHROME_H;
-    var c = panel.offsetHeight - svg.getBoundingClientRect().height;
+  function chrome() {   /* B1: everything in the panel that is not the style's picture, as drawn right now */
+    if (!rendered() || !artBox) return CHROME_H;
+    var c = panel.offsetHeight - artBox.getBoundingClientRect().height;
     return c > 60 ? Math.ceil(c) : CHROME_H;
   }
   function maxH() { return clamp(Math.min(MAX_H, window.innerHeight - chrome() - 2 * EDGE), MIN_H, MAX_H); }
-  /* the whole panel must stay on screen: a long message on a short (landscape) screen shrinks only the lamp art, never the text or buttons */
+  /* the whole panel must stay on screen: a long message on a short (landscape) screen shrinks only the picture, never the text or buttons */
   function fit() {
     if (!rendered()) return;
     var room = window.innerHeight - 2 * EDGE, cur = parseFloat(panel.style.getPropertyValue('--lf-h')) || st.h;
@@ -307,7 +421,7 @@
     if (focus) gripBtn.focus();
   }
   function close(focus) {
-    stopMic(); setListen(false); st.open = false; save(); panel.hidden = true; launcher.hidden = false; stopLoop();
+    stopMic(); setListen(false); st.open = false; save(); showPicker(false); panel.hidden = true; launcher.hidden = false; stopLoop();
     if (focus) launcher.focus();
   }
   var watchdog = 0;   /* only while the lamp is on the page: notices the switch going Off; cleared on unmount */
@@ -316,14 +430,15 @@
     if (!watchdog) watchdog = setInterval(check, 5000);
     Promise.all([loadCss(), loadArt()]).then(function () {
       if (!mounted || panel) return;
-      try { build(); } catch (e) { if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null; mounted = false; return; }
+      try { build(); } catch (e) { dropStyle(); if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null; artBox = null; mounted = false; return; }
       if (st.open) open(false); else launcher.hidden = false;
     }, function () { mounted = false; });   /* art or css missing: show nothing, try again on the next check */
   }
   function unmount() {
     if (!mounted) return; mounted = false; stopMic(); setListen(false); stopLoop();
     if (watchdog) { clearInterval(watchdog); watchdog = 0; } window.removeEventListener('keydown', pageEsc); window.removeEventListener('keydown', escSnap, true);
-    if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null;
+    dropStyle();
+    if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null; artBox = stage = pickRow = pickSel = styleBtn = null;
   }
 
   /* ---------- listening (Quiet Time's audio.js + engine.js) ---------- */
@@ -333,7 +448,7 @@
     if (on) { var b = el('span', { class: 'lf-badge-in' }); b.appendChild(el('span', { class: 'lf-dot', 'aria-hidden': 'true' })); b.appendChild(el('span', { class: 'lf-badge-txt' }, 'Listening')); badgeEl.appendChild(b); }
     else badgeEl.textContent = '';
   }
-  function setMsg(k) { msgKey = k; if (msgEl && msgEl.textContent !== MSG[k]) { msgEl.textContent = MSG[k]; fit(); } }
+  function setMsg(k) { var tx = msgText(k); if (!tx) { k = 'idle'; tx = MSG.idle; } msgKey = k; if (msgEl && msgEl.textContent !== tx) { msgEl.textContent = tx; fit(); } }
   /* B4: audio.js tags the browser's error with .code, and on a DOMException that assignment can throw a TypeError, losing the
      reason. While audio.js asks for the mic, this notes the NAME of the browser's own error (NotAllowedError, NotFoundError ...)
      and nothing else; audio.js is unchanged and the stream itself is never touched here. Put back right after. */
@@ -363,7 +478,7 @@
       });
     }).then(function () {
       if (!mounted || !panel || panel.hidden) { window.QAudio.stop(); return; }
-      listening = true; engine = new window.Engine(); loud = false; setListen(true); setBadge(true);
+      listening = true; engine = new window.Engine(); loud = false; quietFor = loudFor = quietTotal = loudTotal = listenedFor = 0; setListen(true); setBadge(true);
       if (auto) { errKey = 'resumed'; resumedAt = Date.now(); setMsg('resumed'); }   /* started without a press: say so */
       startBtn.textContent = 'Stop'; startBtn.setAttribute('aria-pressed', 'true');
       var ctx = window.QAudio.ctx;   /* started without a tap: a browser may hold the audio until the next tap or key */
@@ -399,7 +514,7 @@
   var bc = null;
   function listenChannel() { if (bc) return; try { if (window.BroadcastChannel) { bc = new BroadcastChannel('lavafloat'); bc.onmessage = function (e) { if (e && e.data === 'quiet-time') quietTimeOpened(); }; } } catch (e) {} }
 
-  /* ---------- the wax ---------- */
+  /* ---------- level, quiet / loud and timing (the core), then the style draws ---------- */
   function funCfg() { var s = qwSettings(); var g = +s.goal; return { goal: isFinite(g) && g > 0 ? g : 30, mode: 'pause', paceMin: 60, chances: { common: 1, uncommon: 0, rare: 0 }, words: [], place: function () { return { x: 0, y: 0 }; }, seen: function () { return false; } }; }
   var cfgCache = null, cfgAt = 0;
   function step(dt) {
@@ -408,37 +523,26 @@
       if (!cfgCache || t - cfgAt > 2) { cfgCache = funCfg(); cfgAt = t; }
       var n = Math.max(1, Math.ceil(dt / 0.1));
       for (var i = 0; i < n; i++) { window.QAudio.sample(dt / n); engine.tick(dt / n, window.QAudio.fastLevel, cfgCache, false); }
-      loud = !!engine.tooLoud;
-      heat = clamp(heat + (loud ? -dt / COOL : dt / WARM), 0, 1);
-    } else heat = clamp(heat - dt / (COOL * 2), 0, 1);
-    var lift = smooth(0.3, 0.85, heat), rm = reduced();
-    BLOBS.forEach(function (b, i) {
-      var target;
-      target = rm ? (lift > 0.5 ? 1 : 0) : lift;
-      ys[i] = rm ? target : ys[i] + (target - ys[i]) * (1 - Math.exp(-dt * 1.6));
-    });
-    var wax = !listening ? 'idle' : loud ? 'settle' : lift > 0.5 ? 'float' : 'warming';
+      loud = !!engine.tooLoud; listenedFor += dt;
+      if (loud) { loudFor += dt; quietFor = 0; loudTotal += dt; } else { quietFor += dt; loudFor = 0; quietTotal += dt; }
+    } else { quietFor = loudFor = 0; }
+    var lv = listening && window.QAudio ? +window.QAudio.level || 0 : 0;
+    var state = { listening: listening, loud: listening && loud, quiet: listening && !loud, dt: dt, t: t, quietFor: quietFor, loudFor: loudFor, quietTotal: quietTotal, loudTotal: loudTotal,
+      listenedFor: listenedFor, level: lv, fastLevel: listening && window.QAudio ? +window.QAudio.fastLevel || 0 : 0, goal: cfgCache ? cfgCache.goal : 30, reduced: reduced() };
+    if (cur) {
+      try { cur.def.update(lv, state); }
+      catch (e) { if (cur.def.id !== DEFAULT_STYLE && styles[DEFAULT_STYLE]) { st.style = DEFAULT_STYLE; useStyle(DEFAULT_STYLE); } else throw e; }   /* a broken style never breaks the meter */
+    }
     if (panel) {
-      if (panel.getAttribute('data-wax') !== wax) panel.setAttribute('data-wax', wax);
-      if (errKey === 'resumed' && (!listening || loud || Date.now() - resumedAt > 4000)) errKey = '';   /* the wax messages take over after a few seconds or when it gets loud */
-      if (listening && !errKey) setMsg(wax);
+      if (errKey === 'resumed' && (!listening || loud || Date.now() - resumedAt > 4000)) errKey = '';   /* the style's messages take over after a few seconds or when it gets loud */
+      if (listening && !errKey) setMsg(styleKey || 'idle');
     }
   }
   function smooth(a, b, v) { var x = clamp((v - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
-  function draw() {
-    if (!blobEls.length) return;
-    var rm = reduced(), lift = smooth(0.3, 0.85, heat);
-    blobEls.forEach(function (g, i) {
-      var y = ys[i], k = 1 - y, P = PUDDLE[i], B = BOB[i], bob = rm ? 0 : y * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / B[2] + BLOBS[i].ph));
-      var tx = P[0] * k + B[0] * bob, ty = P[1] * k + B[1] * bob, sx = 1 + (P[2] - 1) * k, sy = 1 + (P[3] - 1) * k;
-      g.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) rotate(' + (P[4] * k).toFixed(2) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
-    });
-    if (glowEl) glowEl.style.opacity = (rm ? (lift > 0.5 ? 1 : 0.3) : 0.3 + 0.7 * lift).toFixed(2);
-  }
   function frame() {
     raf = 0; if (!mounted || !panel || panel.hidden) return;
     var now = performance.now(), dt = lastMs ? Math.min(1, (now - lastMs) / 1000) : 1 / 60; lastMs = now;
-    try { if (!placed) placeSaved(); step(dt); draw(); } catch (e) { stopMic(); return; }
+    try { if (!placed) placeSaved(); step(dt); } catch (e) { stopMic(); return; }
     raf = requestAnimationFrame(frame);
   }
   function loop() { if (!raf) { lastMs = 0; raf = requestAnimationFrame(frame); }  }
@@ -457,11 +561,53 @@
   window.LavaFloat = {
     key: KEY, app: true, gate: window.LavaFloat && window.LavaFloat.gate ? window.LavaFloat.gate : null,
     stats: function () {
-      var mean = 0, max = 0; ys.forEach(function (y) { mean += y; max = Math.max(max, y); });
-      return { mounted: mounted, open: !!(panel && !panel.hidden), listening: listening, heat: heat, loud: loud, wax: panel ? panel.getAttribute('data-wax') : 'none',
-        meanY: mean / ys.length, maxY: max, level: window.QAudio ? window.QAudio.level : 0, fastLevel: window.QAudio ? window.QAudio.fastLevel : 0, reduced: reduced(), h: st.h, message: msgKey, badge: !!(badgeEl && badgeEl.firstChild && badgeEl.offsetParent !== null) };
+      var o = { mounted: mounted, open: !!(panel && !panel.hidden), listening: listening, heat: 0, loud: loud, wax: panel ? panel.getAttribute('data-wax') : 'none',
+        meanY: 0, maxY: 0, level: window.QAudio ? window.QAudio.level : 0, fastLevel: window.QAudio ? window.QAudio.fastLevel : 0, reduced: reduced(), h: st.h, message: msgKey, badge: !!(badgeEl && badgeEl.firstChild && badgeEl.offsetParent !== null),
+        style: cur ? cur.def.id : null, savedStyle: st.style, quietFor: quietFor, loudFor: loudFor, quietTotal: quietTotal, loudTotal: loudTotal,
+        inFullscreen: !!(panel && panel.parentNode && panel.parentNode !== document.body), picker: !!(pickRow && !pickRow.hidden) };
+      if (cur && typeof cur.def.stats === 'function') { try { var x = cur.def.stats(); Object.keys(x || {}).forEach(function (k) { if (!(k in { mounted: 1, open: 1, listening: 1, loud: 1, message: 1, badge: 1, style: 1 })) o[k] = x[k]; }); } catch (e) {} }
+      return o;
     },
     check: check
   };
+  /* ---------- style 1: the lava lamp (Chalkboard's lamp art; the wax floats while it is quiet and rests while it is loud) ---------- */
+  (function () {
+    var WARM = 5, COOL = 2.5;   // seconds of quiet to float the wax, seconds of loud to settle it
+    /* where each blob goes in the loud puddle, relative to its quiet spot (tx, ty, sx, sy, rotate) and how it bobs while quiet (bx, by, period s) */
+    var PUDDLE = [[0, 2, 1.06, 0.9, 0], [-10, 46, 1, 1, 0], [6, 82, 1, 1, 18], [8, 76, 1, 1, 0], [2, 26, 1, 1, -12]];
+    var BOB = [[2, -10, 9], [-4, -16, 7.5], [4, -8, 8.2], [4, -12, 6.8], [-4, -16, 10]];
+    var BLOBS = PUDDLE.map(function (q, i) { return { ph: i * 1.3 }; });
+    var svgEl = null, glowEl = null, blobEls = [], heat = 0, ys = BLOBS.map(function () { return 0; }), A = null;
+    register({
+      id: 'lava', name: 'Lava lamp', aspect: 0.4545,
+      messages: { warming: 'Nice and quiet. The wax is warming up.', float: 'Nice and quiet. The wax is floating.', settle: 'A little loud. The wax is resting.' },
+      mount: function (box, api) {
+        A = api; heat = 0; ys = BLOBS.map(function () { return 0; });
+        svgEl = api.art('lamp', 'lfl-', 'lf-art'); if (!svgEl) throw new Error('art');
+        blobEls = BLOBS.map(function (b, i) { return svgEl.querySelector('.wax-' + (i + 1)); }).filter(Boolean);
+        glowEl = svgEl.querySelector('.glow');
+        box.appendChild(svgEl);
+      },
+      update: function (level, s) {
+        var dt = s.dt;
+        if (s.listening) heat = clamp(heat + (s.loud ? -dt / COOL : dt / WARM), 0, 1);
+        else heat = clamp(heat - dt / (COOL * 2), 0, 1);
+        var lift = smooth(0.3, 0.85, heat), rm = s.reduced;
+        BLOBS.forEach(function (b, i) { var target = rm ? (lift > 0.5 ? 1 : 0) : lift; ys[i] = rm ? target : ys[i] + (target - ys[i]) * (1 - Math.exp(-dt * 1.6)); });
+        var wax = !s.listening ? 'idle' : s.loud ? 'settle' : lift > 0.5 ? 'float' : 'warming';
+        A.setData('wax', wax); A.say(wax);
+        blobEls.forEach(function (g, i) {
+          var y = ys[i], k = 1 - y, P = PUDDLE[i], B = BOB[i], bob = rm ? 0 : y * (0.5 - 0.5 * Math.cos(2 * Math.PI * s.t / B[2] + BLOBS[i].ph));
+          var tx = P[0] * k + B[0] * bob, ty = P[1] * k + B[1] * bob, sx = 1 + (P[2] - 1) * k, sy = 1 + (P[3] - 1) * k;
+          g.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) rotate(' + (P[4] * k).toFixed(2) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+        });
+        if (glowEl) glowEl.style.opacity = (rm ? (lift > 0.5 ? 1 : 0.3) : 0.3 + 0.7 * lift).toFixed(2);
+      },
+      unmount: function () { svgEl = glowEl = null; blobEls = []; A = null; },
+      stats: function () { var mean = 0, max = 0; ys.forEach(function (y) { mean += y; max = Math.max(max, y); }); return { heat: heat, meanY: mean / ys.length, maxY: max }; }
+    });
+  })();
+  /* styles a page set up before this file loaded */
+  if (pending && typeof pending.length === 'number') { try { Array.prototype.slice.call(pending).forEach(register); } catch (e) {} }
   check();
 })();
