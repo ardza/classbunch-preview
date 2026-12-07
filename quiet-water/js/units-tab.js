@@ -113,12 +113,13 @@
   }
   /* Unit id -> image path under quiet-water/ (usually assets/backgrounds/<id>.webp).
      Topic, Thinking and Both parts share the scene.
-     Water, custom units, and any unit not listed here stay on the coded water landscape. */
+     Water, custom units, and any unit not listed here use the 'water' scene (the painted water.webp from js/water-bg.js, coded landscape as fallback). */
   const UNIT_BACKGROUND_PATHS = {
     'g4-exploring-space': 'assets/backgrounds/g4-exploring-space.webp',
     'g5-the-american-west': 'assets/backgrounds/g5-the-american-west.webp',
     'g5-energy-and-electricity': 'assets/backgrounds/g5-energy-and-electricity.webp',
     'g3-plant-life': 'assets/backgrounds/g3-plant-life.webp',
+    'g4-geography': 'assets/backgrounds/g4-geography.webp',
   };
   function sceneFor(unitId) { return (unitId && UNIT_BACKGROUND_PATHS[unitId]) ? unitId : 'water'; }
   function registerMappedBackgrounds() {

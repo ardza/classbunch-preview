@@ -14,6 +14,10 @@ button{cursor:pointer}
   background:
     linear-gradient(90deg,#5FA05A 0 32%,#C9B07A 32% 68%,#5FA05A 68% 100%) bottom/100% 50% no-repeat,
     #8FC8EA}
+#stage[data-bg="g4-geography"]{
+  background:
+    linear-gradient(90deg,#5EBD4C 0 58%,#FDEAB2 58% 74.8%,#01BAFD 74.8% 100%) bottom/100% 50% no-repeat,
+    #3ABEFD}
 #stage[data-bg="water"]{
   background:
     linear-gradient(90deg,#5AA347 0 78.5%,#17588F 78.5% 100%) bottom/100% 50% no-repeat,

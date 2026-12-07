@@ -427,7 +427,8 @@
   const IMAGES = {};   // id -> { url, img, state: 'loading'|'ready'|'missing' }
   function imageState(id) { return (IMAGES[id] && IMAGES[id].state) || 'none'; }
   /* Image scene: cover-fit a preloaded 1920x1080 bitmap. If the file is missing, still loading, or fails,
-     draw the Water landscape instead so the stage never goes blank. Fetch first so a 404 does not log a console error. */
+     draw the Water scene (the painting when it is ready, otherwise the coded landscape) so the stage never goes blank.
+     Fetch first so a 404 does not log a console error. */
   function registerImage(id, url) {
     if (!id) return;
     const prev = IMAGES[id];
@@ -443,7 +444,7 @@
     register(id, function (c, t) {
       const img = rec.img;
       if (rec.state === 'ready' && img && img.naturalWidth > 0) { c.drawImage(img, 0, 0, W, H); return; }
-      drawLand(c, t);
+      (id !== 'water' ? SCENES.water : drawLand)(c, t);
     });
     setImageState(id, rec, 'loading');
     const opts = { cache: 'no-cache' };
@@ -472,7 +473,7 @@
      Image units use their colour only when imageState is 'ready'; while loading or after a
      failed/missing load the canvas draws Water, so the letterbox uses Water's colours.
      Clear it for Fun scenes, States, and the chooser so the default #7ec8f0 stays. */
-  const STAGE_EDGE_IDS = { water: 1, 'g4-exploring-space': 1, 'g5-the-american-west': 1, 'g5-energy-and-electricity': 1, 'g3-plant-life': 1 };
+  const STAGE_EDGE_IDS = { water: 1, 'g4-exploring-space': 1, 'g5-the-american-west': 1, 'g5-energy-and-electricity': 1, 'g3-plant-life': 1, 'g4-geography': 1 };
   function paintedStageBg(sceneId) {
     if (!sceneId || !STAGE_EDGE_IDS[sceneId]) return '';
     if (sceneId !== 'water' && imageState(sceneId) !== 'ready') return 'water';
