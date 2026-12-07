@@ -21,7 +21,13 @@
     closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); if (window.Balloons) Balloons.closePanel(); },
     scrollTop() { try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; const app = $('#app'); if (app) app.scrollTop = 0; } catch (e) {} },
     showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
-    openUnit(id) { if (this.running) this.leave(); if (window.Chapters) { if (id && Chapters.get(id)) Chapters.setCurrent(id); else if (!Chapters.current()) Chapters.setCurrent('water'); } this.data = Store.data(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); this.scrollTop(); },
+    openUnit(id) {
+      /* Gate every path (card, ?unit=, Chapters API, a saved last chapter) before the chapter loads, so a Free teacher never sees Premium words. */
+      const cid = (id && window.Chapters && Chapters.get(id)) ? id : ((window.Chapters && Chapters.current() && Chapters.current().id) || 'water');
+      if (Store.unitBlocked && Store.unitBlocked(cid, true)) { if (this.mode !== 'choose') this.showChooser(); return false; }
+      if (this.running) this.leave(); if (window.Chapters) { if (id && Chapters.get(id)) Chapters.setCurrent(id); else if (!Chapters.current()) Chapters.setCurrent('water'); } this.data = Store.data(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); this.scrollTop();
+      return true;
+    },
     openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
     funCfg() { return { goal: this.S.goal, mode: 'pause', paceMin: 60, chances: { common: 1, uncommon: 0, rare: 0 }, words: [], place() { return { x: 0, y: 0 }; }, seen: () => false }; },
     t,
@@ -29,11 +35,13 @@
     get classId() { return this.classes.current; },
     get className() { return (this.classes.list.find(c => c.id === this.classes.current) || {}).name || ''; },
     coll() { return Store.collection(this.classId); },
+    /* the words Quiet Time runs with: every word, or only the ones ticked in the word picker (units-tab.js sets App.wordFilter) */
+    playWords() { const f = this.wordFilter, all = this.data.words; if (typeof f !== 'function') return all; const w = all.filter(f); return w.length ? w : all; },
     wordById(id) { return this.data.words.find(w => w.id === id); },
     chances() { const c = this.S.chances, s = (c.common + c.uncommon + c.rare) || 1; return { common: c.common / s, uncommon: c.uncommon / s, rare: c.rare / s }; },
     cfg() {
       const coll = this.coll();
-      return { goal: this.S.goal, mode: this.S.loudMode, paceMin: this.S.paceMin, chances: this.chances(), words: this.data.words,
+      return { goal: this.S.goal, mode: this.S.loudMode, paceMin: this.S.paceMin, chances: this.chances(), words: this.playWords(),
         place: (w, present) => this.place(w, present), seen: id => !!coll[id] };
     },
     place(w, present) { return Scenes.placeOne(w, present); },
@@ -56,12 +64,20 @@
       try { await QAudio.startMic(this.S.deviceId); this.lastBlock = null; return true; }
       catch (e) { this.lastBlock = e.code || 'denied'; return false; }
     },
+    /* Fun scenes have their own switch. Units (and a stray start from the chooser) use the same chapter gate as openUnit. */
+    unitPlayBlocked(showDialog) {
+      if (this.isFun || this.mode === 'fun') return false;   // Fun scenes have their own switch; do not pass an empty unit id
+      const cid = (window.Chapters && Chapters.current() && Chapters.current().id) || 'water';
+      return !!(Store.unitBlocked && Store.unitBlocked(cid, showDialog));
+    },
     async start(mode) {
+      if (this.unitPlayBlocked(true)) return;
       if (mode === 'sim') QAudio.startSim();
       else { const ok = await this.connectMic(); if (!ok) { UI.showBlocked(this.lastBlock); return; } }
       this.enter();
     },
     enter() {
+      if (this.unitPlayBlocked(true)) return;
       this.running = true; this.paused = false;
       $('#app').dataset.screen = 'play'; UI.renderTopbar(); UI.syncOverlays(); UI.kickIdle();
       try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { this._wl = l; }).catch(() => {}); } catch (e) {}
@@ -161,13 +177,44 @@
     /* URL shortcuts: ?fun=lava or ?fun=monkeys opens that Fun scene, ?unit=water the water unit; ?demo=1 / ?mic=1 start right away
        (with neither, ?demo=1 / ?mic=1 start the water unit like before). No shortcut = the Units / Fun chooser. */
     const wantFun = params.get('fun'), auto = params.get('demo') === '1' ? 'sim' : params.get('mic') === '1' ? 'mic' : null;
-    if (wantFun && Hub.has('fun', wantFun)) App.openFun(wantFun);
-    else if (params.get('units') === '1' && window.Units) Units.openLibrary();
-    else if (params.get('unit') === 'states' && Hub.has('units', 'states')) States.open();
-    else if (params.get('unit') && window.Chapters && Chapters.get(params.get('unit'))) App.openUnit(params.get('unit'));
-    else if (auto || params.get('unit')) App.openUnit('water');
-    else App.showChooser();
-    if (auto) App.start(auto);
+    const openDeep = () => {
+      if (wantFun && Hub.has('fun', wantFun)) App.openFun(wantFun);
+      else if (params.get('units') === '1' && window.Units) Units.openLibrary();
+      else if (params.get('unit') === 'states' && Hub.has('units', 'states')) States.open();
+      else if (params.get('unit') && window.Chapters && Chapters.get(params.get('unit'))) App.openUnit(params.get('unit'));
+      else if (auto || params.get('unit')) App.openUnit('water');
+      else App.showChooser();
+      if (auto && (App.mode === 'units' || App.mode === 'fun')) App.start(auto);   // only if the unit or Fun scene actually opened
+    };
+    const A = window.MAAccounts;
+    const deep = !!(wantFun || auto || params.get('unit'));
+    const deepIsCustom = () => { const u = params.get('unit'); const ch = u && window.Chapters && Chapters.get(u); return !!(ch && ch.custom === true); };
+    if (deep && A && A.pending && typeof A.whenReady === 'function') {
+      /* While accounts load: stay on the chooser so a Free teacher never sees locked words. Then gate or auto-start.
+         If the server never answers or the load fails, it fails closed (modal, no words). */
+      App.showChooser();
+      let settled = false;
+      const failClosed = () => {
+        App.showChooser();
+        if (window.MAFeatures && typeof MAFeatures.showModal === 'function') MAFeatures.showModal('');
+      };
+      /* A tier list we can trust (Store.tiersKnown, the same test Store.unitBlocked uses for cards, deep links and App.openUnit). */
+      const hasTiers = () => Store.tiersKnown();
+      const finish = how => {
+        if (settled) return; settled = true;
+        /* No answer in time, or the load failed outright: chooser + modal, never open or play. */
+        if (how === 'timeout' || how === 'failed') { failClosed(); return; }
+        /* Loaded, but no confirmed account and no tier list: fail closed for units (a teacher's own unit and Fun still open). */
+        if (!wantFun && !deepIsCustom() && !hasTiers()) { failClosed(); return; }
+        openDeep();
+      };
+      A.whenReady().then(() => finish('ready'), () => finish('failed'));
+      setTimeout(() => finish('timeout'), 4000);
+    } else if (deep && window.MA_ACCOUNTS_ON && !A && !wantFun && !deepIsCustom()) {
+      /* Accounts are on for this page but accounts-sync.js is missing (blocked, 404, parse error): fail closed, same as a failed load. */
+      App.showChooser();
+      if (window.MAFeatures && typeof MAFeatures.showModal === 'function') MAFeatures.showModal('');
+    } else openDeep();
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.get('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
     requestAnimationFrame(raf);
   });

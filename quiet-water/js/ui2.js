@@ -141,7 +141,7 @@
     const body = el('div'); const m = UI.modal(t('wordWall'), body);
     function draw() {
       body.textContent = '';
-      const coll = A.coll(), words = A.data.words, seenN = words.filter(w => coll[w.id]).length;
+      const coll = A.coll(), words = A.playWords ? A.playWords() : A.data.words, seenN = words.filter(w => coll[w.id]).length;
       body.append(el('div', { class: 'wall-top' }, el('b', { text: t('spottedBy', { cls: A.className, a: seenN, b: words.length }) }), el('div', { class: 'progress' }, el('i', { style: `width:${words.length ? seenN / words.length * 100 : 0}%` })),
         el('label', { class: 'switch', style: 'margin:0' }, el('input', { type: 'checkbox', id: 'showAllDefs', checked: showAll ? 'checked' : null, onchange: e => { showAll = e.target.checked; draw(); } }), t('showAllDefs'))));
       const wall = el('div', { class: 'wall' });
@@ -375,12 +375,12 @@
     const v = $('#allView'), on = App.running && App.S.showAll;
     v.hidden = !on; if (!on) { UI._allKey = ''; return; }
     v.style.top = ($('#topbar').offsetHeight || 0) + 'px';
-    const key = JSON.stringify([UI.allZoom, App.S.lang, App.data]);
+    const key = JSON.stringify([UI.allZoom, App.S.lang, App.data, App.playWords ? App.playWords().length : 0]);
     if (UI._allKey === key) return; UI._allKey = key; buildAll(v);
   };
   function buildAll(v) {
     const A = App, st = v.scrollTop; v.textContent = ''; v.style.setProperty('--az', UI.allZoom);
-    const words = A.data.words;
+    const words = A.playWords ? A.playWords() : A.data.words;   // only the picked words when the word picker was used
     v.append(el('div', { class: 'all-head' }, el('b', { class: 'all-title', text: t('allWordsTitle', { n: words.length }) }),
       el('div', { class: 'row', style: 'margin:0' }, el('button', { class: 'btn sm', id: 'allZoomOut', 'aria-label': t('zoomOut'), onclick: () => { UI.allZoom = Math.max(0.6, +(UI.allZoom - 0.15).toFixed(2)); UI.syncAllView(); } }, 'A−'), el('button', { class: 'btn sm', id: 'allZoomIn', 'aria-label': t('zoomIn'), onclick: () => { UI.allZoom = Math.min(2.2, +(UI.allZoom + 0.15).toFixed(2)); UI.syncAllView(); } }, 'A+'),
         el('button', { class: 'btn pri sm', id: 'allOff', onclick: () => { A.S.showAll = false; A.save(); UI.syncOverlays(); UI.refreshSettings && UI.refreshSettings(true); } }, t('showAllOff')))));

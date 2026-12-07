@@ -1,10 +1,10 @@
 /* ==========================================================================
    QUIET TIME - CHAPTER 1: WATER - DEFAULT WORD LISTS   (edit me!)
    --------------------------------------------------------------------------
-   The Water unit is two lists on one scene: "Topic words" (water subject words)
-   is the default, and "Thinking words" (academic words) is a second chapter;
-   teachers pick it from Units. Each list is in A-Z order. The chapter ids
-   (water, water-p2) never change, so saved lists and links keep working.
+   The Water unit is ONE word list on one scene. Teachers open it from Units as
+   the combined chapter "water-both" (every word below, A-Z, no repeats). The two
+   lists below are where those words are written; their chapter ids (water,
+   water-p2) still load on their own, so saved lists and old links keep working.
 
    words  : one entry per vocabulary word.
      id      unique short id (letters, numbers, dashes)
@@ -15,7 +15,7 @@
      x, y    place on the single scene (0-1920 / 0-1080). Leave out for auto.
    ========================================================================== */
 window.WATER_DEFAULT = {
-  title: "Water - Topic words",
+  title: "Water",
   words: [
     { id: "aquifer", term: "aquifer", rarity: "rare", art: "aquifer", x: 620, y: 830,
       def: "An underground layer of rock or sand that holds water. People can pump it up through wells." },
@@ -55,7 +55,7 @@ window.WATER_DEFAULT = {
 };
 
 window.WATER_PART2_DEFAULT = {
-  title: "Water - Thinking words",
+  title: "Water",
   words: [
     { id: "access", term: "access", rarity: "common", art: "watertower", x: 1250, y: 300,
       def: "The chance or ability to get or use something, such as clean water." },
@@ -94,8 +94,8 @@ window.WATER_PART2_DEFAULT = {
 
 /* ==========================================================================
    CHAPTERS.  A chapter = a word list + a scene.
-   Water Topic words is the default. Water Thinking words uses the same scene.
-   Teachers pick a part from Units. To add another chapter (say "Space"):
+   "water" is the default chapter. Units opens every unit as one combined A-Z list
+   (<unit>-both, Water: water-both, built with Chapters.combine). To add another chapter (say "Space"):
      1. write  window.SPACE_DEFAULT = { title, words:[{id,term,def,rarity,art,x,y}, ...] }
      2. register it:   Chapters.add({ id:'space', name:'Space', scene:'space', data: window.SPACE_DEFAULT });
      3. add a scene:   Scenes.register('space', function (ctx, t) { ...draw 1920x1080... });
@@ -113,8 +113,21 @@ window.WATER_PART2_DEFAULT = {
     all() { return Object.keys(list).map(k => list[k]); },
     current() { return list[cur] || list.water; },
     setCurrent(id) { if (list[id]) cur = id; },
-    remove(id) { if (id === 'water' || id === 'water-p2') return; delete list[id]; if (cur === id) cur = 'water'; }   // used when a teacher deletes their own unit
+    /* One A-Z list from several word lists: a word that appears again (any capitals) is kept once, the FIRST time it is seen,
+       with everything it carries (definition, example, picture, place). Sorted A-Z ignoring capitals and accents. Works on
+       word objects ({ term }) and on [term, def, example] pairs. */
+    combine(lists) {
+      const term = w => String((w && (Array.isArray(w) ? w[0] : w.term)) || '');
+      const seen = new Set(), out = [];
+      for (const l of lists || []) for (const w of l || []) {
+        const k = term(w).trim().toLowerCase();
+        if (!k || seen.has(k)) continue;
+        seen.add(k); out.push(w);
+      }
+      return out.sort((a, b) => term(a).localeCompare(term(b), 'en', { sensitivity: 'base' }));
+    },
+    remove(id) { if (id === 'water' || id === 'water-p2' || id === 'water-both') return; delete list[id]; if (cur === id) cur = 'water'; }   // used when a teacher deletes their own unit
   };
-  window.Chapters.add({ id: 'water', name: 'Water - Topic words', scene: 'water', data: window.WATER_DEFAULT });
-  window.Chapters.add({ id: 'water-p2', name: 'Water - Thinking words', scene: 'water', data: window.WATER_PART2_DEFAULT });
+  window.Chapters.add({ id: 'water', name: 'Water', scene: 'water', data: window.WATER_DEFAULT });
+  window.Chapters.add({ id: 'water-p2', name: 'Water', scene: 'water', data: window.WATER_PART2_DEFAULT });
 })();

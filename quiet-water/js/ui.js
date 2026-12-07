@@ -255,13 +255,13 @@
   };
 
   /* ---------- start screen ---------- */
-  /* "Chapter: Water - Topic words" / "Chapter: Grade 3: Helping Others - Thinking words" / a teacher's own unit. Names only, never unit numbers. */
+  /* "Chapter: Water" / "Chapter: Grade 3: Helping Others" / a teacher's own unit. Names only, never unit numbers or part labels. */
   UI.chapterLine = function () {
     const ch = Chapters.current();
     let name;
     if (I18N.dicts.en['chapter_' + ch.id]) name = t('chapter_' + ch.id);
     else if (ch.custom) name = ch.name;
-    else if (ch.unitName) name = t('gradeUnitName', { g: ch.grade, name: ch.unitName + ' - ' + t(ch.part === 'both' ? 'partBoth' : 'part' + ch.part) });
+    else if (ch.unitName) name = t('gradeUnitName', { g: ch.grade, name: ch.unitName });
     else name = ch.name;
     return t('chapterLabel', { name });
   };
@@ -286,7 +286,10 @@
       el('h1', { text: t('appTitle') }),
       el('div', { class: 'chapter-line', id: 'chapterStart', text: UI.chapterLine() }),
       el('p', { class: 'sub', text: t('appSub') }),
-      el('div', { class: 'unit-title', text: A.data.title }),
+      (() => {   // after the word picker (units-tab.js): "Using 12 of 33 words" + Change words, on the same row as the title so Start stays on screen
+        const title = el('div', { class: 'unit-title', text: A.data.title }), note = window.Units && Units.pickNote ? Units.pickNote() : null;
+        return note ? el('div', { class: 'unit-row' }, title, note) : title;
+      })(),
       el('p', { class: 'journey', text: t('journeyHint') }),
       preview,
       el('button', { class: 'big', id: 'startBtn', onclick: () => A.start('mic') }, '▶ ' + t('start')),

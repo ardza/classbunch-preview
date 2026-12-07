@@ -28,8 +28,74 @@
     return false;
   }
 
+  /* Chapter id -> admin-console switch. Water (water, water-p2, water-both) uses qt-water;
+     other built-in units use qt-unit-<id> for every part, including <unit>-both. Custom units have no unit switch.
+     The saved console tier is read by editBlocked / MAFeatures (never hard-coded Free or Premium here). */
+  function unitKey(id) {
+    if (id === 'water' || id === 'water-p2' || id === 'water-both') return 'qt-water';
+    const m = /^(g[345]-[a-z0-9-]+?)(?:-(?:1|2|both))?$/.exec(id || '');
+    if (m && m[1] !== 'g5-water') return 'qt-unit-' + m[1];
+    return '';
+  }
+
+  /* true when this chapter must not open or play. Only a real teacher-made chapter (ch.custom === true) skips the unit switch.
+     A custom- prefix alone, an unmapped built-in, or a missing id all fail closed. */
+  /* Do we have a tier list we can trust for the unit switches? Without one, accounts-sync falls back to the shipped catalog, where every unit is Free,
+     so a unit the console set to Premium would open. Trusted = the server named this person this page load (A.confirmed), or a switch list was saved
+     (from the server now or earlier, ma:accounts:flags). A page with no accounts layer at all (plain site / preview) has nothing to gate, so it is "known".
+     But a page that says accounts are on (window.MA_ACCOUNTS_ON) and has no window.MAAccounts means accounts-sync.js did not load: that is not trusted. */
+  function tiersKnown() {
+    const A = window.MAAccounts;
+    if (!A) return !window.MA_ACCOUNTS_ON;
+    if (A.confirmed === true) return true;
+    try { const f = JSON.parse(localStorage.getItem('ma:accounts:flags') || 'null'); return !!(f && typeof f === 'object' && !Array.isArray(f) && Object.keys(f).length); } catch (e) { return false; }
+  }
+  function modalFor(showDialog, key) { if (showDialog) { const F = window.MAFeatures; if (F && typeof F.showModal === 'function') F.showModal(key || ''); } }
+
+  function unitBlocked(id, showDialog) {
+    if (!id) { modalFor(showDialog); return true; }
+    const ch = window.Chapters && typeof Chapters.get === 'function' && Chapters.get(id);
+    if (ch && ch.custom === true) return false;
+    const key = unitKey(id);
+    /* One gate for cards, deep links, App.openUnit and start: no trusted tier list (still loading, failed, or accounts script missing) = blocked. */
+    if (key && !tiersKnown()) { modalFor(showDialog); return true; }
+    if (key) return editBlocked(!!showDialog, key);
+    if (showDialog) { const F = window.MAFeatures; if (F && typeof F.showModal === 'function') F.showModal(''); }
+    return true;
+  }
+
+  /* One-list cards open <unit>-both. If that chapter has no saved edits but the old part ids do
+     (water / water-p2, or <unit>-1 / -2), copy them into -both: merge in part order (a part with no saved
+     edits uses its default words) and dedupe the same way Chapters.combine does. Old keys are left in place. Safe to run again (skips
+     when -both already has a saved list). */
+  function migratePartEdits() {
+    if (!window.Chapters || typeof Chapters.all !== 'function' || typeof Chapters.combine !== 'function') return;
+    Chapters.all().forEach(ch => {
+      const both = ch && ch.id;
+      if (!both || !/-both$/.test(both)) return;
+      const bothKey = Store.dataKey(both);
+      const have = read(bothKey, null);
+      if (have && Array.isArray(have.words)) return;
+      const parts = both === 'water-both' ? ['water', 'water-p2'] : [both.replace(/-both$/, '-1'), both.replace(/-both$/, '-2')];
+      const saved = parts.map(id => {
+        const d = read(Store.dataKey(id), null);
+        return (d && Array.isArray(d.words)) ? Store.migrate(d).words : null;
+      });
+      if (!saved.some(Boolean)) return;
+      /* a part nobody edited keeps its shipped words, so a one-part edit does not shrink the unit */
+      const lists = saved.map((w, i) => {
+        if (w) return w;
+        const pc = Chapters.get(parts[i]);
+        return (pc && pc.data && Array.isArray(pc.data.words)) ? clone(pc.data.words) : [];
+      });
+      const words = Chapters.combine(lists);
+      const title = (ch.data && ch.data.title) || ch.name || '';
+      write(bothKey, Store.migrate({ title, words }));
+    });
+  }
+
   const Store = {
-    GOALS, PACES, DEF_SETTINGS, editBlocked,
+    GOALS, PACES, DEF_SETTINGS, editBlocked, unitKey, unitBlocked, tiersKnown, migratePartEdits,
     settings() {
       const s = Object.assign(clone(DEF_SETTINGS), read(K.settings, {}));
       if ('scene' in s) { delete s.scene; write(K.settings, s); }   // migrate: old builds stored a scene choice
@@ -44,8 +110,9 @@
     defaultData() { return Store.migrate(clone(window.Chapters ? window.Chapters.current().data : window.WATER_DEFAULT)); },
     migrate(d) {
       if (!d || typeof d !== 'object') return d;
-      const fallback = (window.Chapters && Chapters.current().data && Chapters.current().data.title) || 'Water - Topic words';
-      const out = { title: d.title || fallback, words: [] };
+      const fallback = (window.Chapters && Chapters.current().data && Chapters.current().data.title) || 'Water';
+      /* the old part labels (" - Topic words" / " - Thinking words" / " - Both parts") are gone: a title saved with one keeps just the unit name */
+      const out = { title: String(d.title || fallback).replace(/ - (Topic words|Thinking words|Both parts)$/, ''), words: [] };
       for (const w of (d.words || [])) {
         if (!w) continue;
         const copy = Object.assign({}, w);

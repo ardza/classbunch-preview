@@ -1,21 +1,26 @@
 /* The first screen of Quiet Time: a simple chooser with two big buttons, "Units" and "Fun".
-   Units opens the Unit Library (browse by grade, pick a part, or make your own). Fun is a small registry:
+   Units opens the Unit Library (browse by grade, open a unit's word list, or make your own). Fun is a small registry:
      Hub.register('fun', { id: 'bubbles', name: 'Bubbles', blurb: '...', icon: '<svg>…</svg>', open() { App.openFun('bubbles'); } })
    A category with an open() handler (Units) runs that; with ONE item it opens it straight away; with several it opens a small list. */
 (function () {
   const $ = s => document.querySelector(s);
   const t = (k, v) => I18N.t(k, v);
   const el = (...a) => UI.el(...a);
+  const waterN = (() => {
+    const a = (window.WATER_DEFAULT && WATER_DEFAULT.words) || [];
+    const b = (window.WATER_PART2_DEFAULT && WATER_PART2_DEFAULT.words) || [];
+    return (window.Chapters && Chapters.combine) ? Chapters.combine([a, b]).length : a.length + b.length;
+  })();
   Object.assign(I18N.dicts.en, {
     chooseTitle: 'What would you like to do?', catUnits: 'Units', catFun: 'Fun',
-    catUnitsBlurb: 'Browse every unit by grade, pick topic words, thinking words or both, or make your own.', catFunBlurb: 'Fun scenes that react to the noise in the room.',
+    catUnitsBlurb: 'Browse every unit by grade, or make your own.', catFunBlurb: 'Fun scenes that react to the noise in the room.',
     backChoose: 'Back to choose', chooseShort: 'Choose', pickOne: 'Pick one', lavaName: 'Lava Lamp',
     lavaBlurb: 'A glowing lamp that floats while it is quiet and settles when it is loud.',
     lavaSub: 'The wax starts cold at the bottom. After about 10 seconds of quiet it warms up and the blobs float up. Get loud and it cools and settles again.',
-    lampColors: 'Lamp colors', waterName: 'Water - Topic words', waterBlurb: 'Topic words: 17 water words with big definitions.', waterP2Name: 'Water - Thinking words', waterP2Blurb: 'Thinking words: 16 water words with big definitions.'
+    lampColors: 'Lamp colors', waterName: 'Water', waterBlurb: waterN + ' water words with big definitions.'
   });
-  Object.assign(I18N.dicts.es, { catUnits: 'Unidades', catFun: 'Diversión', catUnitsBlurb: 'Mira todas las unidades por grado, elige las palabras del tema, las palabras para pensar o ambas, o crea la tuya.', backChoose: 'Volver a elegir', chooseTitle: '¿Qué quieres hacer?', chooseShort: 'Elegir', waterName: 'Agua - palabras del tema', waterBlurb: 'Palabras del tema: 17 palabras del agua con definiciones grandes.', waterP2Name: 'Agua - palabras para pensar', waterP2Blurb: 'Palabras para pensar: 16 palabras del agua con definiciones grandes.' });
-  Object.assign(I18N.dicts.fr, { catUnits: 'Unités', catFun: 'Amusement', catUnitsBlurb: 'Parcourez toutes les unités par niveau, choisissez les mots du thème, les mots de réflexion ou les deux, ou créez la vôtre.', backChoose: 'Retour au choix', chooseTitle: 'Que voulez-vous faire ?', chooseShort: 'Choisir', waterName: 'Eau - mots du thème', waterBlurb: 'Mots du thème : 17 mots sur l\'eau avec de grandes définitions.', waterP2Name: 'Eau - mots de réflexion', waterP2Blurb: 'Mots de réflexion : 16 mots sur l\'eau avec de grandes définitions.' });
+  Object.assign(I18N.dicts.es, { catUnits: 'Unidades', catFun: 'Diversión', catUnitsBlurb: 'Mira todas las unidades por grado o crea la tuya.', backChoose: 'Volver a elegir', chooseTitle: '¿Qué quieres hacer?', chooseShort: 'Elegir', waterName: 'Agua', waterBlurb: waterN + ' palabras del agua con definiciones grandes.' });
+  Object.assign(I18N.dicts.fr, { catUnits: 'Unités', catFun: 'Amusement', catUnitsBlurb: 'Parcourez toutes les unités par niveau ou créez la vôtre.', backChoose: 'Retour au choix', chooseTitle: 'Que voulez-vous faire ?', chooseShort: 'Choisir', waterName: 'Eau', waterBlurb: waterN + ' mots sur l\'eau avec de grandes définitions.' });
 
   const SVG_UNITS = '<svg viewBox="0 0 200 160" aria-hidden="true" focusable="false"><path d="M100 14C100 14 58 66 58 96a42 42 0 0 0 84 0C142 66 100 14 100 14Z" fill="#7fd6ff" stroke="#fff" stroke-width="6"/><path d="M78 100a22 22 0 0 0 20 22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/><path d="M16 138Q40 154 64 138Q100 122 136 138Q160 154 184 138" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/></svg>';
   const SVG_BOOK = '<svg viewBox="0 0 200 160" aria-hidden="true" focusable="false"><defs><linearGradient id="bookL" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f7fcff"/><stop offset="1" stop-color="#d7eefc"/></linearGradient><linearGradient id="bookR" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#cfe8fa"/><stop offset="1" stop-color="#f7fcff"/></linearGradient></defs><path d="M6 30L96 4L96 160L4 146Z" fill="url(#bookL)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M104 4L194 30L196 146L104 160Z" fill="url(#bookR)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M96 4Q100 18 104 4L104 160L96 160Z" fill="#7fd6ff" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/><path d="M28 46L86 32M26 68L86 54M24 90L86 76M24 112L82 98M26 134L78 122" fill="none" stroke="#5a8eb0" stroke-width="3.2" stroke-linecap="round" opacity=".55"/><path d="M114 32L172 46M114 54L174 68M114 76L176 90M118 98L174 112M122 122L172 134" fill="none" stroke="#5a8eb0" stroke-width="3.2" stroke-linecap="round" opacity=".55"/><path d="M97 4L107 4L107 50L102 40L97 50Z" fill="#ffd23f" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>';
