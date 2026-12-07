@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Page not found · Mrs. Ardagna's Classroom</title>
+<title>Page not found · ClassBunch™</title>
 <meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
-<meta name="theme-color" content="#0E6F78">
+<meta name="theme-color" content="#0B2559">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="shortcut icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
+@font-face{font-family:"Nunito Sans";font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/nunito-sans-800.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/inter-var.woff2) format("woff2")}
 :root{
-  --bg:#FFF6E6; --bg2:#FFEBCB; --ink:#26243A; --muted:#575570; --card:#FFFFFF; --line:#EBD9BC;
-  --teal:#0E6F78; --teal-d:#0A545B; --teal-l:#D9F1F0; --coral:#B83A25; --coral-l:#FFE1DA; --sun:#FFC94A; --sun-l:#FFF0C2;
-  --g1:#FFE2A8; --g2:#CFEFEC; --hdr:#FFF9EFEE;
-  --radius:1.1rem; --shadow:0 .15rem 0 #E5CFA9, 0 .6rem 1.4rem #6B4E1A22;
-  --font:ui-rounded,"Nunito","Avenir Next Rounded","Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+  --bg:#FFF9E8; --bg2:#FFF1C9; --ink:#0B2559; --muted:#4A5675; --card:#FFFFFF; --line:#E6DFCC;
+  --teal:#0B2559; --teal-d:#0B2559; --teal-l:#E3E8FF; --coral:#C62828; --coral-l:#FFE3E2; --sun:#FFD84D; --sun-l:#FFF3C4;
+  --g1:#FFF1C2; --g2:#E3E8FF; --hdr:#FFF9E8EE;
+  --radius:1.1rem; --shadow:0 .15rem 0 #E6DFCC, 0 .6rem 1.4rem #0B255918;
+  --font:"Inter",ui-rounded,"Nunito","Avenir Next Rounded","Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
   --on-bg:var(--ink); --on-bg-muted:var(--muted); --on-bg-accent:var(--teal-d); --on-bg-coral:var(--coral); --on-bg-link:var(--teal-d);
   --on-hdr:var(--ink); --on-hdr-muted:var(--muted); --hdr-line:var(--line);
   --hero-wash:transparent; --footer-wash:transparent;
@@ -90,7 +92,7 @@ a{color:var(--teal-d)}
 
 .site-header{background:var(--hdr);border-bottom:.12rem solid var(--hdr-line)}
 .nav{display:flex;align-items:center;max-width:110rem;margin:0 auto;padding:.55rem 1.2rem}
-.brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:900;font-size:1.15rem;color:var(--on-hdr);text-decoration:none;line-height:1.2;min-height:44px}
+.brand{display:inline-flex;align-items:center;gap:.6rem;font-family:"Nunito Sans","Inter",ui-rounded,system-ui,sans-serif;font-weight:800;font-size:1.15rem;color:var(--on-hdr);text-decoration:none;line-height:1.2;min-height:44px}
 .brand-mark{width:2rem;height:2rem;border-radius:.55rem;overflow:hidden;flex:none;display:block}
 .brand-mark svg{display:block;width:100%;height:100%}
 
@@ -153,7 +155,7 @@ h1{margin:.15rem 0 .45rem;font-size:clamp(2rem,5.2vw,2.85rem);line-height:1.1;co
 <a class="skip" href="#main">Skip to the page</a>
 <header class="site-header">
   <nav class="nav" aria-label="Site">
-    <a class="brand" href="/"><span class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#0E6F78"/><path d="M32 17c-5-4-15-2-15 9 0 11 8 22 15 22s15-11 15-22c0-11-10-13-15-9z" fill="#F2593F"/><path d="M32 17c0-5 2-9 7-11-1 5-3 8-7 11z" fill="#FFC94A"/><path d="M24 30c0-3 2-5 5-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg></span><span>Mrs. Ardagna's Classroom</span></a>
+    <a class="brand" href="/"><span>ClassBunch™</span></a>
   </nav>
 </header>
 <main id="main">
@@ -308,7 +310,7 @@ h1{margin:.15rem 0 .45rem;font-size:clamp(2rem,5.2vw,2.85rem);line-height:1.1;co
   </div>
 </main>
 <footer class="site-footer">
-  <p><span>Mrs. Ardagna's Classroom</span><span class="sep"> · </span><span>Free classroom tools</span></p>
+  <p><span>ClassBunch™</span><span class="sep"> · </span><span>Free classroom tools</span></p>
 </footer>
 </body>
 </html>

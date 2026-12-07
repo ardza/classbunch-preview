@@ -1,5 +1,5 @@
 /* math-levels.js
-   Mrs. Ardagna's Classroom: grade levels (K and grades 1-8) for every math game. One shared table, no network.
+   ClassBunch™: grade levels (K and grades 1-8) for every math game. One shared table, no network.
    Works in a browser (window.MAMathLevels) and in Node (require), so tests can sample it.
 
    Why: the teacher calls on a student and the student answers out loud, in their head. So every grade keeps the

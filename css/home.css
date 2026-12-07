@@ -1,0 +1,50 @@
+/* ClassBunch™ public homepage (welcome/). Brand board: ivory, navy, red, periwinkle, yellow; Nunito Sans headings, Inter body. 16px+ text. */
+.home{background:#FFF9E8;color:#0B2559;font-family:var(--font)}
+.home a{color:#0B2559}
+.home-head{position:sticky;top:0;z-index:20;background:#FFF9E8F2;border-bottom:2px solid #E6DFCC}
+.home-head .in{display:flex;align-items:center;gap:.6rem 1.6rem;flex-wrap:wrap;max-width:80rem;margin:0 auto;padding:.6rem 1.2rem}
+.home-logo{display:inline-flex;min-height:44px;align-items:center}
+.home-logo img{display:block;height:3rem;width:auto}
+.home-nav{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;margin-right:auto}
+.home-nav a{font-weight:600;font-size:1rem;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.home-nav a:hover{text-decoration:underline}
+.hbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.6rem 1.5rem;border-radius:999px;font:700 1.1rem/1.15 var(--font);text-decoration:none;border:2px solid transparent;cursor:pointer}
+.hbtn.red{background:#D32F2F;color:#fff;border-color:#B71C1C;box-shadow:0 .2rem 0 #8E1414}
+.hbtn.red:hover{background:#B71C1C}
+.hbtn.peri{background:#8C9EFF;color:#0B2559;border-color:#8C9EFF;box-shadow:0 .2rem 0 #6F82E6}
+.hbtn.peri:hover{background:#A9B7FF}
+.hbtn.outline{background:#fff;color:#0B2559;border-color:#0B2559;font-size:1rem;min-height:44px;padding:.45rem 1.2rem}
+.hbtn.navy{background:#0B2559;color:#FFF9E8;font-size:1rem;min-height:44px;padding:.45rem 1.2rem}
+.home main{max-width:80rem;margin:0 auto;padding:0 1.2rem 3rem}
+.home h1,.home h2,.home h3{font-family:var(--font-head);font-weight:800;color:#0B2559;letter-spacing:-.01em}
+.hero{display:grid;grid-template-columns:minmax(18rem,5fr) minmax(0,6fr);gap:2rem;align-items:center;padding:2.5rem 0 2rem}
+.hero h1{font-size:clamp(2.2rem,4.6vw,3.6rem);line-height:1.08;margin:0 0 1rem}
+.hero p{font-size:1.15rem;line-height:1.5;margin:0 0 1.4rem;max-width:34rem}
+.ctas{display:flex;flex-wrap:wrap;gap:.8rem 1rem}
+.hero .small{font-size:1rem;margin:1rem 0 0}
+.shot{margin:0;padding:.6rem;background:#0B2559;border-radius:1.3rem;box-shadow:0 .5rem 1.6rem #0B255930}
+.shot img{display:block;width:100%;height:auto;border-radius:.8rem}
+.together{padding:1.5rem 0 1rem;scroll-margin-top:5rem}
+.together > h2{text-align:center;font-size:clamp(1.7rem,3.4vw,2.4rem);margin:0 0 1.4rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));gap:1rem}
+.card{background:#fff;border:2px solid #E6DFCC;border-radius:1.1rem;padding:.9rem .9rem 1.1rem;border-top:.45rem solid #0B2559;scroll-margin-top:5rem}
+.card:nth-child(2){border-top-color:#8C9EFF}.card:nth-child(3){border-top-color:#E53935}.card:nth-child(4){border-top-color:#FFD84D}.card:nth-child(5){border-top-color:#0B2559}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:top left;border-radius:.7rem;border:2px solid #E6DFCC;margin:0 0 .8rem}
+.card h3{font-size:1.35rem;margin:0 0 .4rem}
+.card p{font-size:1rem;line-height:1.5;margin:0}
+.card.big{grid-column:span 2}
+@media (max-width:760px){.card.big{grid-column:auto}}
+.proj{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.6rem;align-items:center;background:#0B2559;color:#FFF9E8;border-radius:1.4rem;padding:1.6rem;margin:2rem 0}
+.proj h2{color:#FFD84D;font-size:clamp(1.6rem,3vw,2.2rem);margin:0 0 .6rem}
+.proj p,.proj li{font-size:1.1rem;line-height:1.5}
+.proj ul{margin:.6rem 0 0;padding-left:1.2rem}
+.proj img{display:block;width:100%;height:auto;border-radius:.9rem}
+.plain{background:#fff;border:2px solid #E6DFCC;border-radius:1.1rem;padding:1.2rem 1.4rem;margin:1rem 0;scroll-margin-top:5rem}
+.plain h2{font-size:1.6rem;margin:0 0 .4rem}
+.plain p{font-size:1.05rem;line-height:1.5;margin:.3rem 0}
+.links{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;padding:0;margin:.4rem 0 0;list-style:none}
+.links a{font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.home-foot{border-top:2px solid #E6DFCC;padding:1.2rem;text-align:center;font-size:1rem}
+@media (max-width:860px){.hero,.proj{grid-template-columns:1fr}.home-nav{order:3;width:100%}}
+.home-foot .legal-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem 1.3rem;margin:.6rem 0 0}
+.home-foot .legal-links a{font-size:max(16px,1rem);font-weight:700;color:#0B2559;display:inline-block;padding:.3rem 0;min-height:24px;line-height:1.3}

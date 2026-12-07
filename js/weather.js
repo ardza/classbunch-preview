@@ -1,6 +1,6 @@
 /* Today's weather for the dashboard. One of the outside requests this site can make:
      GET https://api.open-meteo.com/v1/forecast?...   (free, no account, no API key, no cookies, no tracking)
-   It sends only El Cajon's fixed coordinates, nothing about Mrs. Ardagna or her students.
+   It sends only El Cajon's fixed coordinates, nothing about the teacher or the students.
    The answer is cached in localStorage for 30 minutes; offline or on error the widget says "Weather unavailable"
    (or shows the last answer, marked with when it was updated). To change the place, edit PLACE below. */
 (function (root) {

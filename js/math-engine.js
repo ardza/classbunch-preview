@@ -1,5 +1,5 @@
 /* math-engine.js
-   Mrs. Ardagna's Classroom: math problem generator (pure JavaScript, no network, no AI).
+   ClassBunch™: math problem generator (pure JavaScript, no network, no AI).
    Every problem is BUILT from numbers, so the answer is always right.
    Works in a browser (window.MathEngine) and in Node (require). */
 (function (root, factory) {

@@ -1,6 +1,6 @@
 /* ===========================================================================================
    SCHOOL CALENDAR DATA: this is the one file to edit when the district changes a date.
-   (Mrs. Ardagna can also fix any date in the page itself: Countdown page > "Edit dates".
+   (A teacher can also fix any date in the page itself: Countdown page > "Edit dates".
     When you are signed in, those edits are saved to your account so they follow you. When you are signed out, they stay on this device. They never change this file.)
 
    District: Cajon Valley Union School District, El Cajon, California (cajonvalley.net)

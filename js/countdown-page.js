@@ -24,7 +24,7 @@
     $('#cdpToday').textContent = 'Today is ' + longDate(lastToday) + ' (Pacific time).';
     CV.render($('#bigBlocks'), res, { compact: false });
     renderProgress(); renderBreaks(); renderHolidays(); renderMine(); renderMineBlocks(); renderSource();
-    document.title = 'Countdown · ' + (window.MATeacher ? MATeacher.school() : "Mrs. Ardagna's Classroom");
+    document.title = 'Countdown · ' + (window.MATeacher ? MATeacher.school() : "ClassBunch™");
   }
   function renderProgress() {
     var box = $('#progress'); box.textContent = '';

@@ -1,4 +1,4 @@
-/* Mrs. Ardagna's classroom dashboard: a customizable widget board.
+/* ClassBunch classroom dashboard: a customizable widget board.
    Plain JavaScript, no libraries. Typed content is saved in localStorage, and to the teacher's account when signed in so it can follow them.
    Optional network requests: the weather widget (js/weather.js) and the school lunch widget (js/lunch.js). */
 (function () {
@@ -194,7 +194,7 @@
     }
     if (mi !== lastMinute) {
       lastMinute = mi;
-      document.title = h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'AM' : 'PM') + ' · ' + (window.MATeacher ? MATeacher.school() : "Mrs. Ardagna's Classroom");
+      document.title = h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'AM' : 'PM') + ' · ' + (window.MATeacher ? MATeacher.school() : "ClassBunch™");
       updateCountdowns(); maybeRefreshWeather(); maybeRefreshLunch();
     }
     updateTimers();

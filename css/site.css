@@ -1,13 +1,16 @@
-/* Mrs. Ardagna's Classroom: shared site styles (dashboard + nav + footer). No external fonts or files. */
+/* ClassBunch™: shared site styles (dashboard + nav + footer). Brand fonts are self-hosted in /fonts (no external requests). */
+@font-face{font-family:"Nunito Sans";font-style:normal;font-weight:800;font-display:swap;src:url(../fonts/nunito-sans-800.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 800;font-display:swap;src:url(../fonts/inter-var.woff2) format("woff2")}
 :root{
-  --bg:#FFF6E6; --bg2:#FFEBCB; --ink:#26243A; --muted:#575570; --card:#FFFFFF; --line:#EBD9BC;
-  --teal:#0E6F78; --teal-d:#0A545B; --teal-l:#D9F1F0; --coral:#B83A25; --coral-l:#FFE1DA; --sun:#FFC94A; --sun-l:#FFF0C2; --mint-l:#D8F3DF; --blue-l:#DCEBFF; --pink-l:#FFDDEA;
-  --g1:#FFE2A8; --g2:#CFEFEC; --hdr:#FFF9EFEE; --count:#5B3FA8; --count-b:var(--count-b); --wx:#1B8FB5; --deep:#1D3F8F; --past:#F1ECE0; --wash:var(--bg);
-  --radius:1.1rem; --shadow:0 .15rem 0 #E5CFA9, 0 .6rem 1.4rem #6B4E1A22;
-  --font:ui-rounded,"Nunito","Avenir Next Rounded","Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+  --bg:#FFF9E8; --bg2:#FFF1C9; --ink:#0B2559; --muted:#4A5675; --card:#FFFFFF; --line:#E6DFCC;
+  --teal:#0B2559; --teal-d:#0B2559; --teal-l:#E3E8FF; --coral:#C62828; --coral-l:#FFE3E2; --sun:#FFD84D; --sun-l:#FFF3C4; --mint-l:#D8F3DF; --blue-l:#DCEBFF; --pink-l:#FFDDEA;
+  --g1:#FFF1C2; --g2:#E3E8FF; --hdr:#FFF9E8EE; --count:#5B3FA8; --count-b:var(--count-b); --wx:#1B8FB5; --deep:#1D3F8F; --past:#F1ECE0; --wash:var(--bg);
+  --radius:1.1rem; --shadow:0 .15rem 0 #E6DFCC, 0 .6rem 1.4rem #0B255918;
+  --font:"Inter",ui-rounded,"Nunito","Avenir Next Rounded","Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
   --on-bg:var(--ink); --on-bg-muted:var(--muted); --on-bg-accent:var(--teal-d); --on-bg-coral:var(--coral); --on-bg-link:var(--teal-d);
   --on-hdr:var(--ink); --on-hdr-muted:var(--muted); --hdr-line:var(--line);
   --hero-wash:transparent; --footer-wash:transparent;
+  --font-head:"Nunito Sans","Inter",ui-rounded,system-ui,-apple-system,sans-serif; --brand-red:#E53935; --brand-peri:#8C9EFF; --brand-yellow:#FFD84D;
 }
 *{box-sizing:border-box}
 html{font-size:clamp(16px,calc(.55vw + .6vh + 6px),26px);-webkit-text-size-adjust:100%}
@@ -39,7 +42,14 @@ a{color:var(--teal-d)}
 .site-header{position:sticky;top:0;z-index:30;background:var(--hdr);backdrop-filter:blur(8px);border-bottom:.12rem solid var(--hdr-line)}
 .nav{display:flex;align-items:center;gap:.6rem 1.4rem;flex-wrap:wrap;max-width:110rem;margin:0 auto;padding:.55rem 1.2rem}
 .brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:900;font-size:1.15rem;color:var(--on-hdr);text-decoration:none}
-.brand-mark{width:2rem;height:2rem;border-radius:.55rem;background:url(../icon.svg) center/cover}
+.brand-mark{width:2rem;height:2rem;border-radius:.55rem;background:url(../images/brand/pencil.svg) center/86% no-repeat,var(--brand-navy,#0B2559);flex:none}
+/* ClassBunch™ wordmark: "Class" red, "Bunch" navy, yellow pencil, ™ (interim SVG until Chalkboard's final files). Shown while no teacher
+   name is set (html.cb-brand, set by js/teacher-name.js). The text stays in the page for screen readers, titles and the name swap. */
+.brand{font-family:var(--font-head);font-weight:800;letter-spacing:-.01em}
+.cb-brand .brand-mark{display:none}
+.cb-brand .nav .brand > span:last-child{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0}
+.cb-brand .nav .brand::after{content:"";display:block;width:10.5rem;height:2.8rem;background:url(../images/brand/classbunch-wordmark.svg) left center/contain no-repeat}
+h1,h2{font-family:var(--font-head)}
 .nav-links{flex:1 1 22rem;display:flex;align-items:center;gap:.9rem 1rem;list-style:none;margin:0 auto 0 0;padding:0;flex-wrap:wrap}
 .nav-links a{color:var(--on-hdr);text-decoration:none;font-weight:800;padding:.4rem .2rem;border-bottom:.2rem solid transparent}
 .nav-links a:hover{border-bottom-color:var(--sun)}
