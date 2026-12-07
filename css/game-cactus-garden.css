@@ -8,3 +8,36 @@
 .cg-piece{margin:0;font-size:clamp(1.15rem,1.9vw,1.5rem);font-weight:900;color:var(--mg-teal-d)}
 .cg-round{margin:0;font-size:1.05rem;font-weight:800;color:#3F3D55}
 @media (max-width:900px){.cg-stage{grid-template-columns:1fr}}
+
+/* Play view: #vPlay.mg-play .mg-art is display:flex (row). Team score labels
+   are siblings of the garden SVG, so they sat beside it and squeezed the
+   picture. Stack them under the garden so each label sits under its cactus.
+   Overflow stays visible so labels and plants are not clipped. On a narrow
+   phone the art row can collapse to 0; give it a short min-height and let the
+   play card scroll so the question and Next stay reachable. */
+#vPlay.mg-play .cg-stage .mg-art{
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:center;
+  overflow:visible;
+}
+#vPlay.mg-play .cg-stage .mg-art svg{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:0;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  max-height:100%;
+}
+#vPlay.mg-play .cg-stage .cg-labels{
+  flex:0 0 auto;
+  width:100%;
+}
+@media (max-width:900px){
+  #vPlay.mg-play .cg-stage{grid-template-rows:minmax(10rem,1fr) auto}
+}
+@media (max-width:700px){
+  #vPlay.mg-play,
+  #vPlay.mg-play>.mg-card{overflow:auto}
+}

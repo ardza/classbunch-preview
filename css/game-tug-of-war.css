@@ -10,3 +10,50 @@
 .tw-panel .mg-answers{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1100px){.tw-panel{grid-template-columns:1fr}.tw-panel .mg-answers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.tw-flag{transition:none}}
+
+
+
+
+
+/* Play view: #vPlay.mg-play .mg-art is display:flex (row). The line labels and
+   notch text are siblings of the yard SVG, so they sat beside it and squeezed
+   the picture. Stack them under the yard so "Team 1's line" and "Team 2's line"
+   sit on the matching sides. Size the SVG to the 1600×560 viewBox (width:auto,
+   flex 0 0 auto, centered) so the hills cannot paint into a wide letterbox.
+   The art box shrink-wraps to the yard (not the notch text) so the labels stay
+   as wide as the picture. Overflow stays visible so the labels are not clipped.
+   A short min-height keeps the yard from collapsing on a phone; below 700px the
+   play card may scroll so the question and Next stay reachable. */
+#vPlay.mg-play .tw-stage{grid-template-rows:minmax(10rem,1fr) auto}
+#vPlay.mg-play .tw-stage .mg-art{
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:center;
+  overflow:visible;
+  width:max-content;
+  max-width:100%;
+  justify-self:center;
+}
+#vPlay.mg-play .tw-stage .mg-art svg{
+  flex:0 0 auto;
+  align-self:center;
+  width:auto;
+  height:calc(100% - 4.2rem);
+  max-width:100%;
+  max-height:calc(100% - 4.2rem);
+  min-height:5rem;
+  aspect-ratio:1600 / 560;
+}
+#vPlay.mg-play .tw-stage .tw-lines,
+#vPlay.mg-play .tw-stage .tw-where{
+  flex:0 0 auto;
+  box-sizing:border-box;
+  width:0;
+  min-width:100%;
+  margin-left:0;
+  margin-right:0;
+}
+@media (max-width:700px){
+  #vPlay.mg-play,
+  #vPlay.mg-play>.mg-card{overflow:auto}
+}
