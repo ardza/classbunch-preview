@@ -92,6 +92,8 @@
         else if (ch.classList.contains('lib-open') && h) ch.style.paddingBottom = (h + 12) + 'px';
         else ch.style.paddingBottom = '';
       }
+      if (UI.placeStartLinks) UI.placeStartLinks();
+      if (UI.syncStartPreview) UI.syncStartPreview();
     };
     if (window.ResizeObserver) { const f = document.getElementById('sitefoot'); if (f) new ResizeObserver(set).observe(f); }
     window.addEventListener('resize', set); set();
@@ -255,6 +257,21 @@
   };
 
   /* ---------- start screen ---------- */
+  /* One short line under the unit title. Water keeps the original glacier-to-the-sea
+     caption; every other built-in unit has its own. Custom units use a generic line. */
+  UI.journeyHintKey = function () {
+    const ch = window.Chapters && Chapters.current && Chapters.current();
+    if (!ch || ch.custom) return 'journeyHint_custom';
+    let id = String(ch.id || '');
+    if (id === 'water' || id === 'water-p2' || id === 'water-both' || id === 'g5-water' || id.indexOf('g5-water-') === 0) {
+      return 'journeyHint_water';
+    }
+    id = id.replace(/-(?:1|2|both)$/, '');
+    const key = 'journeyHint_' + id;
+    if (window.I18N && I18N.dicts && I18N.dicts.en && I18N.dicts.en[key]) return key;
+    return 'journeyHint_custom';
+  };
+  UI.journeyHint = function () { return t(UI.journeyHintKey()); };
   /* "Chapter: Water" / "Chapter: Grade 3: Helping Others" / a teacher's own unit. Names only, never unit numbers or part labels. */
   UI.chapterLine = function () {
     const ch = Chapters.current();
@@ -268,7 +285,7 @@
   UI.renderStart = function () {
     const s = $('#start'); s.textContent = '';
     const A = App;
-    const preview = el('canvas', { class: 'start-preview', width: 960, height: 540, 'aria-label': t('journeyHint') });
+    const preview = el('canvas', { class: 'start-preview', width: 960, height: 540, 'aria-label': UI.journeyHint() });
     requestAnimationFrame(() => {
       const c = preview.getContext('2d'); const k = 960 / Scenes.W;
       c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(0, 0, Scenes.W, Scenes.H); c.clip();
@@ -281,8 +298,13 @@
       }
     });
     const langSel = el('select', { class: 'langsel', 'aria-label': t('language'), onchange: e => A.setLang(e.target.value) }, ...I18N.langs.map(l => el('option', { value: l.id, selected: A.S.lang === l.id ? 'selected' : null, text: l.name })));
+    const links = el('div', { class: 'start-links' },
+      el('button', { onclick: () => UI.wordWall() }, t('wordWall')), Chapters.current().custom ? el('button', { id: 'editUnitBtn', class: 'ue-lock', 'data-ma-edit': 'edit-qt-units', onclick: () => Units.openEditor(Chapters.current().customId) }, t('editThisUnit')) : el('button', { id: 'editWordsBtn', class: 'ue-lock', 'data-ma-edit': 'edit-qt-words', onclick: () => UI.editor() }, t('editWords')),
+      el('button', { onclick: () => UI.classesDialog() }, t('changeClass') + ': ' + A.className), el('button', { onclick: () => UI.settings() }, t('settings')),
+      el('button', { onclick: () => UI.help() }, t('howItWorks')));
+    const slot = el('div', { class: 'start-preview-slot' }, preview);
     s.append(el('div', { class: 'start-in' },
-      el('div', { class: 'start-top' }, el('button', { class: 'sec back', id: 'backChoose', onclick: () => App.showChooser() }, '← ' + (window.Hub && Hub.wantLibrary ? t('backToUnits') : t('backChoose'))), langSel),
+      el('div', { class: 'start-top' }, el('button', { class: 'sec back', id: 'backChoose', onclick: () => App.showChooser() }, '← ' + (window.Hub && Hub.wantLibrary ? t('backToUnits') : t('backChoose'))), links, langSel),
       el('h1', { text: t('appTitle') }),
       el('div', { class: 'chapter-line', id: 'chapterStart', text: UI.chapterLine() }),
       el('p', { class: 'sub', text: t('appSub') }),
@@ -290,16 +312,70 @@
         const title = el('div', { class: 'unit-title', text: A.data.title }), note = window.Units && Units.pickNote ? Units.pickNote() : null;
         return note ? el('div', { class: 'unit-row' }, title, note) : title;
       })(),
-      el('p', { class: 'journey', text: t('journeyHint') }),
-      preview,
+      el('p', { class: 'journey', text: UI.journeyHint() }),
+      slot,
       el('button', { class: 'big', id: 'startBtn', onclick: () => A.start('mic') }, '▶ ' + t('start')),
       el('p', { class: 'micnote', text: t('micNote') }),
-      el('button', { class: 'sec', id: 'demoBtn', onclick: () => A.start('sim') }, t('tryNoMic')),
-      el('div', { class: 'start-links' },
-        el('button', { onclick: () => UI.wordWall() }, t('wordWall')), Chapters.current().custom ? el('button', { id: 'editUnitBtn', class: 'ue-lock', 'data-ma-edit': 'edit-qt-units', onclick: () => Units.openEditor(Chapters.current().customId) }, t('editThisUnit')) : el('button', { id: 'editWordsBtn', class: 'ue-lock', 'data-ma-edit': 'edit-qt-words', onclick: () => UI.editor() }, t('editWords')),
-        el('button', { onclick: () => UI.classesDialog() }, t('changeClass') + ': ' + A.className), el('button', { onclick: () => UI.settings() }, t('settings')),
-        el('button', { onclick: () => UI.help() }, t('howItWorks')))
+      el('button', { class: 'sec', id: 'demoBtn', onclick: () => A.start('sim') }, t('tryNoMic'))
     ));
+    UI.placeStartLinks();
+    requestAnimationFrame(() => { UI.syncStartPreview(); requestAnimationFrame(() => UI.syncStartPreview()); });
+  };
+  /* On phones, keep the teacher links under the demo button (unchanged).
+     From 601px up they sit in the top row with Back and the language select. */
+  UI.placeStartLinks = function () {
+    const inn = document.querySelector('#start .start-in');
+    const links = inn && inn.querySelector('.start-links');
+    const top = inn && inn.querySelector('.start-top');
+    const demo = inn && inn.querySelector('#demoBtn');
+    if (!inn || !links || !top) return;
+    if (window.matchMedia('(max-width: 600px)').matches) {
+      if (demo) demo.after(links);
+    } else {
+      const lang = top.querySelector('.langsel');
+      if (lang) top.insertBefore(links, lang);
+      else top.appendChild(links);
+    }
+  };
+  /* Desktop: the preview fills leftover space between the caption and Start/demo,
+     up to the base 420px height, and hides when that space is under 200px (no postage-stamp thumbnail).
+     Mobile keeps the in-flow preview. */
+  UI.syncStartPreview = function () {
+    const start = document.getElementById('start');
+    const inn = start && start.querySelector('.start-in');
+    const slot = inn && inn.querySelector('.start-preview-slot');
+    if (!start || !inn || !slot) return;
+    if (window.matchMedia('(max-width: 600px)').matches || start.offsetParent === null) {
+      slot.hidden = false;
+      slot.style.height = '';
+      slot.style.flex = '';
+      return;
+    }
+    slot.hidden = true;
+    slot.style.height = '';
+    slot.style.flex = '';
+    const cs = getComputedStyle(start);
+    const avail = start.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    const gap = parseFloat(getComputedStyle(inn).rowGap || getComputedStyle(inn).gap) || 0;
+    const kids = [...inn.children].filter(el => el !== slot && getComputedStyle(el).display !== 'none');
+    let used = 0;
+    kids.forEach(el => {
+      const s = getComputedStyle(el);
+      used += el.offsetHeight + (parseFloat(s.marginTop) || 0) + (parseFloat(s.marginBottom) || 0);
+    });
+    used += gap * Math.max(0, kids.length - 1);
+    const leftover = avail - used - gap;
+    const maxByWidth = Math.floor(Math.min(inn.clientWidth * 0.92, 840) * 9 / 16);
+    const h = Math.floor(Math.min(leftover, 420, maxByWidth));
+    if (h >= 200) {
+      slot.hidden = false;
+      slot.style.flex = '0 0 auto';
+      slot.style.height = h + 'px';
+    } else {
+      slot.hidden = true;
+      slot.style.flex = '';
+      slot.style.height = '';
+    }
   };
   UI.refreshStart = function () { if (App.running) return; UI.renderStart(); };
   UI.renderAll = function () { UI._allKey = ''; UI.renderStart(); UI.renderTopbar(); UI.syncOverlays(); document.title = t('pageTitle'); if (UI._settingsM && UI._settingsM.scrim.isConnected) UI.refreshSettings(true); };

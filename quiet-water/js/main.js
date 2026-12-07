@@ -20,15 +20,37 @@
     },
     closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); if (window.Balloons) Balloons.closePanel(); },
     scrollTop() { try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; const app = $('#app'); if (app) app.scrollTop = 0; } catch (e) {} },
-    showChooser() { if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
+    showChooser() { if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait(); if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
+    /* Returns a Promise while it waits on accounts (Y5), so don't use its return value as a yes/no. */
     openUnit(id) {
       /* Gate every path (card, ?unit=, Chapters API, a saved last chapter) before the chapter loads, so a Free teacher never sees Premium words. */
       const cid = (id && window.Chapters && Chapters.get(id)) ? id : ((window.Chapters && Chapters.current() && Chapters.current().id) || 'water');
-      if (Store.unitBlocked && Store.unitBlocked(cid, true)) { if (this.mode !== 'choose') this.showChooser(); return false; }
-      if (this.running) this.leave(); if (window.Chapters) { if (id && Chapters.get(id)) Chapters.setCurrent(id); else if (!Chapters.current()) Chapters.setCurrent('water'); } this.data = Store.data(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); this.scrollTop();
-      return true;
+      const openNow = () => {
+        /* Y6: cancel any older wait before this unit actually opens. */
+        if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait();
+        if (this.running) this.leave(); if (window.Chapters) { if (id && Chapters.get(id)) Chapters.setCurrent(id); else if (!Chapters.current()) Chapters.setCurrent('water'); } this.data = Store.data(); this.mode = 'units'; this.funId = null; $('#app').dataset.screen = 'start'; UI.renderTopbar(); UI.refreshStart(); UI.syncOverlays(); this.scrollTop();
+        return true;
+      };
+      const blocked = () => { if (this.mode !== 'choose') this.showChooser(); return false; };
+      const ch = window.Chapters && typeof Chapters.get === 'function' && Chapters.get(cid);
+      const A = window.MAAccounts;
+      /* Y5: first visit, accounts still pending, no saved tier list — wait (same 4 s cap as the deep-link path), then re-run the gate. The wait never opens a unit by itself. */
+      if (A && A.pending && typeof A.whenReady === 'function' && Store.tiersKnown && !Store.tiersKnown() && !(ch && ch.custom === true) && Store.whenUnitAllowed) {
+        const wait = Store.whenUnitAllowed(cid, true).then(r => {
+          if (r && Store.unitWaitCurrent && !Store.unitWaitCurrent(r.gen)) return;
+          if (!r || !r.ok) return blocked();
+          if (Store.unitBlocked && Store.unitBlocked(cid, true)) return blocked();
+          return openNow();
+        });
+        Store._lastUnitWait = wait;
+        return wait;
+      }
+      /* Immediate path (custom, cached/known tiers, B11): bump first so a stale wait cannot open over this, then run the gate. */
+      if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait();
+      if (Store.unitBlocked && Store.unitBlocked(cid, true)) return blocked();
+      return openNow();
     },
-    openFun(id) { if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
+    openFun(id) { if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait(); if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
     funCfg() { return { goal: this.S.goal, mode: 'pause', paceMin: 60, chances: { common: 1, uncommon: 0, rare: 0 }, words: [], place() { return { x: 0, y: 0 }; }, seen: () => false }; },
     t,
     save() { Store.saveSettings(this.S); },

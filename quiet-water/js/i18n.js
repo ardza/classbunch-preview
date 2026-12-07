@@ -3,7 +3,7 @@
 (function () {
   const en = {
     chapterLabel: 'Chapter: {name}', chapter_water: 'Water', 'chapter_water-p2': 'Water', 'chapter_water-both': 'Water', appTitle: 'Quiet Time', appSub: 'A calm classroom quiet monitor. While the room stays quiet, shy vocabulary words come out and show what they mean. Get too loud and they hide!',
-    pageTitle: 'Quiet Time: classroom quiet monitor', journeyHint: 'One view, from the glacier to the sea', start: 'Start', micNote: 'Your browser will ask to use the microphone. Audio is measured on this computer and never recorded or sent anywhere.',
+    pageTitle: 'Quiet Time: classroom quiet monitor', start: 'Start', micNote: 'Your browser will ask to use the microphone. Audio is measured on this computer and never recorded or sent anywhere.',
     tryNoMic: 'Try without a microphone (demo)', wordWall: 'Word wall', editWords: 'Edit word list', howItWorks: 'How it works', settings: 'Settings', dashboard: 'Dashboard', menu: 'Menu', scene: 'Scene', changeScene: 'Change scene',
     close: 'Close', done: 'Done', save: 'Save', delete: 'Delete', clear: 'Clear', rename: 'Rename', use: 'Use', keepGoing: 'Keep going', language: 'Language', search: 'Search words…', reset: 'Reset',
     timer: 'Timer', addText: 'Add text', pause: 'Pause', resume: 'Resume', pauseHint: 'Stop listening for a moment so you can talk to the class', fullScreen: 'Present', exitFull: 'Exit present mode',
@@ -42,11 +42,13 @@
     helpLoudT: 'How it decides the room is too loud', helpLoud: "A single knock or dropped book is ignored, but talking over the line counts at once (about a tenth of a second over the goal). Once it counts, it stays on until the room has been under the line for a full second, so the pauses between words do not reset it. Then the scene clears within about three seconds.",
     helpTooLoudT: 'When it is too loud', helpFlee: 'Words run away (default): as soon as the room is over the goal, every word runs off the screen at once.', helpPause: 'Pause the scene: the words hold still, nothing is taken away, and progress waits until the room is calm.',
     helpEditT: 'Make your own unit', helpEdit: 'Press "Edit word list" to add, change or delete words, definitions and rarity. When you are signed in, your list is saved to your account so it follows you. When you are signed out, it stays on this device. You can also export and import it as a JSON file.', helpDemoT: 'No microphone?', helpDemo: 'Press "Try without a microphone". A slider (and the Space bar) lets you pretend the room is quiet or loud.',
-    privacyT: 'Privacy', privacy: 'The microphone is only used to measure how loud the room is, as one number. Sound is not recorded, saved, or sent anywhere. Settings and word walls are stored in this browser, and in your account if you are signed in. The site has a first-party visit count (no cookies, skipped when Do Not Track is on); there are no ads and no trackers from other companies.'
+    privacyT: 'Privacy', privacy: 'The microphone is only used to measure how loud the room is, as one number. Sound is not recorded, saved, or sent anywhere. Settings and word walls are stored in this browser, and in your account if you are signed in. The site has a first-party visit count (no cookies, skipped when Do Not Track is on); there are no ads and no trackers from other companies.',
+    planCheckFailTitle: 'We couldn’t check your plan',
+    planCheckFailBody: 'We couldn’t reach the service just now, so your plan could not be checked. Please try again in a moment.'
   };
   const es = {
     chapterLabel: 'Capítulo: {name}', chapter_water: 'Agua', 'chapter_water-p2': 'Agua', 'chapter_water-both': 'Agua', appTitle: 'Tiempo Tranquilo', appSub: 'Un monitor de silencio para el salón. Mientras la clase está en silencio, palabras tímidas del agua salen y muestran su significado. ¡Si hay mucho ruido, se esconden!',
-    pageTitle: 'Tiempo Tranquilo: monitor de silencio', journeyHint: 'Una sola vista, del glaciar al mar', start: 'Empezar', micNote: 'El navegador pedirá permiso para usar el micrófono. El sonido se mide en esta computadora y nunca se graba ni se envía a ningún sitio.',
+    pageTitle: 'Tiempo Tranquilo: monitor de silencio', start: 'Empezar', micNote: 'El navegador pedirá permiso para usar el micrófono. El sonido se mide en esta computadora y nunca se graba ni se envía a ningún sitio.',
     tryNoMic: 'Probar sin micrófono (demo)', wordWall: 'Muro de palabras', editWords: 'Editar lista de palabras', howItWorks: 'Cómo funciona', settings: 'Configuración', dashboard: 'Panel', menu: 'Menú', scene: 'Escena', changeScene: 'Cambiar escena',
     close: 'Cerrar', done: 'Listo', save: 'Guardar', delete: 'Borrar', clear: 'Quitar', rename: 'Renombrar', use: 'Usar', keepGoing: 'Seguir', language: 'Idioma', search: 'Buscar palabras…', reset: 'Reiniciar',
     timer: 'Temporizador', addText: 'Agregar texto', pause: 'Pausar', resume: 'Reanudar', pauseHint: 'Dejar de escuchar un momento para hablar con la clase', fullScreen: 'Presentar', exitFull: 'Salir del modo presentación',
@@ -85,11 +87,13 @@
     helpLoudT: 'Cómo decide que hay demasiado ruido', helpLoud: 'Un golpe o un libro que cae no cuenta, pero hablar por encima de la línea sí, casi al instante (una décima de segundo). Una vez activado, sigue hasta que el salón lleve un segundo entero por debajo de la línea, así que las pausas entre palabras no lo reinician. Luego la escena se aclara en unos tres segundos.',
     helpTooLoudT: 'Cuando hay demasiado ruido', helpFlee: 'Las palabras huyen (por defecto): en cuanto el salón pasa del límite, todas las palabras salen de la pantalla a la vez.', helpPause: 'Pausar la escena: las palabras se quedan quietas, no se quita nada y el progreso espera a que haya calma.',
     helpEditT: 'Crea tu propia unidad', helpEdit: 'Presiona "Editar lista de palabras" para agregar, cambiar o borrar palabras, definiciones y rareza. Si iniciaste sesión, tu lista se guarda en tu cuenta para que te siga. Si no, se queda en este dispositivo. También puedes exportarla e importarla como archivo JSON.', helpDemoT: '¿Sin micrófono?', helpDemo: 'Presiona "Probar sin micrófono". Un control deslizante (y la barra espaciadora) simula silencio o ruido.',
-    privacyT: 'Privacidad', privacy: 'El micrófono solo se usa para medir el volumen del salón, como un número. El sonido no se graba, no se guarda y no se envía a ningún sitio. La configuración y los muros de palabras se guardan en este navegador, y en tu cuenta si iniciaste sesión. El sitio tiene un recuento de visitas propio (sin cookies; no se hace si Do Not Track está activado); no hay anuncios ni rastreadores de otras empresas.'
+    privacyT: 'Privacidad', privacy: 'El micrófono solo se usa para medir el volumen del salón, como un número. El sonido no se graba, no se guarda y no se envía a ningún sitio. La configuración y los muros de palabras se guardan en este navegador, y en tu cuenta si iniciaste sesión. El sitio tiene un recuento de visitas propio (sin cookies; no se hace si Do Not Track está activado); no hay anuncios ni rastreadores de otras empresas.',
+    planCheckFailTitle: 'No pudimos revisar tu plan',
+    planCheckFailBody: 'No pudimos conectar con el servicio en este momento, así que no se pudo revisar tu plan. Por favor, inténtalo de nuevo en un momento.'
   };
   const fr = {
     chapterLabel: 'Chapitre : {name}', chapter_water: 'Eau', 'chapter_water-p2': 'Eau', 'chapter_water-both': 'Eau', appTitle: 'Moment Calme', appSub: "Un moniteur de calme pour la classe. Tant que la classe reste silencieuse, de timides mots sur l'eau apparaissent et montrent leur sens. Trop de bruit et ils se cachent !",
-    pageTitle: 'Moment Calme : moniteur de calme', journeyHint: 'Une seule vue, du glacier jusqu’à la mer', start: 'Commencer', micNote: "Le navigateur demandera l'accès au micro. Le son est mesuré sur cet ordinateur et n'est jamais enregistré ni envoyé.",
+    pageTitle: 'Moment Calme : moniteur de calme', start: 'Commencer', micNote: "Le navigateur demandera l'accès au micro. Le son est mesuré sur cet ordinateur et n'est jamais enregistré ni envoyé.",
     tryNoMic: 'Essayer sans micro (démo)', wordWall: 'Mur de mots', editWords: 'Modifier la liste de mots', howItWorks: 'Comment ça marche', settings: 'Réglages', dashboard: 'Tableau de bord', menu: 'Menu', scene: 'Décor', changeScene: 'Changer de décor',
     close: 'Fermer', done: 'Terminé', save: 'Enregistrer', delete: 'Supprimer', clear: 'Effacer', rename: 'Renommer', use: 'Utiliser', keepGoing: 'Continuer', language: 'Langue', search: 'Chercher des mots…', reset: 'Réinitialiser',
     timer: 'Minuteur', addText: 'Ajouter du texte', pause: 'Pause', resume: 'Reprendre', pauseHint: "Arrêter d'écouter un moment pour parler à la classe", fullScreen: 'Présenter', exitFull: 'Quitter le mode présentation',
@@ -128,8 +132,93 @@
     helpLoudT: 'Comment il juge qu’il y a trop de bruit', helpLoud: 'Un coup isolé ou un livre qui tombe ne compte pas, mais parler au-dessus de la ligne compte tout de suite (environ un dixième de seconde). Une fois déclenché, cela reste actif jusqu’à une seconde entière sous la ligne : les pauses entre les mots ne le remettent pas à zéro. Puis la scène se dégage en trois secondes environ.',
     helpTooLoudT: 'Quand il y a trop de bruit', helpFlee: 'Les mots s’enfuient (par défaut) : dès que la pièce dépasse l’objectif, tous les mots quittent l’écran en même temps.', helpPause: 'Pause de la scène : les mots restent immobiles, rien n’est retiré, la progression attend le retour au calme.',
     helpEditT: 'Créez votre unité', helpEdit: 'Appuyez sur « Modifier la liste de mots » pour ajouter, changer ou supprimer mots, définitions et rareté. Si vous êtes connecté, votre liste est enregistrée dans votre compte pour vous suivre. Sinon, elle reste sur cet appareil. Vous pouvez aussi l’exporter ou l’importer en JSON.', helpDemoT: 'Pas de micro ?', helpDemo: 'Appuyez sur « Essayer sans micro ». Un curseur (et la barre d’espace) simule le calme ou le bruit.',
-    privacyT: 'Confidentialité', privacy: 'Le micro sert uniquement à mesurer le volume de la salle, sous forme d’un nombre. Le son n’est ni enregistré, ni sauvegardé, ni envoyé. Les réglages et les murs de mots restent dans ce navigateur, et dans votre compte si vous êtes connecté. Le site tient un compteur de visites interne (pas de cookies ; il est ignoré si Do Not Track est activé) ; pas de publicités ni de traceurs d’autres entreprises.'
+    privacyT: 'Confidentialité', privacy: 'Le micro sert uniquement à mesurer le volume de la salle, sous forme d’un nombre. Le son n’est ni enregistré, ni sauvegardé, ni envoyé. Les réglages et les murs de mots restent dans ce navigateur, et dans votre compte si vous êtes connecté. Le site tient un compteur de visites interne (pas de cookies ; il est ignoré si Do Not Track est activé) ; pas de publicités ni de traceurs d’autres entreprises.',
+    planCheckFailTitle: 'Nous n’avons pas pu vérifier votre plan',
+    planCheckFailBody: 'Nous n’avons pas pu joindre le service pour le moment, votre plan n’a donc pas pu être vérifié. Veuillez réessayer dans un instant.'
   };
+
+  Object.assign(en, {
+    journeyHint_custom: 'Words come out while the room stays quiet.',
+    journeyHint_water: 'One view, from the glacier to the sea',
+    'journeyHint_g3-helping-others': 'Kind hands and generous hearts, helping people nearby.',
+    'journeyHint_g3-natures-balance': 'Living things share the land, the water, and the air.',
+    'journeyHint_g3-plant-life': 'From seed to leaf, plants grow and make their own food.',
+    'journeyHint_g3-working-together': 'Farms, markets, and sharing: people working together to meet our needs.',
+    'journeyHint_g3-states-of-matter': 'Solid, liquid, and gas: matter can change its form.',
+    'journeyHint_g3-preserving-culture': 'Stories, songs, and traditions, kept and shared.',
+    'journeyHint_g3-natures-power': 'Volcanoes, earthquakes, and waves: nature’s power at work.',
+    'journeyHint_g3-using-tools': 'Maps, rulers, and measuring: tools that help us find our way.',
+    'journeyHint_g4-cultural-traditions-customs-and-celebrations': 'Festivals, customs, and celebrations that bring people together.',
+    'journeyHint_g4-animal-behavior': 'Watch how animals move, hunt, hide, and care for their young.',
+    'journeyHint_g4-geography': 'Mountains, valleys, islands, and oceans: the shape of our world.',
+    'journeyHint_g4-nature': 'Energy and resources, from the earth to the work we do.',
+    'journeyHint_g4-invaders': 'New plants and animals can change a place they move into.',
+    'journeyHint_g4-exploration': 'Maps, journeys, and new places waiting to be found.',
+    'journeyHint_g4-exploring-space': 'Night sky and starlight: a look out into space.',
+    'journeyHint_g4-habitats': 'People and moments that helped shape our history.',
+    'journeyHint_g5-u-s-immigration': 'New homes and new hopes, as people make a life here.',
+    'journeyHint_g5-energy-and-electricity': 'From a spark to a city, energy lights the way.',
+    'journeyHint_g5-biology': 'Cells, bodies, and living systems, working together.',
+    'journeyHint_g5-human-rights': 'Fairness, freedom, and the rights every person should have.',
+    'journeyHint_g5-the-american-west': 'Wide land and long trails, heading west across the country.',
+    'journeyHint_g5-resources': 'The materials we use, and how we take care of them.',
+    'journeyHint_g5-economics': 'Work, trade, and choices about money and goods.'
+  });
+  Object.assign(es, {
+    journeyHint_custom: 'Las palabras aparecen mientras el salón se mantiene en silencio.',
+    journeyHint_water: 'Una sola vista, del glaciar al mar',
+    'journeyHint_g3-helping-others': 'Manos amables y corazones generosos, ayudando a quienes están cerca.',
+    'journeyHint_g3-natures-balance': 'Los seres vivos comparten la tierra, el agua y el aire.',
+    'journeyHint_g3-plant-life': 'De la semilla a la hoja, las plantas crecen y fabrican su propio alimento.',
+    'journeyHint_g3-working-together': 'Granjas, mercados y cooperación: personas que trabajan juntas para cubrir nuestras necesidades.',
+    'journeyHint_g3-states-of-matter': 'Sólido, líquido y gas: la materia puede cambiar de forma.',
+    'journeyHint_g3-preserving-culture': 'Historias, canciones y tradiciones, cuidadas y compartidas.',
+    'journeyHint_g3-natures-power': 'Volcanes, terremotos y olas: el poder de la naturaleza en acción.',
+    'journeyHint_g3-using-tools': 'Mapas, reglas y mediciones: herramientas que nos ayudan a orientarnos.',
+    'journeyHint_g4-cultural-traditions-customs-and-celebrations': 'Fiestas, costumbres y celebraciones que reúnen a las personas.',
+    'journeyHint_g4-animal-behavior': 'Observen cómo los animales se mueven, cazan, se esconden y cuidan a sus crías.',
+    'journeyHint_g4-geography': 'Montañas, valles, islas y océanos: la forma de nuestro mundo.',
+    'journeyHint_g4-nature': 'Energía y recursos, de la tierra al trabajo que hacemos.',
+    'journeyHint_g4-invaders': 'Plantas y animales nuevos pueden cambiar un lugar al que llegan.',
+    'journeyHint_g4-exploration': 'Mapas, viajes y lugares nuevos que esperan ser descubiertos.',
+    'journeyHint_g4-exploring-space': 'Cielo nocturno y luz de estrellas: una mirada hacia el espacio.',
+    'journeyHint_g4-habitats': 'Personas y momentos que ayudaron a formar nuestra historia.',
+    'journeyHint_g5-u-s-immigration': 'Hogares nuevos y esperanzas nuevas, cuando las personas construyen su vida aquí.',
+    'journeyHint_g5-energy-and-electricity': 'De una chispa a una ciudad, la energía ilumina el camino.',
+    'journeyHint_g5-biology': 'Células, cuerpos y sistemas vivos, trabajando juntos.',
+    'journeyHint_g5-human-rights': 'Justicia, libertad y los derechos que toda persona debería tener.',
+    'journeyHint_g5-the-american-west': 'Tierras amplias y senderos largos, rumbo al oeste por el país.',
+    'journeyHint_g5-resources': 'Los materiales que usamos, y cómo cuidamos de ellos.',
+    'journeyHint_g5-economics': 'Trabajo, comercio y decisiones sobre el dinero y los bienes.'
+  });
+  Object.assign(fr, {
+    journeyHint_custom: 'Les mots apparaissent tant que la classe reste calme.',
+    journeyHint_water: 'Une seule vue, du glacier jusqu’à la mer',
+    'journeyHint_g3-helping-others': 'Mains généreuses et cœurs attentifs, pour aider les personnes autour de nous.',
+    'journeyHint_g3-natures-balance': 'Les êtres vivants partagent la terre, l’eau et l’air.',
+    'journeyHint_g3-plant-life': 'De la graine à la feuille, les plantes poussent et fabriquent leur nourriture.',
+    'journeyHint_g3-working-together': 'Fermes, marchés et partage : des personnes qui travaillent ensemble pour répondre à nos besoins.',
+    'journeyHint_g3-states-of-matter': 'Solide, liquide et gaz : la matière peut changer de forme.',
+    'journeyHint_g3-preserving-culture': 'Histoires, chansons et traditions, conservées et partagées.',
+    'journeyHint_g3-natures-power': 'Volcans, tremblements de terre et vagues : la puissance de la nature en action.',
+    'journeyHint_g3-using-tools': 'Cartes, règles et mesures : des outils qui nous aident à nous orienter.',
+    'journeyHint_g4-cultural-traditions-customs-and-celebrations': 'Fêtes, coutumes et célébrations qui rassemblent les gens.',
+    'journeyHint_g4-animal-behavior': 'Regardez comment les animaux se déplacent, chassent, se cachent et s’occupent de leurs petits.',
+    'journeyHint_g4-geography': 'Montagnes, vallées, îles et océans : la forme de notre monde.',
+    'journeyHint_g4-nature': 'Énergie et ressources, de la terre jusqu’au travail que nous faisons.',
+    'journeyHint_g4-invaders': 'De nouvelles plantes et de nouveaux animaux peuvent changer un lieu où ils s’installent.',
+    'journeyHint_g4-exploration': 'Cartes, voyages et nouveaux lieux à découvrir.',
+    'journeyHint_g4-exploring-space': 'Ciel nocturne et lumière des étoiles : un regard vers l’espace.',
+    'journeyHint_g4-habitats': 'Des personnes et des moments qui ont aidé à façonner notre histoire.',
+    'journeyHint_g5-u-s-immigration': 'Nouveaux foyers et nouveaux espoirs, quand des gens commencent une vie ici.',
+    'journeyHint_g5-energy-and-electricity': 'De l’étincelle à la ville, l’énergie éclaire le chemin.',
+    'journeyHint_g5-biology': 'Cellules, corps et systèmes vivants, qui travaillent ensemble.',
+    'journeyHint_g5-human-rights': 'Équité, liberté et les droits que chaque personne devrait avoir.',
+    'journeyHint_g5-the-american-west': 'Vastes terres et longs sentiers, vers l’ouest à travers le pays.',
+    'journeyHint_g5-resources': 'Les matériaux que nous utilisons, et la façon dont nous en prenons soin.',
+    'journeyHint_g5-economics': 'Travail, échanges et choix au sujet de l’argent et des biens.'
+  });
+
   const dicts = { en, es, fr };
   let lang = 'en';
   window.I18N = {

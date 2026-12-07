@@ -371,9 +371,23 @@
   }
   function openUnitList(id, name) {
     if (!Chapters.get(id)) return;
+    const proceed = () => { if (pickerOn()) return openWordPicker(id, name); openChapter(id); };
+    const ch = Chapters.get(id);
+    const A = window.MAAccounts;
+    /* Y5: first visit, accounts still pending, no saved tier list — wait, then re-run Store.unitBlocked. Do not open from the wait alone. A teacher's own unit and B11 (no MAAccounts) stay immediate. */
+    if (A && A.pending && typeof A.whenReady === 'function' && Store.tiersKnown && !Store.tiersKnown() && !(ch && ch.custom === true) && Store.whenUnitAllowed) {
+      const wait = Store.whenUnitAllowed(id, true).then(r => {
+        if (!r || !r.ok || (Store.unitWaitCurrent && !Store.unitWaitCurrent(r.gen))) return;
+        if (Store.unitBlocked && Store.unitBlocked(id, true)) return;
+        proceed();
+      });
+      Store._lastUnitWait = wait;
+      return wait;
+    }
+    /* Immediate path (custom, cached/known tiers, B11): bump first, then the gate, so a stale wait cannot open over this and a blocked modal is not closed. */
+    if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait();
     if (Store.unitBlocked && Store.unitBlocked(id, true)) return;   // same switch the unit uses; unmapped built-ins fail closed; do not open the picker or the list
-    if (pickerOn()) return openWordPicker(id, name);
-    openChapter(id);
+    proceed();
   }
   function openWordPicker(id, name) {
     const words = chapterWords(id).slice().sort((a, b) => String(a.term).localeCompare(String(b.term), 'en', { sensitivity: 'base' }));

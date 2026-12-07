@@ -37,11 +37,12 @@ button{cursor:pointer}
 /* start screen */
 #start{position:absolute;inset:0;z-index:30;overflow:auto;background:radial-gradient(circle at 20% 10%,#3aa7e0 0,#0d3b66 55%,#082640 100%);color:#fff;display:none;padding:3vmin}
 #app[data-screen=start] #start{display:block}
-.start-in{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:1.6vmin;text-align:center}
+.start-in{max-width:1200px;margin:0 auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:1.6vmin;text-align:center;flex:1 1 auto;min-height:0}
 .start-in h1{font-size:clamp(34px,6vmin,76px);margin:1vmin 0 0;letter-spacing:.5px;text-shadow:0 4px 0 #0006}
 .start-in .sub{font-size:clamp(17px,2.6vmin,30px);opacity:.95;max-width:900px;margin:0}
 .unit-title{font-size:clamp(20px,3vmin,34px);font-weight:800;color:var(--gold)}
-.start-preview{width:auto;max-width:min(840px,92vw);max-height:min(42vh,420px);height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:16px;display:block;background:#7ec8f0;box-shadow:0 8px 28px #0006;border:4px solid #ffffff55}
+.start-preview-slot{width:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:0}
+.start-preview{width:auto;max-width:min(840px,92vw);max-height:min(42vh,420px);height:auto;aspect-ratio:16/9;object-fit:contain;align-self:center;border-radius:16px;display:block;background:#7ec8f0;box-shadow:0 8px 28px #0006;border:4px solid #ffffff55}
 @media (max-height:850px){.start-in{gap:1vmin}.start-in h1{margin:.3vmin 0 0}.start-preview{max-height:36vh}}
 .journey{font-size:clamp(16px,2.2vmin,24px);margin:0;opacity:.95}
 .big{border:0;border-radius:999px;font-weight:800;font-size:clamp(22px,3.4vmin,40px);padding:.5em 1.6em;background:var(--gold);color:#3a2b00;box-shadow:0 6px 0 #b38f00,0 10px 20px #0005}
@@ -245,7 +246,25 @@ button{cursor:pointer}
 #sitenav .nav-dd-menu a{display:block;color:#fff;text-decoration:none;font-weight:700;font-size:1em;padding:10px 14px;border-bottom:0;min-height:2.5rem}
 #sitenav .nav-dd-menu a:hover{background:#0b3a62;border-bottom-color:transparent}
 #sitenav .nav-dd-menu a[aria-current=page]{border-bottom:0;box-shadow:inset .28rem 0 0 #ffd23f;background:#0b3a62}
-#app[data-screen=start] #start{padding-top:calc(3vmin + 56px);padding-bottom:calc(3vmin + var(--qw-foot,40px) + 8px)}
+/* Start screen sits above the pinned legal footer so Start stays visible and clickable.
+   From 601px up, teacher links live in the top row; the preview fills leftover space
+   (or hides under 200px). #start is the scrollport so a scrollbar, if any, sits at the edge. */
+#app[data-screen=start] #start{display:flex;flex-direction:column;top:0;bottom:var(--qw-foot,40px);padding-top:calc(3vmin + 56px);padding-bottom:3vmin;overflow:auto}
+@media (min-width:601px){
+  #start .start-in{gap:8px}
+  #start .start-in h1{margin:0}
+  #start .micnote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+  @media (max-height:1079px){#start .start-in .sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}}
+  @media (min-height:1080px){#start .start-in .sub{margin:0}}
+  #start .chapter-line{margin:0}
+  #start .start-top{align-items:center;flex-wrap:wrap;gap:8px 12px}
+  #start .sec.back{font-size:clamp(16px,2vmin,22px);min-height:44px}
+  #start .start-links{flex:1 1 0;min-width:0;justify-content:center;gap:4px 10px}
+  #start .start-links button{min-height:44px;min-width:44px;padding:8px 10px;line-height:1.2}
+  #start .langsel{min-height:44px;font-size:16px}
+  #start .start-preview-slot{max-height:420px}
+  #start .start-preview{max-height:100%;height:100%;width:auto;min-height:0;flex:none}
+}
 #sitefoot{position:absolute;left:0;right:0;bottom:0;z-index:35;display:none;padding:8px 3vmin;background:#06223d;color:#cfe3f5;font-size:clamp(16px,1.5vmin,20px);text-align:center}
 #app[data-screen=start] #sitefoot,#app[data-screen=choose] #sitefoot,#app[data-screen=funstart] #sitefoot{display:block}
 @media (max-width:600px){#sitenav .soon{display:none}#sitenav .brand{display:none}}   /* phones: hide brand so the links can wrap in two rows */

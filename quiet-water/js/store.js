@@ -64,6 +64,71 @@
     return true;
   }
 
+  /* Y5: a first-visit click while accounts are still loading should wait, then run unitBlocked again.
+     unitWaitGen makes only the latest click count; a stale wait must not open a unit.
+     The wait itself never opens a unit — callers open only when whenUnitAllowed says ok and unitBlocked is false. */
+  let unitWaitGen = 0, unitWaitTimer = 0;
+  function closeUnitModal() { try { const m = document.getElementById('maPremModal'); if (m) m.hidden = true; } catch (e) {} }
+  function checkingModalOpen() {
+    try {
+      const m = document.getElementById('maPremModal'), t = document.getElementById('maPremModalT');
+      return !!(m && !m.hidden && t && /checking your plan/i.test(t.textContent || ''));
+    } catch (e) { return false; }
+  }
+  function clearUnitWaitTimer() { if (unitWaitTimer) { clearTimeout(unitWaitTimer); unitWaitTimer = 0; } }
+  /* Bump first, then the gate: this closes only a cancelled "Checking your plan…" wait modal, never a blocked/paywall modal that was just shown. */
+  function bumpUnitWait() {
+    unitWaitGen += 1;
+    clearUnitWaitTimer();
+    if (checkingModalOpen()) closeUnitModal();
+  }
+  function unitWaitCurrent(gen) { return gen === unitWaitGen; }
+  /* B17: after reject/timeout, show honest QT i18n wording (no promise of an automatic retry). */
+  function planCheckFailText(key) {
+    if (window.I18N && typeof I18N.t === 'function') return I18N.t(key);
+    if (key === 'planCheckFailTitle') return 'We couldn’t check your plan';
+    return 'We couldn’t reach the service just now, so your plan could not be checked. Please try again in a moment.';
+  }
+  function showBlockedAfterWait(id, show) {
+    unitBlocked(id, show);
+    if (!show) return;
+    try {
+      const t = document.getElementById('maPremModalT');
+      if (t) t.textContent = planCheckFailText('planCheckFailTitle');
+      const p = document.getElementById('maPremModalP');
+      if (p) p.textContent = planCheckFailText('planCheckFailBody');
+      const m = document.getElementById('maPremModal');
+      if (m) m.hidden = false;
+    } catch (e) {}
+  }
+  function whenUnitAllowed(id, showDialog) {
+    const show = !!showDialog;
+    const ch = window.Chapters && typeof Chapters.get === 'function' && Chapters.get(id);
+    /* A teacher's own unit and Fun are not gated here; B11 (accounts on, no MAAccounts) does not wait. */
+    if (ch && ch.custom === true) return Promise.resolve({ ok: true, gen: unitWaitGen });
+    const A = window.MAAccounts;
+    const shouldWait = !!(A && A.pending && typeof A.whenReady === 'function' && !tiersKnown());
+    if (!shouldWait) return Promise.resolve({ ok: !unitBlocked(id, show), gen: unitWaitGen });
+    bumpUnitWait();
+    const gen = unitWaitGen;
+    if (show) modalFor(true);   /* after the bump, so we do not close the Checking modal we just opened */
+    const wait = new Promise(function (resolve) {
+      let settled = false;
+      const finish = how => { if (settled) return; settled = true; clearUnitWaitTimer(); resolve(how); };
+      try { A.whenReady().then(function () { finish('ready'); }, function () { finish('failed'); }); }
+      catch (e) { finish('failed'); }
+      unitWaitTimer = setTimeout(function () { unitWaitTimer = 0; finish('timeout'); }, 4000);   /* same 4 s cap as the deep-link wait in main.js */
+    });
+    return wait.then(function (how) {
+      if (gen !== unitWaitGen) return { ok: false, gen: gen };
+      if (how === 'timeout' || how === 'failed') { showBlockedAfterWait(id, show); return { ok: false, gen: gen }; }
+      if (unitBlocked(id, show)) return { ok: false, gen: gen };
+      closeUnitModal();
+      if (gen !== unitWaitGen) return { ok: false, gen: gen };
+      return { ok: true, gen: gen };
+    });
+  }
+
   /* One-list cards open <unit>-both. If that chapter has no saved edits but the old part ids do
      (water / water-p2, or <unit>-1 / -2), copy them into -both: merge in part order (a part with no saved
      edits uses its default words) and dedupe the same way Chapters.combine does. Old keys are left in place. Safe to run again (skips
@@ -96,6 +161,7 @@
 
   const Store = {
     GOALS, PACES, DEF_SETTINGS, editBlocked, unitKey, unitBlocked, tiersKnown, migratePartEdits,
+    whenUnitAllowed, bumpUnitWait, unitWaitCurrent, closeUnitModal,
     settings() {
       const s = Object.assign(clone(DEF_SETTINGS), read(K.settings, {}));
       if ('scene' in s) { delete s.scene; write(K.settings, s); }   // migrate: old builds stored a scene choice
