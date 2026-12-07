@@ -24,71 +24,103 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <link rel="stylesheet" href="../css/site.css?v=59">
-<link rel="stylesheet" href="../css/home.css?v=1">
+<link rel="stylesheet" href="../css/home.css?v=2">
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="home-head">
   <div class="in">
     <a class="home-logo" href="./"><img src="../images/brand/classbunch-wordmark.svg" width="240" height="64" alt="ClassBunch™ home"></a>
     <nav class="home-nav" aria-label="Homepage">
-      <a href="#features">Features</a><a href="#themes">Themes</a><a href="#pricing">Pricing</a><a href="#resources">Resources</a>
+      <a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a>
     </nav>
-    <a class="hbtn outline" href="../">Sign in</a>
+    <div class="head-btns"><a class="hbtn outline" href="../">Sign in</a><a class="hbtn red sm" href="../">Try for free</a></div>
   </div>
 </header>
 <main id="main">
   <section class="hero" aria-labelledby="heroHead">
-    <div>
+    <div class="hero-copy">
       <h1 id="heroHead">Tools for the school day</h1>
-      <p>A whole bunch of classroom tools in one friendly spot: a projector dashboard, a calm noise meter, a whiteboard, handy helpers and word games. Make a free account and your work is waiting on any device.</p>
+      <p>A whole bunch of classroom tools in one place: a dashboard for the projector, a noise meter for quiet work, a whiteboard and word games.</p>
+      <p>Open it on your classroom computer and press Present. It's free to start.</p>
       <div class="ctas"><a class="hbtn red" href="../">Try for free</a><a class="hbtn peri" href="#features">Explore features</a></div>
-      <p class="small">Already have an account? <a href="../"><strong>Sign in</strong></a></p>
     </div>
-    <figure class="shot"><img src="../images/home/dashboard-present.webp" width="1366" height="768" alt="The ClassBunch™ dashboard in present mode: date, clock, timer, weather and a school countdown"></figure>
+    <figure class="shot"><img src="../images/home/dashboard-present.webp" width="1366" height="768" alt="The ClassBunch™ dashboard in present mode: date, clock, timer, weather and a school countdown"><figcaption>The dashboard in present mode</figcaption></figure>
   </section>
 
-  <section class="together" id="features" aria-labelledby="togetherHead">
+  <section class="features" id="features" aria-labelledby="togetherHead">
     <h2 id="togetherHead">Your classroom. All together.</h2>
-    <div class="cards">
-      <article class="card"><img src="../images/home/dashboard-present.webp" width="1366" height="768" alt="The dashboard in present mode" loading="lazy"><h3>Dashboard</h3><p>One board the whole class shares all day: clock, schedule, timer, weather, lunch, a name picker, class jobs and notes. Save a layout for mornings and one for after lunch, then press Present.</p></article>
-      <article class="card"><img src="../images/home/quiet-time-words.webp" width="1366" height="768" alt="Quiet Time showing the water unit words" loading="lazy"><h3>Quiet time</h3><p>A calm noise meter your whole bunch works on together. While everyone stays quiet, words from your unit appear, and the whole list is one tap away. A lava lamp or a mountain climber can show the sound level too.</p></article>
-      <article class="card"><img src="../images/home/whiteboard-present.webp" width="980" height="768" alt="The whiteboard in present mode with a drawing" loading="lazy"><h3>Tools</h3><p>The whiteboard comes first: draw, type and add pictures, then share it full screen with everyone. Right beside it are a spinning wheel, scoreboard, dice, a document viewer and math manipulatives.</p></article>
-      <article class="card"><img src="../images/home/game-present.webp" width="1366" height="768" alt="Tug-of-War Math in present mode" loading="lazy"><h3>Games</h3><p>A bunch of word and math games the whole class plays together on the big screen: Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Hour Hand Heights and Lily Pad Leap.</p></article>
-      <article class="card" id="themes"><img src="../images/home/theme-fall-present.webp" width="1366" height="768" alt="The dashboard with the Fall theme" loading="lazy"><h3>Themes</h3><p>Dress up your classroom for the season. Pick Default, Fall, Winter, Spring, Summer, Ocean, Western or Lava Lamp in Settings.</p></article>
-    </div>
+    <p class="lede">Everything below runs in the browser. Nothing to install.</p>
+
+    <article class="feature">
+      <div class="feature-text">
+        <h3>Dashboard</h3>
+        <p>Your morning board. Pick the widgets you want and the whole class sees the day at a glance.</p>
+        <ul><li>Clock, date, schedule and timer</li><li>Weather, lunch count, name picker and class jobs</li><li>Save one layout for mornings and another for after lunch</li></ul>
+      </div>
+      <img src="../images/home/dashboard-plan.webp" width="1366" height="768" alt="The dashboard with today's focus, schedule, weather, timer and countdown" loading="lazy">
+    </article>
+
+    <article class="feature flip">
+      <div class="feature-text">
+        <h3>Quiet time</h3>
+        <p>A noise meter for independent work. While your bunch keeps it quiet, words from your unit appear on screen.</p>
+        <ul><li>Choose words from a unit list, and it remembers your picks</li><li>Show the whole word list with one tap</li><li>Show the sound level as a meter, a lava lamp or a mountain climber</li></ul>
+      </div>
+      <img src="../images/home/quiet-time-words.webp" width="1366" height="768" alt="Quiet Time with the word list for the water unit" loading="lazy">
+    </article>
+
+    <article class="feature">
+      <div class="feature-text">
+        <h3>Tools</h3>
+        <p>Start with the whiteboard: draw, type and add pictures, then show it full screen.</p>
+        <ul><li>Spinning wheel, scoreboard and dice</li><li>Document viewer for worksheets and slides</li><li>Math manipulatives</li></ul>
+      </div>
+      <img src="../images/home/whiteboard-tools.webp" width="1366" height="768" alt="The whiteboard with a simple drawing and its toolbar" loading="lazy">
+    </article>
+
+    <article class="feature flip">
+      <div class="feature-text">
+        <h3>Games</h3>
+        <p>Word and math games the whole class plays together. Each one has a Present button for the big screen.</p>
+        <p class="names">Matching, Password, Word Guess, Word Scramble, Sandy's Slice Shop, Tug-of-War Math, Cactus Garden, Hour Hand Heights and Lily Pad Leap.</p>
+      </div>
+      <img src="../images/home/game-present.webp" width="1366" height="768" alt="Tug-of-War Math in present mode" loading="lazy">
+    </article>
+
+    <article class="feature" id="themes">
+      <div class="feature-text">
+        <h3>Themes</h3>
+        <p>Change the look for the season: Default, Fall, Winter, Spring, Summer, Ocean, Western or Lava Lamp. Switch any time in Settings.</p>
+      </div>
+      <img src="../images/home/theme-fall-present.webp" width="1366" height="768" alt="The dashboard with the Fall theme" loading="lazy">
+    </article>
   </section>
 
-  <section class="proj" aria-labelledby="projHead">
-    <div>
-      <h2 id="projHead">Made for the projector</h2>
-      <p>Press Present and the dashboard fills the screen with big, clear numbers everyone can read, even from the back row.</p>
-      <ul><li>Games, the whiteboard and Quiet Time have a full-screen view too.</li><li>Your layouts, lists and settings follow you when you sign in.</li></ul>
-    </div>
-    <img src="../images/home/dashboard-present.webp" width="1366" height="768" alt="The dashboard filling a projector screen" loading="lazy">
+  <section class="how" id="how" aria-labelledby="howHead">
+    <h2 id="howHead">How it works</h2>
+    <ol class="steps">
+      <li><strong>Open ClassBunch™ on the classroom computer.</strong> Any up-to-date browser works.</li>
+      <li><strong>Set up your dashboard.</strong> Press Edit dashboard, then Edit widgets, and add what your class needs.</li>
+      <li><strong>Press Present.</strong> The screen fills with big, clear text the back row can read.</li>
+      <li><strong>Make a free account.</strong> Your layouts, word lists and settings follow you to any device.</li>
+    </ol>
   </section>
 
-  <section class="plain" id="pricing" aria-labelledby="priceHead">
+  <section class="pricing" id="pricing" aria-labelledby="priceHead">
     <h2 id="priceHead">Pricing</h2>
     <p>Free to start. One account keeps your dashboard, lists and settings together, from one device to the next.</p>
     <p>Premium is coming soon. You can't buy it yet.</p>
-    <div class="ctas"><a class="hbtn navy" href="../">Get started</a></div>
-  </section>
-
-  <section class="plain" id="resources" aria-labelledby="resHead">
-    <h2 id="resHead">Resources</h2>
-    <ul class="links">
-      <li><a href="../settings/">Settings and themes</a></li>
-      <li><a href="../contact.html">Contact</a></li>
-      <li><a href="../contact.html#report">Report a problem</a></li>
-      <li><a href="../accessibility.html">Accessibility</a></li>
-      <li><a href="../privacy.html">Privacy Policy</a></li>
-      <li><a href="../student-privacy.html">Student Privacy</a></li>
-      <li><a href="../terms.html">Terms of Use</a></li>
-    </ul>
+    <div class="ctas"><a class="hbtn red" href="../">Try for free</a></div>
   </section>
 </main>
-<footer class="home-foot"><p>ClassBunch™ · Free tools for your whole bunch</p>
-  <nav class="legal-links" aria-label="Legal and help"><a href="../privacy.html">Privacy Policy</a> <a href="../terms.html">Terms of Use</a> <a href="../student-privacy.html">Student Privacy</a> <a href="../accessibility.html">Accessibility</a> <a href="../contact.html">Contact</a> <a href="../contact.html#report">Report a Problem</a></nav></footer>
+<footer class="home-foot">
+  <div class="in">
+    <div class="foot-brand"><img src="../images/brand/classbunch-wordmark.svg" width="180" height="48" alt="ClassBunch™"><p>Free tools for your whole bunch.</p></div>
+    <nav class="foot-col" aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="../settings/">Settings and themes</a></nav>
+    <nav class="foot-col legal-links" aria-label="Legal and help"><h2>Help and legal</h2><a href="../contact.html">Contact</a><a href="../contact.html#report">Report a Problem</a><a href="../accessibility.html">Accessibility</a><a href="../privacy.html">Privacy Policy</a><a href="../student-privacy.html">Student Privacy</a><a href="../terms.html">Terms of Use</a></nav>
+  </div>
+  <p class="copy">ClassBunch™</p>
+</footer>
 </body>
 </html>
