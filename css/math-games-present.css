@@ -1,0 +1,154 @@
+/* Math games: Present mode (js/math-games-present.js, console switch game-present-mode).
+   A clean full-window view for the projector: no site header, footer, Games link, account menu or Report a Bug.
+   The setup screen and the game both fit the screen with no scrolling at 1280x720 and up. Every text is 16px or larger. */
+.mgp-btn{font:inherit;font-size:1.05rem;font-weight:900;min-height:44px;padding:.2rem 1rem;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem}
+.mgp-btn[hidden]{display:none!important}
+.mg-crumb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.mg-crumb .mgp-btn{background:#0A545B;color:#fff;border:.16rem solid #0A545B}
+.mg-crumb .mgp-btn:hover{filter:brightness(1.12)}
+.mg-top .mgp-btn{background:transparent;color:#fff;border:.16rem solid #fff}
+.mg-top .mgp-btn:hover{background:rgba(255,255,255,.15)}
+.mgp-btn:focus-visible,.mgp-exit:focus-visible{outline:.25rem solid #FFC94A;outline-offset:.15rem}
+.mgp-exit{position:fixed;top:12px;right:12px;z-index:75;font:inherit;font-size:1.05rem;font-weight:900;min-height:48px;padding:.3rem 1.1rem;border-radius:999px;border:.18rem solid #fff;background:#B83A25;color:#fff;box-shadow:0 .2rem 0 #7e2616;cursor:pointer}
+.mgp-exit[hidden]{display:none!important}
+.mgp-exit:hover{filter:brightness(1.08)}
+
+/* ----- while presenting ----- */
+body.mg-present{overflow:hidden}
+body.mg-present .site-header,body.mg-present .site-footer,body.mg-present .skip,body.mg-present .mg-crumb,body.mg-present .mgp-btn{display:none!important}
+body.mg-present [id^=maAcc],body.mg-present .maAccChip,body.mg-present [id^=maBug],body.mg-present .maBugMount,body.mg-present .maBugOpen,body.mg-present [id^=maLand]{display:none!important}
+body.mg-present .game-present-chrome{display:none!important}   /* one way out: Exit present mode (the game's own Full screen / Exit are not needed) */
+body.mg-present .tools-main.mg-main{max-width:none;margin:0;padding:.8rem 1rem;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
+body.mg-present.game-present .tools-main.mg-main{padding:.6rem .8rem}
+
+/* setup screen: the card fills the screen; the picture is sized by the screen height and sits below Exit present mode */
+body.mg-present #vPick:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+body.mg-present #vPick .mg-card{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);align-items:center;gap:1.4rem;padding:1rem 1.4rem}
+body.mg-present #vPick .mg-tleft{max-height:100%;gap:.6rem}
+body.mg-present #vPick .mg-tart{align-self:end;height:calc(100% - 3.6rem);width:auto;max-width:min(34rem,30vw);min-height:0;justify-self:end}
+body.mg-present .mg-h1{font-size:clamp(2.2rem,min(4.2vw,7vh),4.6rem)}
+body.mg-present .mg-h1 span{display:inline}
+body.mg-present .mg-howto{font-size:clamp(1.1rem,min(1.5vw,2.6vh),1.5rem);max-width:none}
+body.mg-present #vPick .mg-chips{gap:.4rem}
+body.mg-present #vPick .mg-chip{font-size:1.05rem;padding:.2rem .9rem}
+body.mg-present > .sr{position:fixed;top:0;left:0}   /* the screen-reader line never adds a pixel of scrolling */
+
+/* game screen: room at the top right for Exit present mode */
+body.mg-present #vPlay.mg-play{height:100%;flex:1;min-height:0}
+body.mg-present #vPlay .mg-top{padding-right:15rem}
+
+@media (max-height:820px){
+  body.mg-present .tools-main.mg-main{padding:.5rem .7rem}
+  body.mg-present #vPick .mg-card{padding:.7rem 1.2rem;gap:1rem}
+  body.mg-present #vPick .mg-tleft{gap:.45rem}
+  body.mg-present #vPick .mg-btn.lg{min-height:52px;font-size:1.45rem}
+  /* game screen on a short projector: smaller gaps and a question sized by the screen height, so nothing in the answer panel is cut off */
+  body.mg-present #vPlay .mg-top{padding-top:.4rem;padding-bottom:.4rem}
+  body.mg-present #vPlay .mg-banner{padding:.35rem 1rem;font-size:clamp(1.3rem,4vh,2rem)}
+  body.mg-present #vPlay .mg-panel{gap:.4rem;padding:.6rem .8rem}
+  body.mg-present #vPlay .mg-q{font-size:clamp(1.4rem,min(3.4vw,5vh),3rem)}
+  body.mg-present #vPlay .mg-q.small{font-size:clamp(1.2rem,min(2.4vw,3.6vh),2rem)}
+  body.mg-present #vPlay .mg-ans{min-height:48px;font-size:clamp(1.3rem,min(3vw,4.4vh),2.4rem)}
+  body.mg-present #vPlay .mg-answers{gap:.5rem}
+  body.mg-present #vPlay .mg-msg{min-height:1.3em;font-size:clamp(1.05rem,2.6vh,1.4rem)}
+  body.mg-present #vPlay .mg-btn{min-height:46px;font-size:1.2rem}
+}
+
+/* Large 1920x1080 projectors: grow the title, chips, art, question, answers and Start/Next
+   so the room can read them from the back. Only applies at 1600x900 and up, so 1366x768,
+   1280x800 and 1280x720 keep the tighter layout that already fits with no scrolling.
+   Sizes stay a little under the ceiling so a long title, a full topic list or a long
+   question still fits with no scrolling. */
+@media (min-width:1600px) and (min-height:900px){
+  body.mg-present .tools-main.mg-main{padding:1rem 1.4rem}
+  body.mg-present.game-present .tools-main.mg-main{padding:.85rem 1.1rem}
+  body.mg-present .mgp-exit{font-size:clamp(1.1rem,1.5vh,1.3rem);min-height:54px;padding:.35rem 1.25rem}
+
+  body.mg-present #vPick .mg-card{padding:1.2rem 1.8rem;gap:1.6rem}
+  body.mg-present #vPick .mg-tleft{gap:clamp(.55rem,1.4vh,1.05rem);min-height:0}
+  body.mg-present #vPick .mg-tart{max-width:min(42rem,34vw);height:calc(100% - 4.2rem)}
+  body.mg-present .mg-eyebrow{font-size:clamp(1.05rem,1.5vh,1.2rem)}
+  body.mg-present .mg-h1{font-size:clamp(3rem,min(5vw,8.2vh),6.4rem)}
+  body.mg-present .mg-howto{font-size:clamp(1.25rem,min(1.75vw,2.8vh),1.9rem)}
+  body.mg-present #vPick .mg-h2{font-size:clamp(1.35rem,2.2vh,1.8rem)}
+  body.mg-present #vPick .mg-chips{gap:.5rem}
+  body.mg-present #vPick .mg-chip{font-size:clamp(1.1rem,1.7vh,1.35rem);padding:.3rem 1.05rem}
+  body.mg-present #vPick .mg-grade-hint{font-size:clamp(1.05rem,1.6vh,1.25rem)}
+  body.mg-present #vPick .mg-best{font-size:clamp(1.2rem,1.9vh,1.55rem);padding:.3rem 1.15rem}
+  body.mg-present #vPick .mg-teams{font-size:clamp(1.4rem,2.2vh,1.85rem)}
+  body.mg-present #vPick .mg-teams output{font-size:clamp(1.6rem,2.4vh,2.1rem)}
+  body.mg-present #vPick .mg-btn.lg{font-size:clamp(1.65rem,2.4vh,2.1rem);min-height:68px;padding:.5rem 2.4rem}
+
+  /* Keep the score bar on one row (3–4 team badges plus Exit) so the answer panel keeps its height. */
+  body.mg-present #vPlay .mg-top{padding:.55rem 13rem .55rem 1rem;flex-wrap:nowrap;gap:.5rem .7rem}
+  body.mg-present #vPlay .mg-scores{flex-wrap:nowrap}
+  body.mg-present #vPlay .mg-name{font-size:clamp(1.5rem,2.2vw,2.1rem);flex:0 1 auto;min-width:0}
+  body.mg-present #vPlay .mg-score{font-size:clamp(1.05rem,1.6vh,1.25rem);padding:.1rem .65rem .1rem .45rem}
+  body.mg-present #vPlay .mg-score b{font-size:clamp(1.6rem,2.4vh,2.1rem)}
+  body.mg-present #vPlay .mg-best{font-size:clamp(1.05rem,1.6vh,1.25rem);padding:.2rem .8rem}
+  body.mg-present #vPlay .mg-banner{font-size:clamp(1.7rem,3vh,2.5rem);padding:.5rem 1.2rem}
+  /* Play type at least as large as before the 1920 scale-up (question ~3.6vw, answers ~3vw). */
+  body.mg-present #vPlay .mg-q{font-size:clamp(2.1rem,min(4.2vw,7vh),4.2rem)}
+  body.mg-present #vPlay .mg-q.small{font-size:clamp(1.7rem,min(3.2vw,5vh),3rem)}
+  body.mg-present #vPlay .mg-qlab{font-size:clamp(1.2rem,1.9vh,1.5rem)}
+  body.mg-present #vPlay .mg-ans{font-size:clamp(1.7rem,min(3.2vw,5.4vh),3.2rem);min-height:68px}
+  body.mg-present #vPlay .mg-answers{gap:.7rem}
+  body.mg-present #vPlay .mg-msg{font-size:clamp(1.2rem,2.2vh,1.6rem)}
+  body.mg-present #vPlay .mg-btn{font-size:clamp(1.35rem,2vh,1.65rem);min-height:58px}
+  body.mg-present #vPlay .mg-panel{padding:.85rem 1.15rem;gap:.55rem}
+  body.mg-present #vPlay .ps-frac{font-size:clamp(4rem,min(8.4vw,12vh),7.2rem)}
+  body.mg-present #vPlay .ps-slices,body.mg-present #vPlay .ps-count,body.mg-present #vPlay .ps-tickhead{font-size:clamp(1.2rem,1.9vh,1.5rem)}
+  body.mg-present #vPlay .nl-lead{font-size:clamp(1.45rem,2.4vh,1.9rem)}
+  body.mg-present #vPlay .nl-target{font-size:clamp(3.2rem,min(6vw,9vh),5.6rem)}
+  body.mg-present #vPlay .nl-target.long{font-size:clamp(2.5rem,min(4.8vw,7vh),4.2rem)}
+}
+
+/* Cactus Garden: the panel also holds a legend, so size it by the viewport height.
+   Next stays on screen from 768px tall up (including 1536x864 and 1280x900), not only
+   above a 900px floor. Upper clamp values match the earlier large-screen trim, so the
+   1600x900 typography scale-up is unchanged. Phones under 700px keep the scrolling layout. */
+@media (min-width:701px) and (min-height:768px){
+  body.mg-present.page-cactus-garden #vPlay .mg-panel{padding:clamp(.45rem,1.2vh,.65rem) clamp(.65rem,1.6vh,.9rem);gap:clamp(.25rem,.7vh,.4rem)}
+  body.mg-present.page-cactus-garden #vPlay .mg-answers{gap:clamp(.25rem,.7vh,.4rem)}
+  body.mg-present.page-cactus-garden #vPlay .mg-ans{min-height:max(44px,min(52px,6.2vh));font-size:clamp(1.45rem,min(2.7vw,3.8vh),2.2rem)}
+  body.mg-present.page-cactus-garden #vPlay .mg-q,
+  body.mg-present.page-cactus-garden #vPlay .mg-q.small{font-size:clamp(1.35rem,min(2.5vw,3.6vh),2.1rem)}
+  body.mg-present.page-cactus-garden #vPlay .cg-legend{padding:clamp(.2rem,.5vh,.3rem) clamp(.4rem,.9vh,.55rem);gap:clamp(.15rem,.35vh,.2rem) clamp(.45rem,.9vh,.65rem);font-size:clamp(1rem,1.5vh,1.2rem)}
+  body.mg-present.page-cactus-garden #vPlay .cg-legend svg{width:1.6rem;height:1.6rem}
+  body.mg-present.page-cactus-garden #vPlay .cg-lab,body.mg-present.page-cactus-garden #vPlay .cg-round{font-size:clamp(1rem,1.5vh,1.2rem)}
+  body.mg-present.page-cactus-garden #vPlay .cg-piece{font-size:clamp(1.1rem,1.8vh,1.35rem)}
+  body.mg-present.page-cactus-garden #vPlay .mg-msg{min-height:1.15em;font-size:clamp(1.1rem,1.9vh,1.35rem)}
+  body.mg-present.page-cactus-garden #vPlay .mg-btn{min-height:max(44px,min(52px,6.2vh));font-size:1.25rem}
+}
+
+/* Sandy's Slice Shop: size the ticket by the viewport height, and keep the score bar
+   on one row, so Serve and Next stay on screen from 768px tall up (including 1536x864
+   and 1600x864 with 3 or 4 teams). Upper clamp values match the 1600 typography
+   scale-up, so 1600x900 and taller keep the same type size. */
+@media (min-width:701px) and (min-height:768px){
+  body.mg-present.page-pizza-shop #vPlay .mg-top{flex-wrap:nowrap;gap:.5rem .7rem}
+  body.mg-present.page-pizza-shop #vPlay .mg-scores{flex-wrap:nowrap}
+  body.mg-present.page-pizza-shop #vPlay .mg-name{flex:0 1 auto;min-width:0}
+  body.mg-present.page-pizza-shop #vPlay .mg-panel{padding:clamp(.5rem,1.51vh,.85rem) clamp(.7rem,2.04vh,1.15rem);gap:clamp(.3rem,.98vh,.55rem)}
+  body.mg-present.page-pizza-shop #vPlay .ps-frac{font-size:clamp(2.5rem,min(8.4vw,12vh),7.2rem)}
+  body.mg-present.page-pizza-shop #vPlay .ps-slices,
+  body.mg-present.page-pizza-shop #vPlay .ps-count,
+  body.mg-present.page-pizza-shop #vPlay .ps-tickhead{font-size:clamp(1.2rem,1.9vh,1.5rem)}
+  body.mg-present.page-pizza-shop #vPlay .ps-tickhead{padding-bottom:clamp(.25rem,.7vh,.4rem)}
+  body.mg-present.page-pizza-shop #vPlay .mg-msg{font-size:clamp(1.2rem,2.2vh,1.6rem)}
+  body.mg-present.page-pizza-shop #vPlay .mg-btn{font-size:clamp(1.35rem,2vh,1.65rem);min-height:max(44px,min(58px,6.44vh))}
+}
+
+/* Phones: the setup screen is taller than the window. Present must scroll so Start can be reached by touch
+   (overflow:hidden is only for the projector sizes above). */
+@media (max-width:700px){
+  body.mg-present{overflow:auto}
+  body.mg-present .tools-main.mg-main{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+  body.mg-present #vPick:not([hidden]){flex:none}
+  body.mg-present #vPick .mg-card{flex:none;height:auto;align-items:start}
+  body.mg-present #vPick .mg-tart{height:auto;max-height:14rem;max-width:none}
+}
+
+@media (max-width:900px){
+  body.mg-present #vPick .mg-card{padding-right:1.2rem;padding-top:4.4rem}
+}

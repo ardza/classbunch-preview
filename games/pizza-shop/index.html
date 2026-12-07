@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="../../css/tools.css?v=54">
 <link rel="stylesheet" href="../../css/games.css?v=53">
 <link rel="stylesheet" href="../../css/math-games.css?v=58">
+<link rel="stylesheet" href="../../css/math-games-present.css?v=1">
 <link rel="stylesheet" href="../../css/game-pizza-shop.css">
 </head>
 <body class="page-tool page-games page-mathgame page-pizza-shop ">
@@ -53,7 +54,7 @@
 
 <main id="main" class="tools-main mg-main">
   <section id="vPick" class="mg-title" aria-labelledby="pickH">
-    <p class="mg-crumb"><a href="../">← Games</a></p>
+    <p class="mg-crumb"><a href="../">← Games</a><button type="button" class="mgp-btn" id="presentBtn" data-ma-tile="game-present-mode" aria-pressed="false" title="Present: full screen for the projector (Esc to exit)" hidden><span aria-hidden="true">▶</span> Present</button></p>
     <div class="mg-card">
       <div class="mg-tleft">
         <p class="mg-eyebrow">Math game · Whole class</p>
@@ -73,6 +74,7 @@
     <div class="mg-card">
       <div class="mg-top">
         <button type="button" class="mg-back" id="backBtn">← Setup</button>
+        <button type="button" class="mgp-btn" id="presentBtnPlay" data-ma-tile="game-present-mode" aria-pressed="false" title="Present: full screen for the projector (Esc to exit)" hidden><span aria-hidden="true">▶</span> Present</button>
         <h1 class="mg-name">Sandy's Slice Shop</h1>
         <div class="mg-scores" id="teamBar" role="group" aria-label="Team scores"></div>
         <p class="mg-best" data-mg-best id="bestPlay"></p>
@@ -104,6 +106,7 @@
     </div>
   </section>
 </main>
+<button type="button" class="mgp-exit" id="mgExitPresent" hidden>Exit present mode</button>
 
 <footer class="site-footer" id="siteFooter">
   <p>Mrs. Ardagna's Classroom · Free classroom games · The class high score stays on this device and never holds a name.</p>
@@ -113,7 +116,8 @@
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
 <script src="../../js/tools-common.js?v=44"></script>
 <script src="../../js/usage.js?v=44"></script>
-<script src="../../js/games-present.js?v=52"></script>
+<script src="../../js/games-present.js?v=53"></script>
+<script src="../../js/math-games-present.js?v=1"></script>
 <script src="../../js/math-engine.js"></script>
 <script src="../../js/math-topics.js"></script>
 <script src="../../js/math-levels.js?v=58"></script>

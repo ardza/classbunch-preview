@@ -76,7 +76,7 @@
     } else {
       if (chrome) chrome.hidden = true;
       if (document.body.getAttribute('data-view') === 'play' && !playing()) document.body.setAttribute('data-view', 'pick');
-      exitFull();
+      if (!document.body.classList.contains('mg-present')) exitFull();   // math games Present mode (js/math-games-present.js) keeps full screen on the setup screen
     }
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}
   }
