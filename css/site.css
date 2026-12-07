@@ -208,6 +208,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .greeting{margin:0;font-size:clamp(1.8rem,4.2vw,3.1rem);line-height:1.05;color:var(--on-bg-accent);letter-spacing:-.01em;font-weight:900}
 .card-header.layout-on{border:.15rem dashed var(--teal);border-radius:var(--radius);padding:.5rem}
 .empty-board{grid-column:1/-1;text-align:center;padding:3rem 1rem;background:var(--card);border:.15rem dashed var(--line);border-radius:var(--radius);font-size:1.2rem}
+.empty-board .btn{min-height:44px;min-width:44px}
 .layout-on:not(.card-header){outline:.15rem dashed var(--teal);outline-offset:-.15rem}
 .layout-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;margin:-.2rem -.3rem .6rem;padding:.3rem .4rem;background:var(--teal-l);border-radius:.7rem}
 .card-header .layout-bar{margin:0 0 .4rem}
@@ -284,6 +285,41 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .present .cd-blocks{gap:.45rem}
   .present .cd-block{padding:.45rem .5rem}
   .present .timer-body{gap:.35rem}
+}
+
+/* Ocean's hero padding-top (4.85rem) is sized to keep the shell below the
+   nav, and the in-flow 9rem motif makes the hero taller still. Both beat
+   present-mode padding, so the default board overflows on compact projectors
+   (29px at 1366×768, 77px at 1280×720, 3px at 1536×864). Present mode hides
+   the nav, so drop that clearance, shrink the decorations so they stay on
+   screen, and let the board fit from 720px tall up. No overflow:hidden. */
+@media (min-width:1000px){
+  :root[data-theme=ocean] body.present main{padding-top:.4rem;padding-bottom:0}
+}
+@media (min-width:1151px){
+  :root[data-theme=ocean] body.present{--motif-s:5.5rem;--motif-gap:-2.2rem}
+  :root[data-theme=ocean] body.present .card-header .hero{padding-top:.35rem;padding-bottom:.15rem;padding-right:calc(.4rem + 2.4rem)}
+  :root[data-theme=ocean] body.present .card-header .hero::after{top:0}
+  :root[data-theme=ocean] body.present .clock-wrap::after{width:4rem;height:5.5rem;right:-2.4rem;bottom:0}
+}
+
+/* Summer and Western have the same present-mode issue as Ocean: hero
+   padding-top (2.5rem / 4.35rem) is sized to keep the cactus and hat
+   below the nav, and Summer's in-flow 9rem motif adds more height.
+   Present mode hides the nav, so drop that clearance and shrink the
+   decorations so they stay on screen at 720px-tall projectors and up. */
+@media (min-width:1000px){
+  :root[data-theme=summer] body.present main,
+  :root[data-theme=western] body.present main{padding-top:.4rem;padding-bottom:0}
+}
+@media (min-width:1151px){
+  :root[data-theme=summer] body.present{--motif-s:5.5rem;--motif-gap:-2.2rem}
+  :root[data-theme=summer] body.present .card-header .hero{padding-top:.35rem;padding-bottom:.15rem;padding-right:calc(.4rem + 2.5rem)}
+  :root[data-theme=summer] body.present .card-header .hero::after{top:0}
+  :root[data-theme=summer] body.present .clock-wrap::after{width:4.2rem;height:5.5rem;right:-2.5rem;bottom:0}
+  :root[data-theme=western] body.present .card-header .hero{padding-top:.35rem;padding-bottom:.15rem;padding-right:calc(.4rem + 1.6rem)}
+  :root[data-theme=western] body.present .clock-wrap::after{width:2.65rem;height:4.8rem;right:-1.6rem;bottom:0}
+  :root[data-theme=western] body.present .clock-wrap::before{top:0;width:4.2rem;height:2.8rem;left:-3.15rem}
 }
 
 /* weather */
@@ -596,7 +632,7 @@ body.present #tumbleweedFx{z-index:45}
 .fx-toggle .hint,.snow-toggle .hint{flex:1 1 100%;display:block;font-weight:600;font-size:1rem;color:var(--muted);margin:.1rem 0 0}
 
 /* Cards stay dark-on-light. Page chrome uses --on-bg / --on-hdr (Winter and Lava are dark behind titles). */
-.card,.cdp-card,.panel,.empty-board,.theme-opt .snow-toggle,.theme-opt .fx-toggle{color:var(--ink)}
+.card,.cdp-card,.cd-block,.editbar,.panel,.empty-board,.theme-opt .snow-toggle,.theme-opt .fx-toggle{color:var(--ink)}
 .cdp-hero,.tool-head,.card-header .hero-text{background:var(--hero-wash);border-radius:1rem}
 :root[data-theme=lava] .cdp-hero,
 :root[data-theme=lava] .tool-head,

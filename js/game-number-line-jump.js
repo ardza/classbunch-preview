@@ -65,9 +65,69 @@
       }
     ]
   };
+  /* ---------- grade levels (js/math-levels.js): MAKERS above is the full set (grade 4 and up) ---------- */
+  function countLine(r, lo) {                               // K-1: hop to 7 on a line from 0 to 10 (labels 0, 5, 10)
+    var k = r.pick([1, 2, 3, 4, 6, 7, 8, 9]), labels = [];
+    for (var i = 0; i <= 10; i++) labels.push(i % 5 === 0 ? String(lo + i) : '');
+    var t = String(lo + k);
+    return { kind: 'count', n: 10, labels: labels, answer: k, lead: 'Hop the frog to', target: t, say: t, right: 'Yes! ' + t + ' is ' + k + (k === 1 ? ' hop' : ' hops') + ' past ' + lo + '.' };
+  }
+  function jumpLine(r, lo, by) {                            // 1-2: hop to 340 on a line from 300 to 400 in jumps of 10
+    var k = r.pick([1, 2, 3, 4, 6, 7, 8, 9]), labels = [];
+    for (var i = 0; i <= 10; i++) labels.push(i % 5 === 0 ? commas(lo + i * by) : '');
+    var t = commas(lo + k * by);
+    return { kind: by === 10 ? 'tens' : 'hundreds', n: 10, labels: labels, answer: k, lead: 'Hop the frog to', target: t, say: t, right: 'Yes! ' + t + ' is ' + k + (k === 1 ? ' jump' : ' jumps') + ' of ' + by + ' past ' + commas(lo) + '.' };
+  }
+  function partsMaker(dens) { return function (r) { var q2 = MAKERS.fractions[0](r), d = r.pick(dens), k = r.int(1, d - 1), labels = []; for (var i = 0; i <= d; i++) labels.push(i === 0 ? '0' : i === d ? '1' : ''); q2.n = d; q2.labels = labels; q2.answer = k; q2.target = '[[' + k + '/' + d + ']]'; q2.say = k + '/' + d; q2.right = 'Yes! ' + k + '/' + d + ' is ' + k + ' of ' + d + ' equal parts.'; return q2; }; }
+  function equalMaker(dens) { return function (r) { var d = r.pick(dens), m = d === 2 ? r.pick([2, 3, 4]) : 2, n = d * m, k = r.int(1, d - 1), labels = []; if (gcd(k, d) !== 1) k = 1; for (var i = 0; i <= n; i++) labels.push(i === 0 ? '0' : i === n ? '1' : ''); return { kind: 'equal', n: n, labels: labels, answer: k * m, lead: 'Hop the frog to', target: '[[' + k + '/' + d + ']]', say: k + '/' + d, right: 'Yes! ' + k + '/' + d + ' = ' + (k * m) + '/' + n + '.' }; }; }
+  /* grades 6-8: negative numbers on the line (6 steps of 1, 7 steps of 2 or 5 and negative tenths), 8 adds square roots */
+  function negLine(r, step) {                               // hop to -3 on a line from -5 to 5
+    var k = r.pick([-4, -3, -2, -1, 1, 2, 3, 4]), labels = [], t = k * step;
+    for (var i = 0; i <= 10; i++) { var v = (i - 5) * step; labels.push(i % 5 === 0 ? (v < 0 ? '\u2212' + commas(-v) : commas(v)) : ''); }
+    var tt = t < 0 ? '\u2212' + commas(-t) : commas(t);
+    return { kind: 'neg-line', n: 10, labels: labels, answer: k + 5, lead: 'Hop the frog to', target: tt, say: t < 0 ? 'negative ' + (-t) : String(t), right: 'Yes! ' + tt + (t < 0 ? ' is ' + (-t) + ' left of 0.' : ' is ' + t + ' right of 0.') };
+  }
+  function negTenths(r) {                                   // hop to -0.3 on a line from -1 to 0
+    var k = r.pick([1, 2, 3, 4, 6, 7, 8, 9]), labels = [];
+    for (var i = 0; i <= 10; i++) labels.push(i === 0 ? '\u22121' : i === 5 ? '\u22120.5' : i === 10 ? '0' : '');
+    return { kind: 'neg-tenths', n: 10, labels: labels, answer: 10 - k, lead: 'Hop the frog to', target: '\u22120.' + k, say: 'negative 0.' + k, right: 'Yes! \u22120.' + k + ' is ' + k + ' tenths left of 0.' };
+  }
+  function rootLine(r) {                                    // hop to the square root of 49 on a line from 0 to 10
+    var k = r.int(2, 9), labels = [];
+    for (var i = 0; i <= 10; i++) labels.push(i % 5 === 0 ? String(i) : '');
+    return { kind: 'root-line', n: 10, labels: labels, answer: k, lead: 'Hop the frog to', target: 'the square root of ' + k * k, say: 'the square root of ' + k * k, right: 'Yes! ' + k + ' \u00d7 ' + k + ' = ' + k * k + ', so the square root of ' + k * k + ' is ' + k + '.' };
+  }
+  function lateMakers(topic, i) {
+    if (topic === 'place-value') {
+      var out = [i === 6 ? function (r) { return negLine(r, 1); } : function (r) { return negLine(r, r.pick([2, 5])); }];
+      if (i >= 8) out.push(rootLine);
+      return out;
+    }
+    if (topic === 'decimals' && i >= 7) return [negTenths];
+    return [];
+  }
+  function makersFor(topic, grade) {
+    var LV = window.MAMathLevels, i = LV && grade ? LV.index(grade) : 99;
+    if (LV && grade && !LV.topicOk(grade, topic, 'number-line-jump')) return [];   // fractions on the line start in grade 3
+    if (i >= 6) return (MAKERS[topic] || []).concat(lateMakers(topic, i));
+    if (i >= 4 || !LV) return MAKERS[topic] || [];
+    if (topic === 'fractions') { var F = LV.fractions(grade), list = [partsMaker(F.line)]; if (F.lineEqual) list.push(equalMaker(F.lineEqual)); return list; }
+    if (topic === 'place-value') {
+      if (i === 0) return [function (r) { return countLine(r, 0); }];
+      if (i === 1) return [function (r) { return countLine(r, r.pick([0, 10])); }, function (r) { return jumpLine(r, 0, 10); }];
+      if (i === 2) return [function (r) { return jumpLine(r, r.int(0, 9) * 100, 10); }, function (r) { return jumpLine(r, 0, 100); }];
+      return [MAKERS['place-value'][0], function (r) {      // grade 3: round to the nearest hundred, within 1,000
+        var x; do { x = r.int(1, 999); } while (x % 100 === 0);
+        var labels = []; for (var j = 0; j <= 10; j++) labels.push(commas(j * 100));
+        var ans = Math.round(x / 100) * 100;
+        return { kind: 'round100', n: 10, labels: labels, answer: ans / 100, mark: x / 100, lead: 'Round to the nearest hundred, then hop to it', target: commas(x), say: commas(x), right: 'Yes! ' + commas(x) + ' rounds to ' + commas(ans) + '.', miss: commas(x) + ' rounds to ' + commas(ans) + '.' };
+      }];
+    }
+    return [];
+  }
   function makeQuestion(g) {
-    var ids = g.topicIds().filter(function (id) { return MAKERS[id]; });
-    var topic = g.rng.pick(ids.length ? ids : ['fractions']), qq = g.rng.pick(MAKERS[topic])(g.rng);
+    var ids = g.topicIds().filter(function (id) { return makersFor(id, g.grade).length; });
+    var topic = g.rng.pick(ids.length ? ids : ['place-value']), qq = g.rng.pick(makersFor(topic, g.grade))(g.rng);
     qq.topic = topic;
     return qq;
   }
@@ -168,7 +228,7 @@
   }
 
   game = MG.create({
-    slug: 'number-line-jump', topics: ['fractions', 'decimals', 'place-value', 'mixed'], defaultTopic: 'fractions', mixedLabel: 'Mix them up',
+    slug: 'number-line-jump', gradeHint: 'numberline', topics: ['fractions', 'decimals', 'place-value', 'mixed'], defaultTopic: 'fractions', mixedLabel: 'Mix them up',
     target: TARGET, scoreUnit: 'right', winDelay: 700,
     titleArt: ART.titleNumberLine,
     newGame: function () { busy = false; },
@@ -181,5 +241,5 @@
       MG.current = { correct: q.answer, choices: q.labels, text: q.lead + ' ' + q.say, answer: q.say, typeId: q.topic + '.' + q.kind };
     }
   });
-  window.MANumberLineJump = { get q() { return q; }, get frogAt() { return frogAt; }, get busy() { return busy; }, TARGET: TARGET, MAKERS: MAKERS };
+  window.MANumberLineJump = { get q() { return q; }, get frogAt() { return frogAt; }, get busy() { return busy; }, TARGET: TARGET, MAKERS: MAKERS, makersFor: makersFor };
 })();

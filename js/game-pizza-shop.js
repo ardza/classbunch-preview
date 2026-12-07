@@ -9,17 +9,28 @@
   function s(tag, attrs) { var e = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
   function gcd(a, b) { while (b) { var t = b; b = a % b; a = t; } return a; }
 
+  /* The fractions fit the picked grade (js/math-levels.js): K halves, 1 halves and fourths ... 4+ the full set. */
   function newOrder(g) {
-    var r = g.rng;
+    var r = g.rng, LV = window.MAMathLevels, F = LV && g.grade ? LV.fractions(g.grade) : null;
+    if (F && F.pct && r() < 0.35) return pctOrder(r, F);   // grades 6-8: "25% of the pizza", "0.5 of the pizza"
     if (r() < 0.5) {                                    // name the fraction: n of d slices
-      var d = r.pick([2, 3, 4, 5, 6, 8, 10, 12]), n = r.int(1, d - 1);
+      var d = r.pick(F ? F.dens : [2, 3, 4, 5, 6, 8, 10, 12]), n = r.int(1, d - 1);
       return { n: n, d: d, slices: d, need: n };
     }
-    var slices = r.pick([4, 6, 8, 10, 12]), dens = [];  // an equal fraction: 1/2 of 8 slices is 4 slices
-    for (var b = 2; b < slices; b++) if (slices % b === 0) dens.push(b);
-    var dd = r.pick(dens), nn;
-    do { nn = r.int(1, dd - 1); } while (gcd(nn, dd) !== 1);
+    var slices = r.pick(F ? F.equal.slices : [4, 6, 8, 10, 12]), dens = [];  // an equal fraction: 1/2 of 8 slices is 4 slices
+    for (var b = 2; b < slices; b++) if (slices % b === 0 && (!F || !F.equal.dens || F.equal.dens.indexOf(b) >= 0)) dens.push(b);
+    var dd = r.pick(dens), nn, unred = [];
+    if (F && F.unreduced) for (var u = 2; u < dd; u++) if (gcd(u, dd) > 1) unred.push(u);   // grade 8: 4/6 of 12 slices, a fraction that can be simplified
+    if (unred.length && r() < 0.5) nn = r.pick(unred);
+    else do { nn = r.int(1, dd - 1); } while (gcd(nn, dd) !== 1);
     return { n: nn, d: dd, slices: slices, need: nn * slices / dd };
+  }
+
+  /* a percent or decimal order: the bottom is 2, 4, 5 or 10 so the percent is a whole number, and the slices split evenly */
+  function pctOrder(r, F) {
+    var d = r.pick(F.pct), n = r.int(1, d - 1), pct = 100 * n / d, opts = F.equal.slices.filter(function (x) { return x % d === 0; });
+    var slices = r.pick(opts), asDec = F.dec && r() < 0.4;
+    return { n: n, d: d, slices: slices, need: n * slices / d, show: asDec ? String(pct / 100) : pct + '%' };
   }
 
   function drawPizza() {
@@ -68,12 +79,12 @@
 
   function paintTicket(g) {
     document.getElementById('psOrderNo').textContent = 'Order ' + orderNo;
-    var fr = document.getElementById('psFrac'); fr.textContent = ''; fr.appendChild(MG.fmt('[[' + order.n + '/' + order.d + ']]'));
+    var fr = document.getElementById('psFrac'); fr.textContent = ''; fr.appendChild(order.show ? document.createTextNode(order.show) : MG.fmt('[[' + order.n + '/' + order.d + ']]'));
     document.getElementById('psSlices').textContent = 'This pizza has ' + order.slices + ' equal slices.';
   }
 
   var game = MG.create({
-    slug: 'pizza-shop', topics: ['fractions'], target: TARGET, scoreUnit: 'orders served',
+    slug: 'pizza-shop', topics: ['fractions'], gradeHint: 'fractions', target: TARGET, scoreUnit: 'orders served',
     titleArt: window.MAMathArt.titlePizza,
     newGame: function () { orderNo = 0; },
     newTurn: function (g) {
@@ -92,11 +103,11 @@
     if (game.waiting || game.over) return;
     var right = topped.length === order.need;
     document.getElementById('psServe').disabled = true; document.getElementById('psClear').disabled = true;
-    var f = order.n + '/' + order.d;
+    var f = order.show || order.n + '/' + order.d;
     var msg = right ? 'Yum! ' + f + ' is ' + order.need + ' of ' + order.slices + ' slices. Order served!'
       : 'Not quite. ' + f + ' of this pizza is ' + order.need + ' of ' + order.slices + ' slices.';
     game.finishTurn(right, msg);
   });
   window.MAPizzaShop = { get order() { return order; }, get topped() { return topped.slice(); }, toggle: toggle,
-    sample: function (n) { var g = { rng: MG.makeRng(99) }, out = []; for (var i = 0; i < n; i++) out.push(newOrder(g)); return out; } };
+    sample: function (n, grade) { var g = { rng: MG.makeRng(99), grade: grade === undefined ? (window.MAMathGameNow && window.MAMathGameNow.grade) : grade }, out = []; for (var i = 0; i < n; i++) out.push(newOrder(g)); return out; } };
 })();

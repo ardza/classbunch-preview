@@ -705,7 +705,7 @@
   function renderGrid() {
     grid.textContent = ''; grid.classList.toggle('layout-edit', layoutEdit);
     state.layout.forEach(function (it) { grid.appendChild(build(it)); });
-    if (!state.layout.length) grid.appendChild(h('div', { class: 'empty-board' }, h('p', { text: 'Your dashboard is empty.' }), h('button', { type: 'button', class: 'btn primary', text: 'Edit dashboard and add widgets', onclick: function () { setLayoutEdit(true); $('#addBtn').click(); } })));
+    if (!state.layout.length) grid.appendChild(h('div', { class: 'empty-board' }, h('p', { text: 'Your dashboard is empty.' }), h('button', { type: 'button', class: 'btn primary', text: 'Add widgets', onclick: function () { setLayoutEdit(true); $('#addBtn').click(); } })));
     afterRender();
   }
 

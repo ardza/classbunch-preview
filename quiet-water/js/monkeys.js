@@ -451,7 +451,8 @@
       const spd = clamp(sp || 1, 1, 200);
       tAbs += dt;
       mode = mode || 'listening';
-      if (mode === 'listening' && lastMode !== 'listening') { resetChain(1); previewed = false; cam.snapped = false; }
+      /* Reset only when a new session starts (idle, or the first frame). Resuming from pause must keep the chain. */
+      if (mode === 'listening' && lastMode !== 'listening' && lastMode !== 'paused') { resetChain(1); previewed = false; cam.snapped = false; }
       lastMode = mode;
       if (mode === 'idle') {
         if (!previewed && !falling.length) { resetChain(3); previewed = true; snapCam(lastVw, lastVh, 3); }

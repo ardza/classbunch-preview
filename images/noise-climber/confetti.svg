@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" width="96" height="64" role="img" aria-labelledby="t d">
+  <title id="t">Confetti burst</title>
+  <desc id="d">Separate confetti pieces, ids confetti-1 to confetti-22, arranged as a burst near the top corner of the column. Animate each with confetti.json.</desc>
+  <g id="confetti">
+    <g id="confetti-1" class="confetti-piece rect teal" transform="translate(87.52 30.39) rotate(-28)" fill="#0E6F78" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-3.75" y="-1.7" width="7.5" height="3.4" rx="1.2"/></g>
+    <g id="confetti-2" class="confetti-piece circle coral" transform="translate(84.37 37.43) rotate(35)" fill="#F2593F" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.9"/></g>
+    <g id="confetti-3" class="confetti-piece star purple" transform="translate(73.22 45.12) rotate(-62)" fill="#B79CE8" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><path d="M0,-4 L1.06,-1.46 L3.8,-1.24 L1.71,0.56 L2.35,3.24 L0,1.8 L-2.35,3.24 L-1.71,0.56 L-3.8,-1.24 L-1.06,-1.46 Z"/></g>
+    <g id="confetti-4" class="confetti-piece rect sun" transform="translate(56.03 46.24) rotate(73)" fill="#FFC94A" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-3.75" y="-1.7" width="7.5" height="3.4" rx="1.2"/></g>
+    <g id="confetti-5" class="confetti-piece circle cream" transform="translate(46.51 44.38) rotate(74)" fill="#FFFBF2" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.9"/></g>
+    <g id="confetti-6" class="confetti-piece rect sun" transform="translate(34.14 39.68) rotate(58)" fill="#FFC94A" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-2.75" y="-1.6" width="5.5" height="3.2" rx="1.2"/></g>
+    <g id="confetti-7" class="confetti-piece star cream" transform="translate(28.51 31.67) rotate(47)" fill="#FFFBF2" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><path d="M0,-4 L1.06,-1.46 L3.8,-1.24 L1.71,0.56 L2.35,3.24 L0,1.8 L-2.35,3.24 L-1.71,0.56 L-3.8,-1.24 L-1.06,-1.46 Z"/></g>
+    <g id="confetti-8" class="confetti-piece circle teal" transform="translate(27.41 21.45) rotate(32)" fill="#0E6F78" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.9"/></g>
+    <g id="confetti-9" class="confetti-piece rect coral" transform="translate(32.81 13.66) rotate(-26)" fill="#F2593F" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-3.25" y="-1.7" width="6.5" height="3.4" rx="1.2"/></g>
+    <g id="confetti-10" class="confetti-piece circle purple" transform="translate(42.34 8.47) rotate(-46)" fill="#B79CE8" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.1"/></g>
+    <g id="confetti-11" class="confetti-piece rect coral" transform="translate(57.16 6) rotate(-74)" fill="#F2593F" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-2.75" y="-1.6" width="5.5" height="3.2" rx="1.2"/></g>
+    <g id="confetti-12" class="confetti-piece circle purple" transform="translate(69.79 5.72) rotate(65)" fill="#B79CE8" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.5"/></g>
+    <g id="confetti-13" class="confetti-piece star sun" transform="translate(81.1 11.91) rotate(-70)" fill="#FFC94A" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><path d="M0,-4 L1.06,-1.46 L3.8,-1.24 L1.71,0.56 L2.35,3.24 L0,1.8 L-2.35,3.24 L-1.71,0.56 L-3.8,-1.24 L-1.06,-1.46 Z"/></g>
+    <g id="confetti-14" class="confetti-piece rect cream" transform="translate(86.74 20.4) rotate(71)" fill="#FFFBF2" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-2.75" y="-1.6" width="5.5" height="3.2" rx="1.2"/></g>
+    <g id="confetti-15" class="confetti-piece circle teal" transform="translate(70.04 33.88) rotate(53)" fill="#0E6F78" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.5"/></g>
+    <g id="confetti-16" class="confetti-piece rect cream" transform="translate(58.72 37.43) rotate(-56)" fill="#FFFBF2" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-3.25" y="-1.7" width="6.5" height="3.4" rx="1.2"/></g>
+    <g id="confetti-17" class="confetti-piece star teal" transform="translate(48 33.9) rotate(22)" fill="#0E6F78" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><path d="M0,-4 L1.06,-1.46 L3.8,-1.24 L1.71,0.56 L2.35,3.24 L0,1.8 L-2.35,3.24 L-1.71,0.56 L-3.8,-1.24 L-1.06,-1.46 Z"/></g>
+    <g id="confetti-18" class="confetti-piece circle coral" transform="translate(42.64 25.3) rotate(-71)" fill="#F2593F" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.5"/></g>
+    <g id="confetti-19" class="confetti-piece rect purple" transform="translate(46.48 18.74) rotate(30)" fill="#B79CE8" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-3.25" y="-1.7" width="6.5" height="3.4" rx="1.2"/></g>
+    <g id="confetti-20" class="confetti-piece circle sun" transform="translate(57.06 16.32) rotate(54)" fill="#FFC94A" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.1"/></g>
+    <g id="confetti-21" class="confetti-piece rect purple" transform="translate(69.02 19.31) rotate(61)" fill="#B79CE8" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><rect x="-2.75" y="-1.6" width="5.5" height="3.2" rx="1.2"/></g>
+    <g id="confetti-22" class="confetti-piece circle sun" transform="translate(73.78 24.91) rotate(-48)" fill="#FFC94A" stroke="#26243A" stroke-width="0.9" stroke-linejoin="round"><circle r="2.1"/></g>
+  </g>
+</svg>

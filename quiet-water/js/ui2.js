@@ -258,14 +258,22 @@
     b.append(el('button', { class: 'tclose', 'aria-label': t('closeTimer'), onclick: () => { b.hidden = true; } }, '×'), disp,
       idle ? el('div', { class: 'trow' }, mins, ':', secs) : null,
       el('div', { class: 'trow' },
-        el('button', { class: 'btn pri sm', id: 'tStart', onclick: () => { if (T.running) { T.remaining = Math.max(0, (T.end - performance.now()) / 1000); T.running = false; } else { if (T.done || T.remaining <= 0) { T.remaining = T.total; T.done = false; } if (T.remaining <= 0) return; T.end = performance.now() + T.remaining * 1000; T.running = true; } buildTimer(); } }, T.running ? t('pause') : (T.remaining < T.total && !T.done ? t('resume') : t('start'))),
-        el('button', { class: 'btn sm', id: 'tReset', onclick: () => { T.running = false; T.done = false; T.remaining = T.total; buildTimer(); } }, t('reset'))),
+        el('button', { class: 'btn pri sm', id: 'tStart', onclick: () => { if (T.running) { T.remaining = T._heldForListen ? T.remaining : Math.max(0, (T.end - performance.now()) / 1000); T.running = false; T._heldForListen = false; } else { if (T.done || T.remaining <= 0) { T.remaining = T.total; T.done = false; } if (T.remaining <= 0) return; T.running = true; if (window.App && App.paused) T._heldForListen = true; else { T.end = performance.now() + T.remaining * 1000; T._heldForListen = false; } } buildTimer(); } }, T.running ? t('pause') : (T.remaining < T.total && !T.done ? t('resume') : t('start'))),
+        el('button', { class: 'btn sm', id: 'tReset', onclick: () => { T.running = false; T.done = false; T.remaining = T.total; T._heldForListen = false; buildTimer(); } }, t('reset'))),
       el('div', { class: 'trow' }, el('select', { id: 'tStyle', 'aria-label': t('timerStyle'), onchange: e => { T.style = e.target.value; buildTimer(); } }, ['digits', 'circle', 'hourglass'].map(s => el('option', { value: s, selected: T.style === s ? 'selected' : null, text: t('tstyle_' + s) })))),
       el('div', { class: 'rz', role: 'separator', 'aria-label': t('timerResize') }));
     drawTimer();
   }
   UI.tickTimer = function () {
-    if (T.running) { const left = (T.end - performance.now()) / 1000; if (left <= 0) { T.running = false; T.done = true; T.remaining = 0; beep(); if (!$('#timerBox').hidden) buildTimer(); } else T.remaining = left; }
+    /* Listening Pause freezes a running class timer in place. The timer's own Pause still
+       stops it, and listening Resume must not restart a timer that was already paused. */
+    if (window.App && App.paused) {
+      if (T.running && !T._heldForListen) { T.remaining = Math.max(0, (T.end - performance.now()) / 1000); T._heldForListen = true; }
+    } else if (T._heldForListen) {
+      if (T.running && !T.done) T.end = performance.now() + T.remaining * 1000;
+      T._heldForListen = false;
+    }
+    if (T.running && !T._heldForListen) { const left = (T.end - performance.now()) / 1000; if (left <= 0) { T.running = false; T.done = true; T.remaining = 0; beep(); if (!$('#timerBox').hidden) buildTimer(); } else T.remaining = left; }
     if (!$('#timerBox').hidden) drawTimer();
   };
   function drawTimer() {
@@ -279,7 +287,7 @@
     if (d.dataset.k !== 'hourglass') { d.dataset.k = 'hourglass'; d.className = ''; d.innerHTML = `<svg viewBox="0 0 100 150"><defs><clipPath id="hgc"><path d="M18 12 H82 C82 52 56 62 56 75 C56 88 82 98 82 138 H18 C18 98 44 88 44 75 C44 62 18 52 18 12Z"/></clipPath></defs><g clip-path="url(#hgc)"><rect x="0" y="0" width="100" height="150" fill="#eaf5ff"/><rect id="hgTop" x="0" width="100" fill="#f2b84b"/><rect id="hgBot" x="0" width="100" fill="#f2b84b"/><rect id="hgFall" x="48.5" y="72" width="3" fill="#f2b84b"/></g><path d="M18 12 H82 C82 52 56 62 56 75 C56 88 82 98 82 138 H18 C18 98 44 88 44 75 C44 62 18 52 18 12Z" fill="none" stroke="#0d3b66" stroke-width="5" stroke-linejoin="round"/><rect x="12" y="6" width="76" height="9" rx="4" fill="#0d3b66"/><rect x="12" y="135" width="76" height="9" rx="4" fill="#0d3b66"/></svg><div class="tdisp" style="font-size:calc(34px*var(--ts))"></div>`; }
     const top = d.querySelector('#hgTop'), bot = d.querySelector('#hgBot'), fall = d.querySelector('#hgFall');
     const th = 62 * f; top.setAttribute('y', 74 - th); top.setAttribute('height', th); const bh = 62 * (1 - f); bot.setAttribute('y', 138 - bh); bot.setAttribute('height', bh);
-    fall.setAttribute('height', f > 0.002 && T.running ? 64 : 0); d.querySelector('.tdisp').textContent = txt;
+    fall.setAttribute('height', f > 0.002 && T.running && !T._heldForListen ? 64 : 0); d.querySelector('.tdisp').textContent = txt;
   }
   /* drag + resize the timer */
   document.addEventListener('DOMContentLoaded', () => {

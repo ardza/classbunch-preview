@@ -96,6 +96,34 @@
       document.head.appendChild(s);
     });
   }
+  /* more styles in their own files (each registers itself with window.NoiseMeterStyles.register). A file with a switchKey is loaded
+     only when that console switch is On; if the switch is Off, unknown, or locked, the file is never requested (fails closed). A missing file is skipped. */
+  var STYLE_FILES = [{ src: 'js/noise-climber.js', switchKey: 'tool-noise-climber' }], styleFileP = {};
+  function styleSwitchOn(key) {
+    var W = window.MASwitches, F = window.MAFeatures;
+    if (!key) return true;
+    if (!W || !F || typeof W.isOff !== 'function') return false;   /* no switch list: starts Off, so do not load */
+    if (W.isOff(key) || (W.isSoon && W.isSoon(key))) return false;
+    if (F.blocked && F.blocked(key, false)) return false;
+    return true;
+  }
+  function defOk(def) { return !!(def && (!def.switchKey || styleSwitchOn(def.switchKey))); }
+  function loadStyleFiles() {
+    return Promise.all(STYLE_FILES.map(function (f) {
+      if (f.switchKey && !styleSwitchOn(f.switchKey)) return Promise.resolve();   /* Off or unknown: do not fetch the file at all */
+      if (styleFileP[f.src]) return styleFileP[f.src];
+      return styleFileP[f.src] = loadScript(ROOT + f.src + QS).catch(function () { delete styleFileP[f.src]; });
+    }));
+  }
+  function refreshStyles() {
+    if (!mounted) return;
+    loadStyleFiles().then(function () {
+      if (!mounted || !panel) return;
+      fillPicker();
+      if (cur && !defOk(cur.def)) useStyle(DEFAULT_STYLE);   /* switch went Off: drop the style; a saved id stays until she picks another */
+      else if (st.style && defOk(styles[st.style]) && (!cur || cur.def.id !== st.style)) useStyle(st.style);
+    });
+  }
   function loadListening() {   // Quiet Time's own listening code, unchanged
     if (window.QAudio && window.Engine) return Promise.resolve();
     if (!scriptsP) scriptsP = Promise.all([window.QAudio ? 0 : loadScript(ROOT + 'quiet-water/js/audio.js' + QS), window.Engine ? 0 : loadScript(ROOT + 'quiet-water/js/engine.js' + QS)]).catch(function (e) { scriptsP = null; throw e; });
@@ -218,10 +246,11 @@
   }
   function fillPicker() {
     if (!pickSel) return;
-    var want = order.map(function (id) { return id + '\n' + styles[id].name; }).join('|');
+    var ids = order.filter(function (id) { return defOk(styles[id]); });
+    var want = ids.map(function (id) { return id + '\n' + styles[id].name; }).join('|');
     if (pickSel.getAttribute('data-list') !== want) {
       pickSel.textContent = '';
-      order.forEach(function (id) { pickSel.appendChild(el('option', { value: id }, styles[id].name)); });
+      ids.forEach(function (id) { pickSel.appendChild(el('option', { value: id }, styles[id].name)); });
       pickSel.setAttribute('data-list', want);
     }
     pickSel.value = cur ? cur.def.id : DEFAULT_STYLE;
@@ -254,7 +283,7 @@
   function msgText(k) { if (MSG[k]) return MSG[k]; var m = cur && cur.def.messages; return m && typeof m[k] === 'string' ? m[k] : ''; }
   function useStyle(id) {
     if (!artBox) return;
-    var def = styles[id] || styles[DEFAULT_STYLE];   /* an unknown or missing saved style falls back to the lava lamp */
+    var def = defOk(styles[id]) ? styles[id] : styles[DEFAULT_STYLE];   /* unknown, missing, or a switched-off style (e.g. the climber) falls back to the lava lamp */
     if (!def || (cur && cur.def === def)) { fillPicker(); return; }
     dropStyle();
     var api = makeApi(def); cur = { def: def, api: api };
@@ -428,7 +457,7 @@
   function mount() {
     if (mounted) return; mounted = true; listenChannel();
     if (!watchdog) watchdog = setInterval(check, 5000);
-    Promise.all([loadCss(), loadArt()]).then(function () {
+    Promise.all([loadCss(), loadArt(), loadStyleFiles()]).then(function () {
       if (!mounted || panel) return;
       try { build(); } catch (e) { dropStyle(); if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null; artBox = null; mounted = false; return; }
       if (st.open) open(false); else launcher.hidden = false;
@@ -552,7 +581,7 @@
   function check() {
     try {
       if (!document.body) return;
-      if (allowed()) mount();
+      if (allowed()) { mount(); if (mounted) refreshStyles(); }   /* also (re)load a style file if its own switch just went On, or drop it if it went Off */
       else { unmount(); if (window.MASwitches && window.MAFeatures) setListen(false); }   /* the switch list says Off or locked: a leftover flag never starts a mic later */
     } catch (e) { /* never break the page */ }
   }

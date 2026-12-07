@@ -55,8 +55,9 @@
   }
   /* four digital times: the right one plus the usual mix-ups */
   function question(g) {
-    var types = [], t = MG.topicById('time');
-    (t ? t.types : []).forEach(function (ty) { if (ty.gen && ty.gen.type === 'clock') types.push(ty); });
+    var types = [], t = MG.topicById('time'), LV = window.MAMathLevels, steps = LV && g.grade ? LV.clockSteps(g.grade) : null;
+    if (steps) steps.forEach(function (st) { types.push({ id: 'grade.time.clock-' + st, gen: { type: 'clock', step: st } }); });   // K the hour ... 3+ to the minute
+    else (t ? t.types : []).forEach(function (ty) { if (ty.gen && ty.gen.type === 'clock') types.push(ty); });
     if (!types.length) types = [{ id: 'time.clock-5', gen: { type: 'clock', step: 5 } }];
     var ty = g.rng.pick(types), p = window.MathEngine.generate(ty.gen, window.MathEngine.makeRng(g.rng.int(1, 2147483646)));
     var h = p.fig.h, m = p.fig.m, right = hm(h, m);
@@ -64,14 +65,16 @@
       hm(wrapH(h + 1), m), hm(wrapH(h - 1), m),                          // hour off by one
       hm(h, (m + 15) % 60), hm(h, (m + 45) % 60),                        // minutes off by 15
       hm(h, (m + 30) % 60), hm(wrapH(h + 1), (m + 15) % 60)];
-    var uniq = []; cands.forEach(function (c) { if (c !== right && uniq.indexOf(c) < 0) uniq.push(c); });
+    var minStep = steps ? Math.min.apply(null, steps) : 1;
+    if (steps) cands = cands.concat([hm(wrapH(h + 2), m), hm(wrapH(h - 2), m), hm(wrapH(h + 3), m)]);
+    var uniq = []; cands.forEach(function (c) { if (c !== right && uniq.indexOf(c) < 0 && +c.split(':')[1] % minStep === 0) uniq.push(c); });   // wrong times use the same steps as the grade
     var wrong = [uniq[0]].concat(g.rng.shuffle(uniq.slice(1, 5)).slice(0, 2));
     var choices = g.rng.shuffle([right].concat(wrong));
     return { text: 'What time is it?', answer: right, h: h, m: m, choices: choices, correct: choices.indexOf(right), typeId: ty.id };
   }
 
   MG.create({
-    slug: 'clock-tower', topics: ['time'], defaultTopic: 'time', target: TARGET, scoreUnit: 'right',
+    slug: 'clock-tower', topics: ['time'], gradeHint: 'time', defaultTopic: 'time', target: TARGET, scoreUnit: 'right',
     titleArt: window.MAMathArt.titleClock,
     newGame: function () { var svg = document.getElementById('ctScene'); svg.setAttribute('viewBox', '150 40 580 680'); svg.innerHTML = scene(); },
     newTurn: function (g) {
@@ -82,5 +85,6 @@
       });
     }
   });
-  window.MAClockTower = { get q() { return q; }, TARGET: TARGET, hm: hm };
+  window.MAClockTower = { get q() { return q; }, TARGET: TARGET, hm: hm,
+    sample: function (n, grade) { var g = { rng: MG.makeRng(77), grade: grade === undefined ? (window.MAMathGameNow && window.MAMathGameNow.grade) : grade }, out = []; for (var i = 0; i < n; i++) out.push(question(g)); return out; } };
 })();

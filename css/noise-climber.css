@@ -1,0 +1,81 @@
+/* Noise meter style "Mountain climber" (js/noise-climber.js). Art by Chalkboard: images/noise-climber/ (right edge) and left/ (mirrored).
+   The edge layer covers the window but lets every click through (pointer-events:none); only the climber button and his small menu take
+   clicks. All numbers are the art's own 1x px (frames.json): column 46 px, rock strip 26 px, peak cap at y 38, tiles from y 63.
+   Text is 16px or larger, every control is 44px or larger. Loaded only while the meter is On and this style is mounted. */
+.nmc{position:fixed;inset:0;z-index:71;pointer-events:none;overflow:hidden;contain:layout paint}
+.nmc[hidden]{display:none !important}
+.nmc *{box-sizing:border-box}
+.nmc-rock,.nmc-flag,.nmc-confetti,.nmc-climber{position:absolute;top:0}
+.nmc[data-side="right"] .nmc-rock,.nmc[data-side="right"] .nmc-flag,.nmc[data-side="right"] .nmc-confetti,.nmc[data-side="right"] .nmc-climber{right:0}
+.nmc[data-side="left"] .nmc-rock,.nmc[data-side="left"] .nmc-flag,.nmc[data-side="left"] .nmc-confetti,.nmc[data-side="left"] .nmc-climber{left:0}
+.nmc-rock{bottom:0;width:26px}
+.nmc-tiles{position:absolute;left:0;right:0;top:63px;bottom:0;background:url(../images/noise-climber/edge-tile.svg) repeat-y 0 0/26px 104px}
+.nmc[data-side="left"] .nmc-tiles{background-image:url(../images/noise-climber/left/edge-tile.svg)}
+.nmc-peak{position:absolute;left:0;top:38px;width:26px;height:25px;display:block}
+.nmc-foot{position:absolute;left:0;bottom:0;width:26px;height:18px;display:block}
+.nmc-flag{width:46px;height:42px;opacity:0;visibility:hidden}
+.nmc-flag.nmc-on{visibility:visible}
+.nmc-flag-art{display:block;width:46px;height:42px}
+.nmc-confetti{width:96px;height:64px;visibility:hidden}
+.nmc-confetti.nmc-on{visibility:visible}
+.nmc-confetti-art{display:block;width:96px;height:64px;overflow:visible}
+.nmc-rock,.nmc-tiles,.nmc-peak,.nmc-foot,.nmc-flag,.nmc-flag-art,.nmc-confetti,.nmc-confetti-art,.nmc-rock *,.nmc-flag *,.nmc-confetti *{pointer-events:none}
+/* the climber is the one control on the edge (46 x 64, larger than 44 x 44) */
+.nmc-climber{width:46px;height:64px;margin:0;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer;pointer-events:auto;will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.nmc-climber:focus-visible{outline:3px solid #ffbf00;outline-offset:1px}
+.nmc-frame{position:absolute;left:0;top:0;width:46px;height:64px;display:none;pointer-events:none;user-select:none;-webkit-user-select:none}
+.nmc-frame.nmc-tall{height:93px}
+.nmc-frame.nmc-on{display:block}
+.nmc-menu{position:absolute;top:0;display:flex;flex-direction:column;gap:6px;padding:8px;min-width:13rem;max-width:calc(100vw - 70px);pointer-events:auto;
+  background:#fff8f0;color:#26243a;border:2px solid #26243a;border-radius:14px;box-shadow:0 10px 28px rgba(20,24,40,.25);font:600 16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.nmc-menu[hidden]{display:none !important}
+.nmc[data-side="right"] .nmc-menu{right:54px}
+.nmc[data-side="left"] .nmc-menu{left:54px}
+.nmc-mbtn{min-height:44px;padding:8px 12px;margin:0;border:2px solid #26243a;border-radius:12px;background:#fff8f0;color:#26243a;font:700 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:left;cursor:pointer}
+.nmc-mbtn.nmc-stop{background:#26243a;color:#fff8f0}
+.nmc-mbtn:focus-visible{outline:3px solid #ffbf00;outline-offset:2px}
+/* the Listening sign: the full words for a few seconds after every start (and while the browser waits for a tap), then a small dot */
+.nmc-pill{position:absolute;bottom:8px;display:inline-flex;align-items:center;gap:6px;max-width:calc(100vw - 70px);padding:2px 10px 2px 8px;border-radius:999px;pointer-events:none;
+  background:#fff8f0;color:#26243a;border:2px solid #26243a;font:700 16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 2px 6px rgba(20,24,40,.25)}
+.nmc[data-side="right"] .nmc-pill{right:52px}
+.nmc[data-side="left"] .nmc-pill{left:52px}
+.nmc-pill:empty{display:none}
+.nmc-pill-small{padding:3px;gap:0}
+.nmc-pill-small .nmc-pill-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nmc-dot{flex:none;width:12px;height:12px;border-radius:50%;background:#d62828;box-shadow:0 0 0 2px #fff}
+@media (prefers-reduced-motion:no-preference){.nmc-dot{animation:nmc-pulse 1.6s ease-in-out infinite}}
+@keyframes nmc-pulse{50%{opacity:.45}}
+/* the panel steps aside while he climbs (it comes back when listening stops) */
+.lf.nmc-tucked{visibility:hidden !important;pointer-events:none !important}
+/* page padding while he is on: his 46 px column never covers the clock, the Present button or the cards */
+html.nmc-pad-right body{padding-right:34px;box-sizing:border-box}
+html.nmc-pad-left body{padding-left:34px;box-sizing:border-box}
+html.nmc-pad-right .exit-present{right:calc(.8rem + 46px)}
+html.nmc-pad-left .exit-present{right:.8rem}
+/* Whiteboard chrome is often position:absolute / fixed (Present opens immediately), so body padding does not move it.
+   Shift it clear of the 46 px climber column on whichever edge he is on. */
+html.nmc-pad-left body.wb-present #wbLiveBox{left:58px;max-width:calc(100vw - 70px)}
+html.nmc-pad-left body.wb-present .site-footer{left:54px;max-width:min(22rem,calc(100vw - 70px))}
+html.nmc-pad-left .wb-barshow{left:58px}
+html.nmc-pad-left body.wb-present .wb-bars,
+html.nmc-pad-right body.wb-present .wb-bars{max-width:min(98vw,1280px,calc(100vw - 92px))}
+html.nmc-pad-right body.wb-present .exit-present{right:58px}
+html.nmc-pad-right body.wb-present .wb-bgpanel{right:58px;width:min(400px,calc(100% - 70px))}
+html.nmc-pad-left body.wb-present .wb-bgpanel{width:min(400px,calc(100% - 70px))}
+/* the card inside the panel (setup, while not listening) */
+.nmc-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px;width:100%;height:100%;overflow:auto;padding:2px;cursor:default;touch-action:auto}
+.nmc-card-top{display:flex;gap:8px;align-items:flex-start}
+.nmc-thumb{flex:none;width:46px;height:64px;background:url(../images/noise-climber/edge-tile.svg) repeat-y 20px 0/26px 104px}
+.nmc-thumb img{display:block;width:46px;height:64px}
+.nmc-card-txt{flex:1;min-width:0}
+.nmc-card p{margin:0 0 4px;font-size:16px;line-height:1.3;text-align:left}
+.nmc-card p[hidden]{display:none}
+.nmc-cal{color:#8a1c1c}
+.nmc-sides{display:flex;gap:6px}
+.nmc-side{flex:1;min-height:44px;min-width:44px;padding:4px 6px;border:2px solid var(--lamp-icon,#26243a);border-radius:12px;background:var(--lamp-icon-bg,#fff8f0);color:var(--lamp-icon,#26243a);
+  font:700 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;touch-action:manipulation}
+.nmc-side[aria-pressed="true"]{background:var(--lamp-icon,#26243a);color:var(--lamp-icon-bg,#fff8f0)}
+.nmc-side:focus-visible{outline:3px solid #ffbf00;outline-offset:2px}
+.lf[data-style="climber"] .lf-art-box{align-items:stretch}
+.lf[data-style="climber"] .lf-start[data-nmc-off]{cursor:not-allowed}
+@media print{.nmc{display:none !important}html.nmc-pad-right body,html.nmc-pad-left body{padding:0}}

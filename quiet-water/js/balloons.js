@@ -903,7 +903,8 @@
       const spd = clamp(sp || 1, 1, 200);
       tAbs += dt;
       mode = mode || 'listening';
-      if (mode === 'listening' && lastMode !== 'listening') { resetHouse(0); previewed = false; cam.snapped = false; }
+      /* Reset only when a new session starts (idle, or the first frame). Resuming from pause must keep the balloons. */
+      if (mode === 'listening' && lastMode !== 'listening' && lastMode !== 'paused') { resetHouse(0); previewed = false; cam.snapped = false; }
       lastMode = mode;
       tickEvents(dt);
       if (alt < SPACE_IN0 && (spaceClock || ssShow || alienShow)) leaveSpace();

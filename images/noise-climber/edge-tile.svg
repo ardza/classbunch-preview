@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 104" width="26" height="104" role="img" aria-labelledby="t d">
+  <title id="t">Rock face, tiling strip</title>
+  <desc id="d">Craggy stone cliff for the right screen edge. Tile 32x128, repeat vertically (no seam). Page-facing edge is at about x=5 (range 3..8); the screen edge is x=32.</desc>
+  <g id="scaled" transform="translate(0 0) scale(0.8125)">
+  <defs><clipPath id="tile-clip"><rect width="32" height="128"/></clipPath></defs>
+  <g id="edge-tile" clip-path="url(#tile-clip)">
+    <path id="rock-halo" d="M3.82,-11.97 L5.8,-9.5 L6.9,-6 L5.5,-3 L6.5,0 L5.2,4 L6.8,8 L5.6,12 L5.8,16 L2,16 L2,17.6 L3.44,20.65 L5.8,23.5 L6.9,28 L4.9,33 L6.4,38 L5.4,42 L6.6,45 L6,48 L3,48 L3,49.6 L4.14,52.03 L6,54.5 L7.4,60 L5.6,64 L4.2,69 L6.2,73 L5.5,77 L5.4,80 L1,80 L1,81.6 L2.67,85.27 L5.4,88.5 L6.8,93 L5,97 L7,102 L5.6,106 L6.6,109 L5.8,112 L2.6,112 L2.6,113.6 L3.82,116.03 L5.8,118.5 L6.9,122 L5.5,125 L6.5,128 L5.2,132 L6.8,136 L5.6,140" fill="none" stroke="#FFFBF2" stroke-width="6.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path id="rock-fill" d="M3.82,-11.97 L5.8,-9.5 L6.9,-6 L5.5,-3 L6.5,0 L5.2,4 L6.8,8 L5.6,12 L5.8,16 L2,16 L2,17.6 L3.44,20.65 L5.8,23.5 L6.9,28 L4.9,33 L6.4,38 L5.4,42 L6.6,45 L6,48 L3,48 L3,49.6 L4.14,52.03 L6,54.5 L7.4,60 L5.6,64 L4.2,69 L6.2,73 L5.5,77 L5.4,80 L1,80 L1,81.6 L2.67,85.27 L5.4,88.5 L6.8,93 L5,97 L7,102 L5.6,106 L6.6,109 L5.8,112 L2.6,112 L2.6,113.6 L3.82,116.03 L5.8,118.5 L6.9,122 L5.5,125 L6.5,128 L5.2,132 L6.8,136 L5.6,140 L32,140 L32,-11.97 Z" fill="#A99C8E"/>
+    <path class="facet" d="M7.4,2 L12.0,6 L10.6,13 L7.6,10 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M8.6,25 L12.6,28 L11.6,31 L8.4,30.4 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M15,1 L32,1 L32,18 L21,25 L17,11 Z" fill="#8E8275"/>
+    <path class="facet" d="M25,5 L32,2 L32,14 L27,16 Z" fill="#756A60"/>
+    <path class="facet" d="M5.8,25 L9.6,24.2 L10,29.2 L5.8,28.6 Z" fill="#8E8275"/>
+    <path class="facet" d="M7.4,36 L12.6,40 L10.6,45 L7.6,42 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M8.6,59 L12.6,62 L11.6,63 L8.4,62.4 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M17,33 L32,33 L32,48 L23,55 L19,43 Z" fill="#8E8275"/>
+    <path class="facet" d="M23,37 L32,34 L32,46 L25,48 Z" fill="#756A60"/>
+    <path class="facet" d="M5.8,57 L9.6,56.2 L10,61.2 L5.8,60.6 Z" fill="#8E8275"/>
+    <path class="facet" d="M7.4,65 L11.7,69 L10.6,77 L7.6,74 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M8.6,88 L12.6,91 L11.6,95 L8.4,94.4 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M14,65 L32,65 L32,85 L20,92 L16,75 Z" fill="#8E8275"/>
+    <path class="facet" d="M28,69 L32,66 L32,78 L30,80 Z" fill="#756A60"/>
+    <path class="facet" d="M5.8,89 L9.6,88.2 L10,93.2 L5.8,92.6 Z" fill="#8E8275"/>
+    <path class="facet" d="M7.4,99 L12.3,103 L10.6,109 L7.6,106 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M8.6,122 L12.6,125 L11.6,127 L8.4,126.4 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M18,97 L32,97 L32,113 L24,120 L20,107 Z" fill="#8E8275"/>
+    <path class="facet" d="M24,101 L32,98 L32,110 L26,112 Z" fill="#756A60"/>
+    <path class="facet" d="M5.8,121 L9.6,120.2 L10,125.2 L5.8,124.6 Z" fill="#8E8275"/>
+    <path class="ledge-top" d="M2.6,17.3 L5.6,17.3" stroke="#DDD3C6" stroke-width="1" stroke-linecap="round"/>
+    <path class="ledge-top" d="M3.6,49.3 L5.8,49.3" stroke="#DDD3C6" stroke-width="1" stroke-linecap="round"/>
+    <path class="ledge-top" d="M1.6,81.3 L5.2,81.3" stroke="#DDD3C6" stroke-width="1" stroke-linecap="round"/>
+    <path class="ledge-top" d="M3.2,113.3 L5.6,113.3" stroke="#DDD3C6" stroke-width="1" stroke-linecap="round"/>
+    <path class="crack" d="M12.5,4 L14.5,9 L13.2,14" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="crack" d="M13.5,22 L15,26 L13.8,30" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="crack" d="M12,36 L14.2,40 L12.8,44 L15.6,47" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="crack" d="M17,57 L18.2,61" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="crack" d="M13,66 L11.8,71 L14.2,75" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="crack" d="M14,86 L15.2,90 L13.6,94" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="crack" d="M13.5,98 L15,102 L13.6,107" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="crack" d="M16,118 L17.2,122" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse class="hold-pocket" cx="11.5" cy="21" rx="1.8" ry="1.4" fill="#62574E"/>
+    <ellipse class="hold-pocket" cx="14.5" cy="56" rx="1.5" ry="1.4" fill="#62574E"/>
+    <ellipse class="hold-pocket" cx="12" cy="91" rx="1.8" ry="1.4" fill="#62574E"/>
+    <ellipse class="hold-pocket" cx="13.5" cy="121" rx="1.5" ry="1.4" fill="#62574E"/>
+    <path id="rock-line" d="M3.82,-11.97 L5.8,-9.5 L6.9,-6 L5.5,-3 L6.5,0 L5.2,4 L6.8,8 L5.6,12 L5.8,16 L2,16 L2,17.6 L3.44,20.65 L5.8,23.5 L6.9,28 L4.9,33 L6.4,38 L5.4,42 L6.6,45 L6,48 L3,48 L3,49.6 L4.14,52.03 L6,54.5 L7.4,60 L5.6,64 L4.2,69 L6.2,73 L5.5,77 L5.4,80 L1,80 L1,81.6 L2.67,85.27 L5.4,88.5 L6.8,93 L5,97 L7,102 L5.6,106 L6.6,109 L5.8,112 L2.6,112 L2.6,113.6 L3.82,116.03 L5.8,118.5 L6.9,122 L5.5,125 L6.5,128 L5.2,132 L6.8,136 L5.6,140" fill="none" stroke="#26243A" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  </g>
+</svg>

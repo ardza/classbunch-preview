@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 25" width="26" height="25" role="img" aria-labelledby="t d">
+  <title id="t">Rocky peak cap</title>
+  <desc id="d">Small rocky peak for the top corner. Its bottom (y=30) joins the rock tile (face x=6.4). The flag pole stands at x=25, y=2 (top of the peak).</desc>
+  <g id="scaled" transform="translate(0 0.62) scale(0.8125)">
+  <defs><clipPath id="top-clip"><rect width="32" height="30"/></clipPath></defs>
+  <g id="edge-top" clip-path="url(#top-clip)">
+    <path d="M6.4,30 L5.2,25 L6.8,21 L4.4,17 L7,13.5 L6,10 L10.5,7 L15,4.2 L20,2.4 L25,1.8 L28,3.4 L32,7" fill="none" stroke="#FFFBF2" stroke-width="6.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path id="peak-fill" d="M6.4,30 L5.2,25 L6.8,21 L4.4,17 L7,13.5 L6,10 L10.5,7 L15,4.2 L20,2.4 L25,1.8 L28,3.4 L32,7 L32,30 Z" fill="#A99C8E"/>
+    <path class="facet" d="M7.5,17 L12,20 L10.5,29 L7,25 Z" fill="#C2B7A9"/>
+    <path class="facet" d="M15,8 L32,6 L32,30 L20,30 L17,17 Z" fill="#8E8275"/>
+    <path class="facet" d="M24,12 L32,9 L32,22 L26,25 Z" fill="#756A60"/>
+    <path class="crack" d="M14,20 L16,24 L15,28" fill="none" stroke="#62574E" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="peak-line" d="M6.4,30 L5.2,25 L6.8,21 L4.4,17 L7,13.5 L6,10 L10.5,7 L15,4.2 L20,2.4 L25,1.8 L28,3.4 L32,7" fill="none" stroke="#26243A" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle id="peak-spot" cx="25" cy="2" r="0.01" fill="none"/>
+  </g>
+  </g>
+</svg>
