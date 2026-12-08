@@ -7,6 +7,7 @@
     paceKey: 'normal', paceMin: 5,
     loudMode: 'flee', showMeter: false, showCounter: false, counterMode: 'arrived',
     meterX: null, meterY: null,   // on-screen meter position (px from the stage); null = default bottom-center
+    demoVolume: null,   // Settings > "Demo volume": quiet / whisper / talk / loud (null = not chosen yet; the demo slider starts at 0 as before)
     chances: { common: 70, uncommon: 24, rare: 6 },
     cardSecs: 15, speak: false, lang: 'en', showAll: false
   };

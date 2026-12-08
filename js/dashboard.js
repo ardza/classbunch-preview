@@ -50,8 +50,43 @@
     var t = TI[w[1]] || { title: w[1], href: 'classroom-tools/' + w[1] + '/', desc: '' };
     TYPES[w[0]] = { title: t.title, icon: w[2], desc: 'Shortcut tile that opens the ' + t.title + (w[1] === 'games' ? ' page.' : ' tool.'), single: true, size: 's', editable: false, init: function () { return {}; } };
   });
+  /* a teacher's own link (console switch widget-link, Free, starts Off): a big tile that opens a website she picked, in a new tab */
+  TYPES.link = { title: 'My link', icon: '🔗', desc: 'A big button that opens a website you chose, in a new tab.', single: false, size: 's', editable: false, init: function () { return { name: '', url: '' }; } };
   function defaultJobs() { return [{ id: 'helper-day', name: 'Helper of the day', who: '' }]; }
-  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'lunch', 'notes', 'picker', 'jobs', 'quiet', 'pages'].concat(TOOL_WIDGETS.map(function (w) { return w[0]; }));
+  /* ---------- shortcuts: the built-in tool tiles plus her own links, all added through one "Add a shortcut" entry ----------
+     Built-in shortcuts keep their old card types (tool-*) and empty data, so boards saved before this change load as they are.
+     A renamed built-in keeps its type and stores { name }; her own link is type 'link' with { name, url }. */
+  var SHORTCUT_TYPES = TOOL_WIDGETS.map(function (w) { return w[0]; });
+  var LINK_SWITCH = 'widget-link', SC_NAME_MAX = 40, SC_URL_MAX = 500;
+  function isShortcut(type) { return type === 'link' || SHORTCUT_TYPES.indexOf(type) >= 0; }
+  function cleanName(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SC_NAME_MAX); }
+  /* her own link: only http: and https: web addresses. "example.com" becomes https://example.com/. Everything else (javascript:, data:, file:, mailto: ...) is refused. */
+  function checkUrl(raw) {
+    var v = String(raw == null ? '' : raw).trim();
+    if (!v) return { error: 'empty' };
+    if (v.length > SC_URL_MAX) return { error: 'long' };
+    if (/\s/.test(v)) return { error: 'bad' };
+    if (!/^[a-z][a-z0-9+.\-]*:/i.test(v)) v = (v.slice(0, 2) === '//' ? 'https:' : 'https://') + v;
+    var u; try { u = new URL(v); } catch (e) { return { error: 'bad' }; }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return { error: 'scheme' };
+    if (!u.hostname || u.username || u.password || /[\s%]/.test(u.hostname)) return { error: 'bad' };
+    if (u.href.length > SC_URL_MAX) return { error: 'long' };
+    return { url: u.href };
+  }
+  var URL_ERRORS = {
+    empty: 'Please type a web address, like https://www.example.com.',
+    long: 'That web address is too long. Please try a shorter one.',
+    bad: 'That doesn’t look like a web address. Try one like https://www.example.com.',
+    scheme: 'Only web addresses that start with https:// or http:// can be used here.'
+  };
+  /* her own links are a console switch (widget-link). Off, Coming soon, locked, or no switch scripts at all: the picker shows only the built-ins. Tiers come from the console, never from here. */
+  function customOn() {
+    var S = window.MASwitches; if (!S || typeof S.isOff !== 'function') return false;
+    if (S.isOff(LINK_SWITCH) || (typeof S.isSoon === 'function' && S.isSoon(LINK_SWITCH))) return false;
+    if (window.MAFeatures && typeof MAFeatures.locked === 'function' && MAFeatures.locked(LINK_SWITCH)) return false;
+    return true;
+  }
+  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'lunch', 'notes', 'picker', 'jobs', 'quiet', 'pages', 'shortcut'];
   var DEFAULT_LAYOUT = [['header'], ['focus', 'm'], ['agenda', 's'], ['weather', 's'], ['timer', 's'], ['countdown', 's']];
   var MAXW = 4, MAXH = 8;   // widest card = 4 columns (the board has 1 to 4), tallest = 8 row units
   var SIZE_NAMES = { s: 'Small', m: 'Medium', l: 'Large' };
@@ -66,6 +101,8 @@
   }
   function cleanData(type, d) {
     var T = TYPES[type], base = T.init(), out = {}; d = d && typeof d === 'object' ? d : {};
+    if (type === 'link') { var cu = checkUrl(d.url), ln = cleanName(d.name); if (!ln && cu.url) ln = new URL(cu.url).hostname.replace(/^www\./, '').slice(0, SC_NAME_MAX); return { name: ln, url: cu.url || '' }; }
+    if (SHORTCUT_TYPES.indexOf(type) >= 0) { var nm = cleanName(d.name); return nm ? { name: nm } : {}; }   // built-in shortcut: empty, or only her own name for it
     if (type === 'countdown') return { items: C.cleanRefs(d.items) };
     if (type === 'jobs' && typeof d.helper === 'string') {   // first preview: a fixed "Helper of the day" row above the jobs; it is now just the first job
       var js = Array.isArray(d.jobs) ? d.jobs.slice() : [];
@@ -94,6 +131,7 @@
       var id = typeof it.id === 'string' && /^[a-z0-9]{3,24}$/i.test(it.id) && !seen[it.id] ? it.id : uid(); seen[id] = true;
       var o = { id: id, type: it.type, size: T.sizes ? T.sizes[0] : (['s', 'm', 'l'].indexOf(it.size) >= 0 ? it.size : T.size), d: cleanData(it.type, it.d) };
       /* custom corner-drag widths/heights were removed: S / M / L are the only sizes (old saved w/h are dropped so no widget stays oddly tall) */
+      if (o.type === 'link' && (!o.d.url || !o.d.name)) return;   // her own link with no usable web address is dropped, never shown
       out.push(o);
     });
     return out;
@@ -171,7 +209,8 @@
   var grid = $('#grid');
   function inst(id) { return state.layout.filter(function (x) { return x.id === id; })[0]; }
   function titleOf(it) {
-    var T = TYPES[it.type]; if (T.single) return T.title;
+    var T = TYPES[it.type]; if (isShortcut(it.type) && it.d && it.d.name) return it.d.name;
+    if (T.single) return T.title;
     var same = state.layout.filter(function (x) { return x.type === it.type; });
     return same.length > 1 ? T.title + ' ' + (same.indexOf(it) + 1) : T.title;
   }
@@ -256,6 +295,7 @@
         ['s', 'm', 'l'].forEach(function (z) { sg.appendChild(h('button', { type: 'button', class: 'size-btn' + (it.size === z ? ' on' : ''), 'data-size': z, 'aria-pressed': it.size === z ? 'true' : 'false', 'aria-label': SIZE_NAMES[z] + ' size for ' + title, title: SIZE_NAMES[z], text: z.toUpperCase(), onclick: function () { setSize(it.id, z); } })); });
         bar.appendChild(sg);
       }
+      if (isShortcut(it.type)) bar.appendChild(h('button', { type: 'button', class: 'rename-btn', 'aria-label': 'Rename ' + title, title: 'Rename ' + title, 'aria-haspopup': 'dialog', onclick: function () { openRename(it.id, this); } }, h('span', { 'aria-hidden': 'true', text: '✎' }), ' Rename'));
       bar.appendChild(h('button', { type: 'button', class: 'remove-btn', 'aria-label': 'Remove ' + title, title: 'Remove ' + title, onclick: function () { removeInst(it.id); } }, h('span', { 'aria-hidden': 'true', text: '✕' }), ' Remove'));
       sec.appendChild(bar);
     }
@@ -310,11 +350,12 @@
     announce(title + ' removed'); renderLibrary();
     toast('Removed ' + title + '.', function () { if (state.layout.some(function (x) { return x.type === it.type && TYPES[it.type].single; })) return; state.layout.splice(Math.min(i, state.layout.length), 0, it); save(); renderGrid(); renderLibrary(); announce(title + ' restored'); });
   }
-  function addType(type) {
+  function addType(type, data) {
     if (blk('edit-dashboard-layout', true)) return;
     var T = TYPES[type]; if (T.single && state.layout.some(function (x) { return x.type === type; })) return;
     var it = mk(type), pos = type === 'header' ? 0 : state.layout.length;
     if (type === 'countdown' && state.layout.some(function (x) { return x.type === 'countdown'; })) { it.d.items = []; editing[it.id] = !blk('edit-widget-countdown', false); }   // a second countdown card starts by asking what to count down to
+    if (data) it.d = cleanData(type, data);
     state.layout.splice(pos, 0, it); save(); renderGrid(); renderLibrary();
     var c = $('.card[data-id="' + it.id + '"]'); if (c) { c.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); var hd = $('.drag-handle', c); if (hd) hd.focus({ preventScroll: true }); }
     announce(titleOf(it) + ' added'); toast('Added ' + titleOf(it) + '.');
@@ -597,10 +638,19 @@
     BUILD[w[0]] = function (it) {
       var t = TI[w[1]] || { title: TYPES[w[0]].title, href: 'classroom-tools/' + w[1] + '/', svg: '' }, ico = h('span', { class: 'tool-ico', 'aria-hidden': 'true' });
       ico.innerHTML = t.svg || '';
-      var a = h('a', { class: 'tool-tile', href: t.href, 'aria-label': 'Open ' + t.title }, ico, h('strong', { text: t.title }), h('span', { class: 'go', 'aria-hidden': 'true', text: 'Open →' }));
+      var name = titleOf(it), a = h('a', { class: 'tool-tile', href: t.href, 'aria-label': 'Open ' + name }, ico, h('strong', { text: name }), h('span', { class: 'go', 'aria-hidden': 'true', text: 'Open →' }));
       return card(it, h('div', { class: 'body' }, a));
     };
   });
+  /* her own link: name with textContent only, the address checked again, opens in a new tab with no opener and no referrer */
+  BUILD.link = function (it) {
+    var name = titleOf(it), cu = checkUrl(it.d && it.d.url), host = '';
+    if (!cu.url) return card(it, h('div', { class: 'body' }, h('p', { class: 'hint', text: 'This link can’t be opened. Rename it or remove it in Edit dashboard.' })));
+    try { host = new URL(cu.url).hostname.replace(/^www\./, ''); } catch (e) { host = ''; }
+    var a = h('a', { class: 'tool-tile link-tile', href: cu.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open ' + name + ' in a new tab' },
+      h('span', { class: 'tool-ico link-ico', 'aria-hidden': 'true', text: '🔗' }), h('strong', { text: name }), h('span', { class: 'link-host', text: host }), h('span', { class: 'go', 'aria-hidden': 'true', text: 'Open ↗' }));
+    return card(it, h('div', { class: 'body' }, a));
+  };
 
   /* school lunch (MealViewer; same add/remove/size/present chrome as the other cards) */
   BUILD.lunch = function (it) {
@@ -714,25 +764,144 @@
   function setLayoutEdit(on) {
     if (on && blk('edit-dashboard-layout', true)) return;
     layoutEdit = on; editBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); editBtn.textContent = on ? 'Done editing' : 'Edit dashboard';
-    editBar.hidden = !on; if (!on) { lib.hidden = true; $('#addBtn').setAttribute('aria-expanded', 'false'); }
+    editBar.hidden = !on; if (!on) { closeShortcutMenu(false); lib.hidden = true; $('#addBtn').setAttribute('aria-expanded', 'false'); }
     document.body.classList.toggle('editing-layout', on); renderGrid(); announce(on ? 'Edit mode on. Use the handles to drag or the arrow keys to reorder widgets.' : 'Edit mode off');
     if (on) { renderLayouts(); var a = $('#addBtn'); if (a) a.focus(); }
   }
   editBtn.setAttribute('data-ma-edit', 'edit-dashboard-layout');
   editBtn.addEventListener('click', function () { setLayoutEdit(!layoutEdit); });
   $('#editDone').addEventListener('click', function () { setLayoutEdit(false); editBtn.focus(); });
-  $('#addBtn').addEventListener('click', function () { var o = lib.hidden; lib.hidden = !o; this.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) { renderLibrary(); var f = $('.lib-add:not([disabled])', lib); if (f) f.focus(); } });
-  $('#libClose').addEventListener('click', function () { lib.hidden = true; $('#addBtn').setAttribute('aria-expanded', 'false'); $('#addBtn').focus(); });
+  $('#addBtn').addEventListener('click', function () { var o = lib.hidden; if (!o) closeShortcutMenu(false); lib.hidden = !o; this.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) { renderLibrary(); var f = $('.lib-add:not([disabled])', lib); if (f) f.focus(); } });
+  $('#libClose').addEventListener('click', function () { closeShortcutMenu(false); lib.hidden = true; $('#addBtn').setAttribute('aria-expanded', 'false'); $('#addBtn').focus(); });
   lib.addEventListener('keydown', function (e) { if (e.key === 'Escape') { lib.hidden = true; $('#addBtn').setAttribute('aria-expanded', 'false'); $('#addBtn').focus(); } });
   function renderLibrary() {
     var list = $('#libList'); list.textContent = '';
     LIB_ORDER.forEach(function (type) {
+      if (type === 'shortcut') {
+        var desc = customOn() ? 'A big button on your dashboard that opens one of our tools, the Games page, or a website you choose.' : 'A big button on your dashboard that opens one of our tools or the Games page.';
+        list.appendChild(h('li', { class: 'lib-item lib-shortcut', 'data-type': 'shortcut' }, h('span', { class: 'lib-ic', 'aria-hidden': 'true', text: '⭐' }), h('div', { class: 'lib-txt' }, h('strong', { text: 'Add a shortcut' }), h('span', { text: desc })),
+          h('button', { type: 'button', class: 'btn small lib-add primary', id: 'scOpen', 'aria-label': 'Add a shortcut', 'aria-haspopup': 'dialog', text: '+ Add', onclick: function () { openShortcutMenu(this); } })));
+        return;
+      }
       var T = TYPES[type], count = state.layout.filter(function (x) { return x.type === type; }).length, blocked = T.single && count > 0;
       var add = h('button', { type: 'button', class: 'btn small lib-add' + (blocked ? '' : ' primary'), 'aria-label': blocked ? null : 'Add ' + T.title, disabled: blocked, text: blocked ? 'On dashboard ✓' : '+ Add', onclick: function () { addType(type); } });
       list.appendChild(h('li', { class: 'lib-item', 'data-type': type }, h('span', { class: 'lib-ic', 'aria-hidden': 'true', text: T.icon }), h('div', { class: 'lib-txt' }, h('strong', { text: T.title }), h('span', { text: T.desc })), add));
     });
   }
   function note(m) { $('#editNote').textContent = m; }
+
+  /* ---------- the "Add a shortcut" menu (also used to rename a shortcut) ----------
+     A small dialog inside the library panel, so the Premium and Off marks on the built-in tiles still apply.
+     Keyboard: Tab stays inside, Up / Down move between choices, Esc closes and focus goes back to the button that opened it. Every button is 44px or taller. */
+  var scMenu = null, scOpener = null, scView = '', scRenameId = '';
+  function scFocusables() { return scMenu ? $$('button:not([disabled]), input, [href]', scMenu).filter(function (e) { return !e.closest('[hidden]') && e.offsetParent !== null; }) : []; }
+  function scKey(e) {
+    if (!scMenu || scMenu.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeShortcutMenu(true); return; }
+    var f = scFocusables(), i = f.indexOf(document.activeElement);
+    if (e.key === 'Tab' && f.length) {
+      if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+      return;
+    }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement && document.activeElement.tagName === 'BUTTON' && f.length) {
+      e.preventDefault(); var n = (i + (e.key === 'ArrowDown' ? 1 : -1) + f.length) % f.length; f[n].focus();
+    }
+  }
+  function closeShortcutMenu(restore) {
+    if (!scMenu) return;
+    scMenu.remove(); scMenu = null; scView = ''; document.removeEventListener('keydown', scKey, true); document.body.classList.remove('sc-open');
+    var o = scOpener; scOpener = null;
+    if (restore) {
+      if (o && !document.body.contains(o)) o = scRenameId ? $('.card[data-id="' + scRenameId + '"] .rename-btn') : $('#scOpen');
+      if (o) try { o.focus(); } catch (e) {}
+    }
+    scRenameId = '';
+  }
+  function scShell(titleText, inBody) {
+    if (scMenu) scMenu.remove();
+    var box = h('div', { class: 'confirm-box sc-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scTitle' }, h('h2', { id: 'scTitle', text: titleText }), h('div', { class: 'sc-body', id: 'scBody' }), h('div', { class: 'btn-row sc-foot', id: 'scFoot' }));
+    scMenu = h('div', { class: 'confirm-scrim sc-scrim', id: 'scMenu', onclick: function (e) { if (e.target === scMenu) closeShortcutMenu(true); } }, box);
+    (inBody || !lib || lib.hidden ? document.body : lib).appendChild(scMenu); document.body.classList.add('sc-open');   // inside the library so the Premium / Off marks reach the built-ins; Rename opens on the page itself
+    document.removeEventListener('keydown', scKey, true); document.addEventListener('keydown', scKey, true);
+    return { body: $('#scBody', scMenu), foot: $('#scFoot', scMenu), title: $('#scTitle', scMenu) };
+  }
+  function scFootButtons(foot, back) {
+    foot.textContent = '';
+    if (back) foot.appendChild(h('button', { type: 'button', class: 'btn', id: 'scBack', text: 'Back', onclick: function () { scShowHome(); } }));
+    foot.appendChild(h('button', { type: 'button', class: 'btn', id: 'scClose', text: 'Close', onclick: function () { closeShortcutMenu(true); } }));
+  }
+  function openShortcutMenu(opener) {
+    if (blk('edit-dashboard-layout', true)) return;
+    scOpener = opener || $('#scOpen'); scRenameId = '';
+    if (customOn()) scShowHome(); else scShowBuiltIns(false);
+  }
+  function scShowHome() {
+    var s = scShell('Add a shortcut'); scView = 'home';
+    s.body.append(h('p', { class: 'sc-lead', text: 'What would you like to add?' }),
+      h('div', { class: 'sc-choices' },
+        h('button', { type: 'button', class: 'sc-choice', id: 'scPickBuiltIn', onclick: function () { scShowBuiltIns(true); } }, h('span', { class: 'sc-choice-ic', 'aria-hidden': 'true', text: '🧰' }), h('span', { class: 'sc-choice-txt' }, h('strong', { text: 'Pick one of our shortcuts' }), h('span', { text: 'Our classroom tools and the Games page' }))),
+        h('button', { type: 'button', class: 'sc-choice', id: 'scPickCustom', onclick: function () { scShowCustom(); } }, h('span', { class: 'sc-choice-ic', 'aria-hidden': 'true', text: '🔗' }), h('span', { class: 'sc-choice-txt' }, h('strong', { text: 'Add your own link' }), h('span', { text: 'A website you use with your class' })))));
+    scFootButtons(s.foot, false); $('#scPickBuiltIn').focus();
+  }
+  function scShowBuiltIns(back) {
+    var s = scShell('Add a shortcut'); scView = 'builtin';
+    var ul = h('ul', { class: 'lib-list sc-list', id: 'scList', 'aria-label': 'Our shortcuts' });
+    SHORTCUT_TYPES.forEach(function (type) {
+      var T = TYPES[type], on = state.layout.some(function (x) { return x.type === type; });
+      var add = h('button', { type: 'button', class: 'btn small lib-add' + (on ? '' : ' primary'), 'aria-label': on ? T.title + ' is already on your dashboard' : 'Add ' + T.title, disabled: on, text: on ? 'Added ✓' : '+ Add', onclick: function () { closeShortcutMenu(false); addType(type); } });
+      ul.appendChild(h('li', { class: 'lib-item', 'data-type': type }, h('span', { class: 'lib-ic', 'aria-hidden': 'true', text: T.icon }), h('div', { class: 'lib-txt' }, h('strong', { text: T.title })), add));
+    });
+    s.body.append(h('p', { class: 'sc-lead', text: 'Pick a shortcut for your dashboard.' }), ul);
+    scFootButtons(s.foot, back);
+    var f = $('.lib-add:not([disabled])', ul) || $('#scClose', scMenu); if (f) f.focus();
+  }
+  function scForm(s, opts) {
+    var err = h('p', { class: 'sc-err', id: 'scErr', role: 'alert', hidden: true });
+    var name = h('input', { type: 'text', id: 'scName', maxlength: String(SC_NAME_MAX), autocomplete: 'off', placeholder: opts.namePh || '', 'aria-describedby': 'scErr' });
+    name.value = opts.name || '';
+    var form = h('form', { class: 'sc-form', id: 'scForm', novalidate: true }, h('label', { for: 'scName', text: opts.nameLabel }), name);
+    var url = null;
+    if (opts.url) {
+      url = h('input', { type: 'text', id: 'scUrl', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: String(SC_URL_MAX), placeholder: 'https://www.example.com', 'aria-describedby': 'scUrlHint scErr' });
+      form.append(h('label', { for: 'scUrl', text: 'Web address' }), url, h('p', { class: 'sc-hint', id: 'scUrlHint', text: 'It opens in a new tab.' }));
+    }
+    if (opts.hint) form.appendChild(h('p', { class: 'sc-hint', text: opts.hint }));
+    form.append(err, h('div', { class: 'btn-row' }, h('button', { type: 'submit', class: 'btn primary', id: 'scSave', text: opts.save })));
+    function showErr(m, field) { err.textContent = m; err.hidden = false; [name, url].forEach(function (x) { if (x) x.removeAttribute('aria-invalid'); }); if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); } }
+    form.addEventListener('submit', function (e) { e.preventDefault(); opts.submit(name, url, showErr); });
+    s.body.appendChild(form); name.focus();
+  }
+  function scShowCustom() {
+    if (!customOn()) { scShowBuiltIns(false); return; }
+    var s = scShell('Add your own link'); scView = 'custom';
+    scForm(s, { nameLabel: 'Name on the button', namePh: 'e.g. Class library', url: true, save: 'Add link', submit: function (name, url, showErr) {
+      var n = cleanName(name.value); if (!n) return showErr('Please give your link a name.', name);
+      var cu = checkUrl(url.value); if (!cu.url) return showErr(URL_ERRORS[cu.error] || URL_ERRORS.bad, url);
+      if (!customOn()) return showErr('Adding your own links is turned off for now.', null);
+      if (state.layout.length >= 40) return showErr('Your dashboard is full. Remove a widget to add another.', null);
+      closeShortcutMenu(false); addType('link', { name: n, url: cu.url });
+    } });
+    scFootButtons(s.foot, true);
+  }
+  function openRename(id, opener) {
+    if (blk('edit-dashboard-layout', true)) return;
+    var it = inst(id); if (!it || !isShortcut(it.type)) return;
+    var orig = TYPES[it.type].title, isLink = it.type === 'link';
+    scOpener = opener || null; scRenameId = id;
+    var s = scShell('Rename shortcut', true); scView = 'rename';
+    scForm(s, { nameLabel: 'Shortcut name', name: (it.d && it.d.name) || '', namePh: isLink ? '' : orig, save: 'Save name',
+      hint: isLink ? '' : 'Leave it empty to use the original name, ' + orig + '.', submit: function (name, url, showErr) {
+        var n = cleanName(name.value);
+        if (isLink && !n) return showErr('Please give your link a name.', name);
+        var cur = inst(id); if (!cur) { closeShortcutMenu(true); return; }
+        if (isLink) cur.d.name = n; else cur.d = n && n !== orig ? { name: n } : {};
+        save(); renderGrid(); renderLibrary(); closeShortcutMenu(true);
+        announce('Shortcut renamed to ' + titleOf(cur)); toast('Renamed to ' + titleOf(cur) + '.');
+      } });
+    scFootButtons(s.foot, false);
+    $('#scClose', scMenu).textContent = 'Cancel';
+  }
 
   /* ---------- Erase content: wipe what was typed, keep widgets, order, sizes, theme and settings ---------- */
   function eraseContent() {
@@ -1002,5 +1171,5 @@
   renderGrid(); setInterval(tickClock, 250);
   if (location.search.indexOf('present=1') >= 0) setPresent(true);
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
-  window.MA = { get state() { return state; }, save: saveNow, erase: eraseContent };
+  window.MA = { get state() { return state; }, save: saveNow, erase: eraseContent, checkUrl: checkUrl, customLinksOn: customOn };
 })();

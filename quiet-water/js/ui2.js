@@ -51,6 +51,15 @@
       el('div', { class: 'row', style: 'margin-top:10px' }, el('span', { class: 'status' + (cal ? ' ok' : ''), text: cal ? '✓ ' + t('calibrated') : t('calFit') }), el('button', { class: 'btn sm', id: 'calBtn', onclick: () => UI.calibrate() }, cal ? t('recalibrate') : t('calibrate')),
         cal ? el('button', { class: 'btn sm', onclick: () => { S.calibration = null; QAudio.cal = null; again(); } }, t('clear')) : null)));
 
+    /* demo volume: same segment style as the goal presets */
+    body.append(el('div', { class: 'set-sec', id: 'demoVolSec' }, el('h3', { text: t('demoVolume') }),
+      el('div', { style: 'margin-top:8px', id: 'demoVolSeg' }, seg(UI.DEMO_VOLUMES.map(([k, v, lab]) => ({ key: k, label: t(lab) })), S.demoVolume, k => {
+        S.demoVolume = k; A.save();
+        const lvl = UI.demoVolumeLevel(); if (lvl != null) QAudio.simLevel = lvl;
+        const sl = document.getElementById('simlvl'); if (sl && lvl != null) sl.value = lvl;
+        UI.refreshSettings(true);
+      }))));
+
     if (fun) {
       body.append(el('div', { class: 'set-sec' }, el('div', { class: 'row' }, el('label', { for: 'speedSel', text: t('demoSpeed') }), el('select', { id: 'speedSel', onchange: e => { A.speed = +e.target.value; } }, [1, 5, 10, 30, 60].map(v => el('option', { value: v, selected: A.speed === v ? 'selected' : null, text: v + '×' })))), el('p', { class: 'hint', text: t('demoSpeedHint') })),
         el('p', { class: 'status', text: t('savedNote') }));
@@ -112,15 +121,32 @@
   /* ======================= DEMO PANEL ======================= */
   UI.buildSim = function () {
     const p = $('#simPanel'); p.textContent = '';
+    /* shows the current pretend volume. A new demo run starts from the saved "Demo volume" choice (UI.applyDemoVolumeStart);
+       rebuilding the box (language change via UI.renderAll) keeps whatever the slider was set to. */
     const sl = el('input', { type: 'range', id: 'simlvl', min: 0, max: 100, step: 1, value: QAudio.simLevel, 'aria-label': t('pretendVolume'), oninput: e => { QAudio.simLevel = +e.target.value; } });
-    const btn = (label, v) => el('button', { onclick: () => { QAudio.simLevel = v; sl.value = v; } }, label);
     p.title = t('demoMode') + ' — ' + t('demoModeText') + '  ' + t('simKey');
-    p.append(el('b', { text: t('demoMode') }), sl,
-      el('div', { class: 'row' }, btn(t('simQuiet'), 5), btn(t('simWhisper'), 25), btn(t('simTalk'), 45), btn(t('simLoud'), 85)));
+    p.append(el('b', { text: t('demoMode') }), sl);
   };
+  /* Settings > "Demo volume" (Zach, Dec 7): the Quiet / Whisper / Talking / Loud buttons moved here from the Demo mode box.
+     Same levels as those buttons; saved in qw:settings .demoVolume. */
+  UI.DEMO_VOLUMES = [['quiet', 5, 'simQuiet'], ['whisper', 25, 'simWhisper'], ['talk', 45, 'simTalk'], ['loud', 85, 'simLoud']];
+  UI.demoVolumeLevel = function () {
+    const k = App.S && App.S.demoVolume, row = UI.DEMO_VOLUMES.find(r => r[0] === k);
+    return row ? row[1] : null;
+  };
+  /* start the pretend volume from the saved choice when a demo run begins (no saved choice: leave it at 0, as before) */
+  UI.applyDemoVolumeStart = function () {
+    const lvl = UI.demoVolumeLevel();
+    if (lvl != null && QAudio.mode === 'sim') { QAudio.simLevel = lvl; const sl = document.getElementById('simlvl'); if (sl) sl.value = lvl; }
+  };
+  /* (App is defined in main.js, which loads after ui2.js, so the new-run check lives in UI.syncOverlays below: it runs on every start / stop) */
+  UI._demoVolOn = false;
   const _sync = UI.syncOverlays;
   UI.syncOverlays = function () {
     _sync();
+    { const on = !!(window.App && App.running && window.QAudio && QAudio.mode === 'sim');
+      if (on && !UI._demoVolOn) UI.applyDemoVolumeStart();
+      UI._demoVolOn = on; }
     if (App.isFun) {   // lava lamp: no words, counter or word-card; "show all words" does not apply
       const A = App; $('#counter').hidden = true; $('#allView').hidden = true; $('#defcard').hidden = true;
       $('#meterbar').hidden = !(A.running && A.S.showMeter && !A.paused); $('#pausedBadge').hidden = !(A.running && A.paused);
