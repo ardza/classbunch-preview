@@ -840,3 +840,7 @@ body.page-settings:has(#lavaFloatOpen:not([hidden])) .site-footer{padding-bottom
   .nav{row-gap:0;padding-top:.25rem;padding-bottom:.25rem}
   .nav-links{row-gap:0}
 }
+
+/* Shortcut cards take focus after being added (ClassBunch tidy, Dec 7): show a clear focus ring only for keyboard focus. */
+.card[tabindex="-1"]:focus{outline:none}
+.card[tabindex="-1"]:focus-visible{outline:3px solid #1B4FD8;outline-offset:3px}

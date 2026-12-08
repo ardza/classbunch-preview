@@ -175,3 +175,9 @@ body.home{margin:0;background:var(--ivory);color:var(--navy);font:400 18px/1.6 v
   .float-card{bottom:-96px}
   .hero{padding-bottom:112px}
 }
+
+/* Hero yellow backdrop (ClassBunch tidy, Dec 7): trimmed at the bottom so it stops above the Quiet Time card instead of running behind it. */
+.hero-shot::before{bottom:-4px}
+@media (max-width:560px){
+  .hero-shot::before{bottom:-4px}
+}

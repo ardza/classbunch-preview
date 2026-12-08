@@ -66,7 +66,8 @@
     if (!v) return { error: 'empty' };
     if (v.length > SC_URL_MAX) return { error: 'long' };
     if (/\s/.test(v)) return { error: 'bad' };
-    if (!/^[a-z][a-z0-9+.\-]*:/i.test(v)) v = (v.slice(0, 2) === '//' ? 'https:' : 'https://') + v;
+    if (v.slice(0, 2) === '//') return { error: 'relative' };   /* protocol-relative (//example.com): ask for the full address instead of guessing https */
+    if (!/^[a-z][a-z0-9+.\-]*:/i.test(v)) v = 'https://' + v;
     var u; try { u = new URL(v); } catch (e) { return { error: 'bad' }; }
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return { error: 'scheme' };
     if (!u.hostname || u.username || u.password || /[\s%]/.test(u.hostname)) return { error: 'bad' };
@@ -76,6 +77,7 @@
   var URL_ERRORS = {
     empty: 'Please type a web address, like https://www.example.com.',
     long: 'That web address is too long. Please try a shorter one.',
+    relative: 'Please type the whole web address, starting with https://, like https://www.example.com.',
     bad: 'That doesn’t look like a web address. Try one like https://www.example.com.',
     scheme: 'Only web addresses that start with https:// or http:// can be used here.'
   };
@@ -357,7 +359,7 @@
     if (type === 'countdown' && state.layout.some(function (x) { return x.type === 'countdown'; })) { it.d.items = []; editing[it.id] = !blk('edit-widget-countdown', false); }   // a second countdown card starts by asking what to count down to
     if (data) it.d = cleanData(type, data);
     state.layout.splice(pos, 0, it); save(); renderGrid(); renderLibrary();
-    var c = $('.card[data-id="' + it.id + '"]'); if (c) { c.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); var hd = $('.drag-handle', c); if (hd) hd.focus({ preventScroll: true }); }
+    var c = $('.card[data-id="' + it.id + '"]'); if (c) { c.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); if (isShortcut(type)) { c.setAttribute('tabindex', '-1'); c.focus({ preventScroll: true }); } else { var hd = $('.drag-handle', c); if (hd) hd.focus({ preventScroll: true }); } }
     announce(titleOf(it) + ' added'); toast('Added ' + titleOf(it) + '.');
   }
 
@@ -863,7 +865,7 @@
     var form = h('form', { class: 'sc-form', id: 'scForm', novalidate: true }, h('label', { for: 'scName', text: opts.nameLabel }), name);
     var url = null;
     if (opts.url) {
-      url = h('input', { type: 'text', id: 'scUrl', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: String(SC_URL_MAX), placeholder: 'https://www.example.com', 'aria-describedby': 'scUrlHint scErr' });
+      url = h('input', { type: 'text', id: 'scUrl', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://www.example.com', 'aria-describedby': 'scUrlHint scErr' });
       form.append(h('label', { for: 'scUrl', text: 'Web address' }), url, h('p', { class: 'sc-hint', id: 'scUrlHint', text: 'It opens in a new tab.' }));
     }
     if (opts.hint) form.appendChild(h('p', { class: 'sc-hint', text: opts.hint }));
