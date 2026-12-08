@@ -499,3 +499,9 @@ button{cursor:pointer}
   .lib-bar{gap:8px}
   .lib-create{font-size:16px;padding:.4em 1em;min-height:44px}
 }
+
+/* Settings > Demo volume (ClassBunch polish, Commissioner Dec 7): on phones the four buttons make a clean 2x2 grid instead of leaving the last one alone on its own row. Scoped to #demoVolSec; the goal presets are unchanged. */
+@media (max-width:480px){
+  #demoVolSec .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #demoVolSec .seg button{min-width:0}
+}

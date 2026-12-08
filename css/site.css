@@ -833,3 +833,10 @@ body.present #tumbleweedFx{z-index:45}
 
 /* Settings: while the bottom-left noise-meter toggle shows, leave room under the footer legal links so the toggle never covers them (ClassBunch QA, Dec 7). */
 body.page-settings:has(#lavaFloatOpen:not([hidden])) .site-footer{padding-bottom:5rem}
+
+/* ClassBunch polish (Judge, Dec 7): main-site header "Edit dashboard" and "Present" are 44px tap targets everywhere; on phones the header is compact again (close to the old 194px) by dropping the vertical gaps between the logo, link and button rows. Links and buttons keep their 44px height. */
+.nav-actions .btn{min-height:44px}
+@media (max-width:480px){
+  .nav{row-gap:0;padding-top:.25rem;padding-bottom:.25rem}
+  .nav-links{row-gap:0}
+}

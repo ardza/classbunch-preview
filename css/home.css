@@ -168,3 +168,10 @@ body.home{margin:0;background:var(--ivory);color:var(--navy);font:400 18px/1.6 v
   .header-actions{flex-basis:100%;justify-content:flex-end;gap:8px}
   .header-actions .btn-ghost{display:inline-flex}
 }
+
+/* Hero Quiet Time card (ClassBunch polish, Dec 7): moved down so it sits just below the scoreboard screenshot instead of covering its bottom-left corner. */
+.float-card{bottom:-164px}
+@media (max-width:560px){
+  .float-card{bottom:-96px}
+  .hero{padding-bottom:112px}
+}
