@@ -352,6 +352,60 @@
     announce(title + ' removed'); renderLibrary();
     toast('Removed ' + title + '.', function () { if (state.layout.some(function (x) { return x.type === it.type && TYPES[it.type].single; })) return; state.layout.splice(Math.min(i, state.layout.length), 0, it); save(); renderGrid(); renderLibrary(); announce(title + ' restored'); });
   }
+  /* Bring a card that was just added into view, clear of the "Added …" toast on phones.
+     scrollIntoView({ block: 'nearest' }) runs before the rebuilt countdown and weather cards have filled in, so on a phone
+     the page grows above the new card and leaves it below the fold, behind the toast. So instead: work out where the page
+     should be (the whole card inside the viewport, and above the toast when the toast overlaps it sideways), scroll there
+     smoothly, and check again for a few seconds whenever the page height changes. If the teacher scrolls or presses a key
+     meanwhile, leave the page where they put it. */
+  var revealStop = null;
+  function revealAdded(c) {
+    if (revealStop) revealStop();
+    var doc = document.scrollingElement || document.documentElement, PAD = 12, WATCH_MS = 6000;
+    var t0 = Date.now(), lastH = -1, stableSince = t0, raf = 0, anim = null, stopped = false;
+    function onUser(e) {
+      if (e.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape'].indexOf(e.key) >= 0) return;
+      stop();
+    }
+    function stop() {
+      if (stopped) return; stopped = true; revealStop = null;
+      if (raf) cancelAnimationFrame(raf);
+      ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (ev) { window.removeEventListener(ev, onUser, true); });
+    }
+    revealStop = stop;
+    ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, onUser, { passive: true, capture: true }); });
+    function target() {
+      var r = c.getBoundingClientRect(), t = $('#toast'), tr = t && !t.hidden ? t.getBoundingClientRect() : null, vh = window.innerHeight;
+      var overlapX = tr && tr.height > 0 && tr.top < vh && tr.bottom > 0 && tr.left < r.right - 1 && tr.right > r.left + 1;
+      var limit = overlapX ? Math.min(vh, tr.top) - PAD : vh, y = window.scrollY;   // the gap is only needed above the toast
+      if (r.height > limit) y += r.top;                      // taller than the clear area: show the top of the card
+      else if (r.bottom > limit) y += r.bottom - limit;      // below the fold or behind the toast: bring its bottom up
+      else if (r.top < 0) y += r.top;                        // above the viewport: bring its top down
+      return Math.max(0, Math.min(doc.scrollHeight - vh, y));
+    }
+    function glide(y) {
+      var from = window.scrollY, dist = y - from; if (Math.abs(dist) < 1) return;
+      if (reduceMotion) { window.scrollTo(0, y); return; }
+      var start = performance.now(), dur = Math.min(600, 250 + Math.abs(dist) * 0.15);
+      anim = { y: y };
+      (function step(now) {
+        if (stopped || !anim || anim.y !== y) return;
+        var k = Math.min(1, (now - start) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        window.scrollTo(0, from + dist * e);
+        if (k < 1) requestAnimationFrame(step); else anim = null;
+      })(start);
+    }
+    function tick() {
+      raf = 0; if (stopped) return;
+      if (!c.isConnected) return stop();
+      var now = Date.now(), sh = doc.scrollHeight;
+      if (sh !== lastH) { lastH = sh; stableSince = now; }
+      if (!anim && now - stableSince >= 120) { var y = target(); if (Math.abs(y - window.scrollY) > 1) glide(y); }
+      if (now - t0 > WATCH_MS) return stop();
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+  }
   function addType(type, data) {
     if (blk('edit-dashboard-layout', true)) return;
     var T = TYPES[type]; if (T.single && state.layout.some(function (x) { return x.type === type; })) return;
@@ -359,7 +413,7 @@
     if (type === 'countdown' && state.layout.some(function (x) { return x.type === 'countdown'; })) { it.d.items = []; editing[it.id] = !blk('edit-widget-countdown', false); }   // a second countdown card starts by asking what to count down to
     if (data) it.d = cleanData(type, data);
     state.layout.splice(pos, 0, it); save(); renderGrid(); renderLibrary();
-    var c = $('.card[data-id="' + it.id + '"]'); if (c) { c.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); if (isShortcut(type)) { c.setAttribute('tabindex', '-1'); c.focus({ preventScroll: true }); } else { var hd = $('.drag-handle', c); if (hd) hd.focus({ preventScroll: true }); } }
+    var c = $('.card[data-id="' + it.id + '"]'); if (c) { revealAdded(c); if (isShortcut(type)) { c.setAttribute('tabindex', '-1'); c.focus({ preventScroll: true }); } else { var hd = $('.drag-handle', c); if (hd) hd.focus({ preventScroll: true }); } }
     announce(titleOf(it) + ' added'); toast('Added ' + titleOf(it) + '.');
   }
 
