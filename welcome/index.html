@@ -23,7 +23,7 @@
 <link rel="shortcut icon" href="../favicon.ico?v=2">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=2">
 <link rel="manifest" href="../site.webmanifest">
-<link rel="stylesheet" href="../css/home.css?v=3">
+<link rel="stylesheet" href="../css/home.css?v=4">
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to the page</a>
@@ -33,13 +33,14 @@
     <a class="brand" href="./" aria-label="ClassBunch™ home">
       <img src="../images/brand/classbunch-wordmark.svg" alt="ClassBunch™" width="705" height="130">
     </a>
-    <nav class="main-nav" aria-label="Homepage">
+    <nav class="main-nav" id="homeNav" aria-label="Homepage">
       <a href="#dashboard">Dashboard</a>
       <a href="#quiet-time">Quiet Time</a>
       <a href="#tools">Tools</a>
       <a href="#games">Games</a>
     </nav>
     <div class="header-actions">
+      <button type="button" class="menu-btn" id="homeMenuBtn" aria-expanded="false" aria-controls="homeNav" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="menu-open-icon" d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path class="menu-close-icon" d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
       <a class="btn btn-ghost" href="../">Sign in</a>
       <a class="btn btn-primary" href="../">Try for free</a>
     </div>
@@ -51,7 +52,7 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <h1>Run your class day from one bright screen.</h1>
-        <p class="lede">A projector-ready dashboard, Quiet Time, classroom tools and team games, all in one place.</p>
+        <p class="lede">A projector-ready dashboard, Quiet Time and more, all in one place for your whole bunch.</p>
         <div class="cta-row">
           <a class="btn btn-primary btn-lg" href="../">Try for free</a>
           <a class="btn btn-outline btn-lg" href="../">Sign in</a>
@@ -59,7 +60,7 @@
       </div>
       <figure class="hero-shot">
         <div class="shot-card">
-          <img src="../images/home/home-hero-dashboard.webp" alt="The dashboard in Present mode with a message board, a running timer, class jobs and a student picker" width="1366" height="768">
+          <img src="../images/home/home-scoreboard.webp" alt="The scoreboard with four tables: Table 1 has 12 points, Table 2 has 9, Table 3 has 15 and is the leader, and Table 4 has 7, with a goal of 20" width="1366" height="768">
         </div>
         <div class="float-card" aria-hidden="true"><img src="../images/home/home-quiet-card.webp" alt="" width="720" height="405"></div>
       </figure>
@@ -71,7 +72,7 @@
       <div class="feature-copy">
         <span class="kicker kicker-navy">Projector dashboard</span>
         <h2>A morning board the whole room can read.</h2>
-        <p>Choose the widgets you want, like a big clock, today's schedule, a timer, class jobs and a student picker. Press Present and it fills the projector screen.</p>
+        <p>Set up the morning board that suits your class, then press Present and let the whole room see what's next.</p>
       </div>
       <figure class="feature-shot">
         <div class="shot-card">
@@ -86,7 +87,7 @@
       <div class="feature-copy">
         <span class="kicker kicker-peri">Quiet Time</span>
         <h2>A quiet room brings the words out.</h2>
-        <p>Vocabulary words come out one at a time while your class stays under the volume goal, each with a kid-friendly definition. Sound is never recorded.</p>
+        <p>Vocabulary words come out one at a time while your class stays under the volume goal, each with a kid-friendly definition.</p>
       </div>
       <figure class="feature-shot">
         <div class="shot-card">
@@ -101,7 +102,7 @@
       <div class="tools-head">
         <span class="kicker kicker-yellow">Classroom tools</span>
         <h2>Everyday tools, ready when you are.</h2>
-        <p>Spin a wheel to pick a name, roll big dice, keep score or open a whiteboard. Each one is sized for the projector.</p>
+        <p>Handy helpers for the moments that come up during the day, sized for the projector.</p>
       </div>
       <div class="tools-gallery">
         <figure class="tool-main">
@@ -133,12 +134,12 @@
       <div class="feature-copy">
         <span class="kicker kicker-red">Games</span>
         <h2>Team games for the whole class.</h2>
-        <p>In Tug-of-War Math, two teams take turns answering questions. Each right answer pulls the flag a notch toward that team's line, and the first flag over the line wins.</p>
-        <p>There are word games and more math games too, all made for the projector or a touch screen.</p>
+        <p>Split the class into teams and let them play for points together.</p>
+        <p>There are math games and word games to choose from, all made for the projector or a touch screen.</p>
       </div>
       <figure class="feature-shot">
         <div class="shot-card">
-          <img src="../images/home/home-tug-present.webp" alt="Tug-of-War Math in Present mode: Team 1 has 3 points, Team 2 has 1, the flag sits two notches toward Team 1's line, and a multiplication question waits with four answer buttons" width="1366" height="768" loading="lazy">
+          <img src="../images/home/home-tug-present.webp" alt="A two-team math game in Present mode: Team 1 has 3 points and Team 2 has 1, with a multiplication question and four answer buttons" width="1366" height="768" loading="lazy">
         </div>
       </figure>
     </div>
@@ -169,5 +170,6 @@
     </nav>
   </div>
 </footer>
+<script src="js/home-menu.js?v=1" defer></script>
 </body>
 </html>

@@ -397,12 +397,31 @@
     bump($('#siteFooter'));
     return bottom;
   }
+  /* Present, portrait phones (e.g. 360x640): the top-right "Exit present mode" button can sit on the board's top edge.
+     When the fitted board would run under that button, reserve the space down to the button's bottom (+8px) at the top,
+     so the board starts below it. If the button sits in the gray side margin (landscape/desktop), nothing changes. */
+  function presentTopReserve(s, pad, bottom) {
+    if (!S.present) return 0;
+    var exit = $('#wbExit');
+    if (!exit || exit.hidden) return 0;
+    var er = exit.getBoundingClientRect();
+    if (er.width < 8 || er.height < 8) return 0;
+    var hr = host.getBoundingClientRect();
+    var oy = pad + (H - pad * 2 - bottom - BH * s) / 2, ox = (W - BW * s) / 2, gap = 8;
+    var need = er.bottom - hr.top + gap;
+    if (oy >= need) return 0;
+    var bLeft = hr.left + ox, bRight = bLeft + BW * s;
+    if (er.right <= bLeft + 1 || er.left >= bRight - 1) return 0;
+    return Math.max(0, Math.round(need));
+  }
   function fit() {
     var pad = S.present ? 0 : 12;
     placeLegal();
     var bottom = presentReserve();
     var s = Math.min((W - pad * 2) / BW, (H - pad * 2 - bottom) / BH); s = Math.max(0.05, s);
-    S.view.s = s; S.view.ox = (W - BW * s) / 2; S.view.oy = pad + (H - pad * 2 - bottom - BH * s) / 2; S.fitMode = true; placeEdit(); paintBars(); draw();
+    var top = presentTopReserve(s, pad, bottom);
+    if (top) { s = Math.min((W - pad * 2) / BW, (H - pad * 2 - bottom - top) / BH); s = Math.max(0.05, s); }
+    S.view.s = s; S.view.ox = (W - BW * s) / 2; S.view.oy = pad + top + (H - pad * 2 - bottom - top - BH * s) / 2; S.fitMode = true; placeEdit(); paintBars(); draw();
   }
   function zoomAt(f, cx, cy) {
     var v = S.view, ns = Math.max(0.1, Math.min(6, v.s * f)); if (ns === v.s) return; f = ns / v.s;

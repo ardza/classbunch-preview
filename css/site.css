@@ -37,6 +37,8 @@ a{color:var(--teal-d)}
 .icon-btn{width:2rem;height:2rem;min-width:2rem;border-radius:.6rem;border:.1rem solid transparent;background:transparent;color:var(--muted);font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1}
 .icon-btn:hover{background:var(--sun-l);color:var(--ink);border-color:var(--line)}
 .icon-btn.on{background:var(--teal);color:#fff;border-color:var(--teal-d)}
+/* Dashboard edit pencils: 44px tap target (ClassBunch QA). Other .icon-btn sizes unchanged. */
+.card-actions .icon-btn.edit{width:44px;height:44px;min-width:44px;min-height:44px;font-size:max(18px,1.05rem)}
 
 /* header / nav */
 .site-header{position:sticky;top:0;z-index:30;background:var(--hdr);backdrop-filter:blur(8px);border-bottom:.12rem solid var(--hdr-line)}
@@ -52,6 +54,8 @@ a{color:var(--teal-d)}
 h1,h2{font-family:var(--font-head)}
 .nav-links{flex:1 1 22rem;display:flex;align-items:center;gap:.9rem 1rem;list-style:none;margin:0 auto 0 0;padding:0;flex-wrap:wrap}
 .nav-links a{color:var(--on-hdr);text-decoration:none;font-weight:800;padding:.4rem .2rem;border-bottom:.2rem solid transparent}
+/* Tap targets 44px+ (Bug Guy ClassBunch QA, Dec 7): top-level nav links, Tools button and its menu links. */
+.nav-links > li > a,.nav-dd-btn{min-height:44px;min-width:44px;display:inline-flex;align-items:center;box-sizing:border-box}
 .nav-links a:hover{border-bottom-color:var(--sun)}
 .nav-links a[aria-current=page]{border-bottom-color:var(--coral)}
 .nav-links .soon{color:var(--on-hdr-muted);font-size:1rem;font-style:italic}
@@ -63,7 +67,7 @@ h1,h2{font-family:var(--font-head)}
 .nav-dd-btn::after{content:"";width:.42em;height:.42em;margin-left:.12em;margin-bottom:.12em;border-right:.14rem solid currentColor;border-bottom:.14rem solid currentColor;transform:rotate(45deg);transform-origin:center}
 .nav-dd-btn[aria-expanded=true]::after{margin-bottom:-.08em;transform:rotate(225deg)}
 .nav-dd-menu{position:absolute;top:calc(100% + .2rem);left:0;z-index:40;min-width:13rem;margin:0;padding:.35rem 0;list-style:none;background:var(--card);color:var(--ink);border:.12rem solid var(--hdr-line);border-radius:.7rem;box-shadow:var(--shadow)}
-.nav-links .nav-dd-menu a{display:block;color:var(--ink);text-decoration:none;font-weight:800;font-size:1rem;padding:.55rem .95rem;border-bottom:0;min-height:2.5rem;line-height:1.3}
+.nav-links .nav-dd-menu a{display:block;color:var(--ink);text-decoration:none;font-weight:800;font-size:1rem;padding:.55rem .95rem;border-bottom:0;min-height:44px;line-height:1.3}
 .nav-links .nav-dd-menu a:hover{background:var(--teal-l);border-bottom-color:transparent}
 .nav-links .nav-dd-menu a[aria-current=page]{border-bottom:0;box-shadow:inset .28rem 0 0 var(--coral);background:var(--coral-l)}
 .site-header,.nav,.nav-links{overflow:visible}
@@ -792,7 +796,7 @@ body.present #tumbleweedFx{z-index:45}
 .settings .set-sec > .hint:last-child{margin-bottom:0}
 /* Legal and help links in every footer, and the legal pages (privacy, terms, student privacy, accessibility, contact). Text is never below 16px. */
 .legal-links{display:flex;flex-wrap:wrap;gap:.2rem 1.3rem;margin:.6rem 0 0}
-.site-footer .legal-links a{font-size:max(16px,1rem);font-weight:700;display:inline-block;padding:.3rem 0;min-height:24px;line-height:1.3}
+.site-footer .legal-links a{font-size:max(16px,1rem);font-weight:700;display:inline-flex;align-items:center;padding:.3rem 0;min-height:44px;min-width:44px;line-height:1.3}   /* 44px tap target (ClassBunch QA) */
 .legal{max-width:52rem}
 .legal .legal-date{margin:.4rem 0 0;font-size:max(16px,1rem);color:var(--on-bg-muted);font-weight:700}
 .legal-sec{font-size:max(16px,1rem);line-height:1.6;color:var(--ink)}
@@ -826,3 +830,6 @@ body.present #tumbleweedFx{z-index:45}
 #maResetAccount .maResetConfirm { margin-top: 12px; }
 #maResetAccount .maResetField { display: block; margin: 12px 0 0; font-weight: 700; }
 #maResetAccount .maResetField input { display: block; margin-top: 6px; font-weight: 500; }
+
+/* Settings: while the bottom-left noise-meter toggle shows, leave room under the footer legal links so the toggle never covers them (ClassBunch QA, Dec 7). */
+body.page-settings:has(#lavaFloatOpen:not([hidden])) .site-footer{padding-bottom:5rem}
