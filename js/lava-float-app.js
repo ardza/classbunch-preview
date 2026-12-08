@@ -19,8 +19,16 @@
    - Audio is never recorded, stored or sent anywhere: only the loudness number is read. Closing the meter, the switch going Off
      and a hidden tab all stop the mic. Every start without a press shows the Listening sign and says so.
    - Drag it by the grip or the picture, resize it from the corner (120 to 300 px tall), arrow keys move or resize, Esc closes.
-     Where it sits, how big it is, whether it is open and which style is picked are saved locally in localStorage
-     ("lavafloat:v1"), not in the account.
+     Where it sits, how big it is and which style is picked are saved locally in localStorage ("lavafloat:v1"), not in the account.
+   - Closed by default (Zach, Dec 7): the meter NEVER opens by itself. On every page (dashboard, whiteboard and the other tools, games,
+     Settings) only the small bottom-left "Noise meter" toggle shows, and the panel opens only when the teacher taps it. A saved open
+     state from before this change (lavafloat:v1 .open, or none) is ignored, so it starts closed too; place, size, style and progress
+     in the same record carry over. Open / closed is kept for this page only and is not saved.
+     Keep-listening follows this: on the next page the panel stays closed and the mic is not started; the keep-listening flag
+     (sessionStorage lavafloat:listen) is kept, so when she taps the toggle the meter opens and listens again by itself.
+   - The toggle is an on/off button: tap to open, tap again (or the panel's X, or Esc) to close. It stays in the bottom-left corner,
+     small and muted, with aria-pressed and the name "Noise meter" (also its tooltip). It comes after the panel in the page, so it is
+     drawn on top of the panel and stays clickable even if the panel sits in that corner.
    - Art: Chalkboard's images/lava-float/*.svg, fetched and inlined only while On (see ART_FILES). */
 (function () {
   if (window.LavaFloat && window.LavaFloat.app) return;
@@ -55,10 +63,10 @@
   function load() {
     var s = null; try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
     s = s && typeof s === 'object' ? s : {};
-    return { x: isFinite(s.x) ? +s.x : null, y: isFinite(s.y) ? +s.y : null, h: clamp(isFinite(s.h) ? +s.h : (Math.min(window.innerWidth, window.innerHeight) < 500 ? MIN_H : 180), MIN_H, MAX_H)   /* a phone or a short screen starts with the small size */, open: s.open !== false,
+    return { x: isFinite(s.x) ? +s.x : null, y: isFinite(s.y) ? +s.y : null, h: clamp(isFinite(s.h) ? +s.h : (Math.min(window.innerWidth, window.innerHeight) < 500 ? MIN_H : 180), MIN_H, MAX_H)   /* a phone or a short screen starts with the small size */, open: false,   /* closed by default on every page; an old saved .open is ignored */
       style: typeof s.style === 'string' && STYLE_ID.test(s.style) ? s.style : DEFAULT_STYLE, prog: s.prog && typeof s.prog === 'object' && !Array.isArray(s.prog) ? s.prog : {} };
   }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify({ x: st.x, y: st.y, h: st.h, open: st.open, style: st.style, prog: st.prog })); } catch (e) {} }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify({ x: st.x, y: st.y, h: st.h, style: st.style, prog: st.prog })); } catch (e) {} }   /* open is not saved: every page starts closed */
   /* "keep listening" flag: set by Start, cleared by Stop, Close, the switch going Off, a failed start and Quiet Time opening.
      sessionStorage, so it follows the teacher from page to page in THIS tab only (a new tab never starts a mic on its own). */
   var LISTEN = 'lavafloat:listen', QT_KEY = 'lavafloat:qt';
@@ -178,6 +186,15 @@
     });
     return g;
   }
+  /* the toggle's icon: three small level bars (drawn here, theme colors), muted so it does not dominate the page */
+  function toggleIcon() {
+    var g = document.createElementNS(NS, 'svg'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('class', 'lf-mini'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('focusable', 'false');
+    [[4, 14, 6], [10, 9, 11], [16, 4, 16]].forEach(function (b) {
+      var k = document.createElementNS(NS, 'rect'); k.setAttribute('x', b[0]); k.setAttribute('y', b[1]); k.setAttribute('width', '4'); k.setAttribute('height', b[2]); k.setAttribute('rx', '2');
+      k.setAttribute('fill', 'currentColor'); g.appendChild(k);
+    });
+    return g;
+  }
   function build() {
     panel = el('div', { id: 'lavaFloat', class: 'lf', role: 'region', 'aria-label': 'Noise meter', 'data-wax': 'idle', hidden: '' });
     var bar = el('div', { class: 'lf-bar' });
@@ -208,14 +225,15 @@
     var priv = el('span', { id: 'lavaFloatPriv', class: 'lf-sr' }, 'The noise meter only measures how loud the room is. Nothing is recorded, saved or sent.');
     panel.appendChild(bar); panel.appendChild(pickRow); panel.appendChild(stage); panel.appendChild(msgEl); panel.appendChild(foot); panel.appendChild(priv);
 
-    launcher = el('button', { type: 'button', id: 'lavaFloatOpen', class: 'lf-open', 'aria-label': 'Open the noise meter', title: 'Noise meter', hidden: '' });
-    launcher.appendChild(inlineSvg(art.lamp, 'lfm-', 'lf-mini'));
+    /* the bottom-left on/off toggle: small and muted, always there while the switch is On; aria-pressed says if the panel is open */
+    launcher = el('button', { type: 'button', id: 'lavaFloatOpen', class: 'lf-open', 'aria-label': 'Noise meter', 'aria-pressed': 'false', 'aria-controls': 'lavaFloat', title: 'Noise meter', hidden: '' });
+    launcher.appendChild(toggleIcon());
 
     closeBtn.addEventListener('click', function () { close(true); });
     styleBtn.addEventListener('click', function () { showPicker(pickRow.hidden); });
     pickSel.addEventListener('change', function () { var id = pickSel.value; if (!styles[id]) return; st.style = id; save(); useStyle(id); });
     startBtn.addEventListener('click', function () { if (listening) { stopMic(); setListen(false); } else startMic(false); });
-    launcher.addEventListener('click', function () { open(true); });
+    launcher.addEventListener('click', function () { if (panel && !panel.hidden) close(false); else open(true); });   /* tap: open; tap again: close (focus stays on the toggle) */
     panel.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
       e.preventDefault(); e.stopPropagation();
@@ -444,13 +462,14 @@
   window.addEventListener('resize', function () { if (mounted && st.open && panel && !panel.hidden) { applySize(Math.min(st.h, maxH())); var p = pos(); place(p.x, p.y); fit(); } });
 
   /* ---------- open / close ---------- */
+  function setToggle(on) { if (!launcher) return; launcher.hidden = false; launcher.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function open(focus) {
-    st.open = true; save(); launcher.hidden = true; panel.hidden = false; placeSaved(); loop();
+    st.open = true; setToggle(true); panel.hidden = false; placeSaved(); loop();
     if (wantListen() && !document.hidden) startMic(true);   /* she pressed Start on an earlier page: keep listening */
     if (focus) gripBtn.focus();
   }
   function close(focus) {
-    stopMic(); setListen(false); st.open = false; save(); showPicker(false); panel.hidden = true; launcher.hidden = false; stopLoop();
+    stopMic(); setListen(false); st.open = false; showPicker(false); panel.hidden = true; setToggle(false); stopLoop();
     if (focus) launcher.focus();
   }
   var watchdog = 0;   /* only while the lamp is on the page: notices the switch going Off; cleared on unmount */
@@ -460,7 +479,7 @@
     Promise.all([loadCss(), loadArt(), loadStyleFiles()]).then(function () {
       if (!mounted || panel) return;
       try { build(); } catch (e) { dropStyle(); if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null; artBox = null; mounted = false; return; }
-      if (st.open) open(false); else launcher.hidden = false;
+      st.open = false; panel.hidden = true; setToggle(false);   /* closed by default on every page: only the toggle shows until she taps it */
     }, function () { mounted = false; });   /* art or css missing: show nothing, try again on the next check */
   }
   function unmount() {
