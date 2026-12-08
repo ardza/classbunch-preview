@@ -940,7 +940,7 @@
   /* ---------- present mode ---------- */
   var wake;
   function setPresent(on) {
-    present = on; document.body.classList.toggle('present', on); var pb = $('#presentBtn');
+    present = on; document.body.classList.toggle('present', on); winFs = on && winFsNow(); var pb = $('#presentBtn');
     pb.setAttribute('aria-pressed', on ? 'true' : 'false'); pb.textContent = on ? 'Exit present' : 'Present'; $('#exitPresent').hidden = !on;
     if (on) { if (layoutEdit) setLayoutEdit(false); editing = {}; renderGrid(); }
     fitSoon(); if (on) { setTimeout(fitSoon, 1800); setTimeout(fitSoon, 6000); }
@@ -953,7 +953,17 @@
   function exitPresent() { setPresent(false); if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} } $('#presentBtn').focus(); }
   $('#presentBtn').addEventListener('click', function () { present ? exitPresent() : enterPresent(); });
   $('#exitPresent').addEventListener('click', exitPresent);
-  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && present) setPresent(false); });
+  /* Leaving full screen any way (the browser's own Esc, its exit control, F11) must end Present so the menu (Edit dashboard, Present) comes back.
+     Safari and older Chromium send only webkitfullscreenchange and set only webkitFullscreenElement, so listen to both and check both.
+     F11 is the browser's window full screen: no fullscreenchange at all, only the display-mode media query, so watch that too. */
+  function inFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  var winFs = false;
+  function onFsChange() { if (!inFs() && present) setPresent(false); }   // the browser left (element) full screen: leave Present too
+  document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
+  var dmq = window.matchMedia ? matchMedia('(display-mode: fullscreen)') : null;
+  function winFsNow() { return !!(dmq && dmq.matches); }
+  function onDisplayMode() { if (winFsNow()) { if (present) winFs = true; return; } if (present && winFs && !inFs()) setPresent(false); }
+  if (dmq) { if (dmq.addEventListener) dmq.addEventListener('change', onDisplayMode); else if (dmq.addListener) dmq.addListener(onDisplayMode); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && present) exitPresent(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (present && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); tickClock(); maybeRefreshWeather(); } });
 
