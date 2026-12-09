@@ -1,0 +1,173 @@
+/* Pie chart tool. Uses the site tokens (--card, --ink, --line ...) so every theme works. Text is 16px or larger; buttons are 44px or larger. */
+.pc-main .tool-crumb a{display:inline-flex;align-items:center;min-height:44px}
+.pc-modes{display:inline-flex;gap:.3rem;flex-wrap:wrap}
+.pc-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(19rem,32vw,29rem);gap:.7rem 1rem;align-items:stretch}
+.pc-stage[data-mode] > [hidden]{display:none!important}
+.pc-view{min-width:0;min-height:0;display:flex;flex-direction:column;gap:.4rem}
+.pc-pies{flex:1;min-height:0;display:flex;gap:.8rem}
+.pc-card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.25rem;border:.2rem solid transparent;border-radius:1rem;padding:.3rem .4rem}
+.pc-card[data-active=true]{border-color:var(--teal-d)}
+.pc-pname{margin:0;font-size:1.15rem;font-weight:900;color:var(--ink);line-height:1.1}
+.pc-pies[data-n="1"] .pc-pname{display:none}
+.pc-svgbox{position:relative;flex:1;min-height:0;width:100%}
+.pc-svgbox>svg{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;overflow:visible}
+.pc-svg text{font-family:var(--font);font-weight:900}
+.pc-slice{fill:var(--card);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;cursor:pointer;outline:none;transition:fill .12s}
+.pc-slice:not(.on):not(.data):hover{filter:brightness(.93)}
+.pc-slice.data{stroke:var(--card);stroke-width:3}
+.pc-slice.data.sel{stroke:var(--ink);stroke-width:3}
+.pc-ring{stroke:#1B4FD8;stroke-width:5;stroke-dasharray:10 6;stroke-linejoin:round}
+.pc-st{fill:var(--ink)}
+.pc-st.on,.pc-dt{fill:#fff}
+.pc-empty{fill:var(--card);stroke:var(--ink);stroke-width:2.5;stroke-dasharray:8 6}
+.pc-et{fill:var(--ink)}
+.pc-read{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15}
+.pc-big{font-size:clamp(2.2rem,4.4vw,3.6rem);font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.pc-pies:not([data-n="1"]) .pc-big{font-size:clamp(1.8rem,3vw,2.6rem)}
+.pc-words{font-size:1.1rem;font-weight:800;color:var(--ink)}
+.pc-sub{font-size:1.1rem;font-weight:800;color:var(--muted)}
+.pc-step{display:flex;align-items:center;gap:.4rem}
+.pc-sbtn{min-width:44px;min-height:44px;padding:.2rem .6rem;font-size:1.5rem}
+.pc-num{min-width:6rem;text-align:center;font-weight:900;font-size:1.1rem;color:var(--ink)}
+.pc-compare{margin:0;text-align:center;font-size:1.4rem;font-weight:900;color:var(--ink);min-height:1.6rem}
+.pc-hint{margin:0;text-align:center;font-size:1rem;font-weight:700;color:var(--muted)}
+.pc-panel{min-height:0;display:flex;flex-direction:column;gap:.5rem;overflow:auto;background:var(--card);border:.14rem solid var(--line);box-shadow:inset 0 0 0 .1rem var(--line);border-radius:1rem;padding:.6rem .7rem}
+.pc-panel .tbtn{padding:.3rem .85rem;font-size:1.1rem}
+.pc-group{display:flex;flex-direction:column;gap:.2rem}
+.pc-lab{font-size:1.05rem;font-weight:900;color:var(--ink)}
+.pc-seg{display:flex;flex-wrap:wrap;gap:.3rem}
+.pc-panel .pc-q{min-width:44px;min-height:44px;padding:.2rem .3rem}
+.pc-sw{width:max(44px,2.8rem);height:max(44px,2.8rem);min-width:44px;padding:0;border-radius:50%;border:.18rem solid var(--ink);color:#fff;font-size:1.5rem;font-weight:900}
+.pc-sw[aria-pressed=true]{box-shadow:0 0 0 .22rem var(--card),0 0 0 .4rem var(--ink)}
+.pc-sw:hover{filter:brightness(1.1)}
+input.pc-in,.pc-in{min-height:44px;border:.14rem solid var(--teal-d);border-radius:.8rem;background:var(--card);color:var(--ink);font-size:1.1rem;font-weight:800;padding:.2rem .6rem;min-width:0}
+.pc-title{margin:0;text-align:center;font-size:clamp(1.5rem,2.6vw,2.2rem);color:var(--ink);line-height:1.1}
+.pc-dataline{flex:1;min-height:0;display:flex;align-items:center;gap:1rem}
+.pc-databox{flex:1 1 0;min-width:0;height:100%}
+.pc-legend{list-style:none;margin:0;padding:0;flex:0 1 16rem;display:flex;flex-direction:column;gap:.4rem;min-width:0}
+.pc-leg{display:flex;align-items:center;gap:.5rem;font-size:1.15rem;font-weight:800;color:var(--ink);line-height:1.2;padding:.15rem .4rem;border-radius:.6rem;border:.12rem solid transparent}
+.pc-leg.sel{border-color:var(--ink)}
+.pc-legname{min-width:0;overflow-wrap:anywhere;word-break:normal}   /* normal words wrap at spaces; only a single word longer than the line is broken */
+.pc-legnum{white-space:nowrap;color:var(--ink)}
+.pc-dot{flex:none;width:1.1rem;height:1.1rem;border-radius:.3rem;border:.12rem solid var(--ink)}
+.pc-dot.big{width:1.3rem;height:1.3rem}
+.pc-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem;flex:1;min-height:0;overflow:auto}
+.pc-row{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;padding:.2rem .2rem .2rem .35rem;border-radius:.8rem;border:.12rem solid transparent;border-left:.55rem solid var(--rc,var(--line))}
+.pc-row.sel{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink);background:var(--card)}
+input.pc-label{flex:1 1 4.5rem;padding:.2rem .45rem}
+.pc-tally{display:inline-flex;align-items:center;gap:.25rem}
+input.pc-count{width:3.1rem;padding:.2rem 0;text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.pc-count::-webkit-outer-spin-button,.pc-count::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pc-del{font-size:1.6rem}
+.pc-panel .pc-sbtn{padding:.1rem .4rem}
+
+/* a phone or a narrow window: one column, the page scrolls */
+@media (max-width:860px){
+  .pc-stage{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
+  .pc-pies{flex-direction:column;align-items:stretch}
+  .pc-svgbox{flex:none;height:min(86vw,24rem)}
+  .pc-card{flex:none}
+  .pc-dataline{flex-direction:column;align-items:stretch}
+  .pc-databox{flex:none;height:min(86vw,24rem);width:100%}
+  .pc-legend{flex:none}
+  .pc-panel{overflow:visible}
+  .pc-rows{overflow:visible}
+  input.pc-label{flex-basis:100%}
+  .pc-tally{margin-left:auto}
+}
+
+/* full screen: no site header, footer or crumb; the tool fills the window */
+body.pc-present{overflow:hidden}
+body.pc-present .site-header,body.pc-present .site-footer,body.pc-present .skip,body.pc-present .tool-crumb,body.pc-present .pc-hint{display:none!important}
+body.pc-present [id^=maAcc],body.pc-present .maAccChip,body.pc-present [id^=maBug],body.pc-present .maBugMount,body.pc-present .maBugOpen,body.pc-present [id^=maLand]{display:none!important}
+body.pc-present .pc-main{max-width:none;margin:0;padding:.6rem .8rem;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.pc-present .pc-main .tool-head{margin:0 0 .5rem}
+body.pc-present .pc-stage{flex:1;min-height:0;height:auto}
+@media (prefers-reduced-motion:reduce){.pc-slice{transition:none}}
+
+/* full screen on a phone, tablet or narrow window: one screen with no scrolling of the page. The pie gets the room
+   above the controls (portrait) or beside them (landscape); the controls scroll inside their own panel if needed. */
+@media (max-width:860px){
+  body.pc-present .pc-stage{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,50%);overflow:hidden;min-height:0;gap:.4rem;padding:.4rem .5rem}
+  body.pc-present .pc-view{min-height:0;overflow:hidden}
+  body.pc-present .pc-pies{flex:1 1 0;min-height:0}
+  body.pc-present .pc-card{flex:1 1 0;min-width:0;min-height:0}
+  body.pc-present .pc-svgbox,body.pc-present .pc-databox{flex:1 1 0;min-height:0;height:auto}
+  body.pc-present .pc-panel{min-height:0;overflow:auto}
+  body.pc-present .pc-panel>*{flex-shrink:0}
+  body.pc-present .pc-rows{flex:none;overflow:visible}
+}
+/* several pies side by side, each with its readout under it; the - and + steppers are hidden here (only when there is more than one pie) because the
+   Slices buttons in the controls do the same job for the chosen pie */
+@media (max-width:860px){
+  body.pc-present .pc-pies{flex-direction:row;align-items:stretch;gap:.3rem}
+  body.pc-present .pc-card{padding:.15rem .2rem;gap:.15rem}
+  body.pc-present .pc-pies:not([data-n="1"]) .pc-step{display:none}
+  body.pc-present .pc-pname{font-size:1rem}
+  body.pc-present .pc-big{font-size:1.5rem}
+  body.pc-present .pc-words,body.pc-present .pc-sub{font-size:1rem}
+  body.pc-present .pc-compare{font-size:1.1rem;min-height:0}
+  /* data pie chart: the legend sits beside the pie */
+  body.pc-present .pc-dataline{flex-direction:row;align-items:center;gap:.5rem}
+  body.pc-present .pc-databox{align-self:stretch}
+  body.pc-present .pc-legend{flex:0 1 11rem;gap:.2rem;max-height:100%;overflow:auto}
+  body.pc-present .pc-leg{font-size:1rem;padding:.05rem .3rem;gap:.35rem}
+  body.pc-present .pc-title{font-size:1.3rem}
+}
+@media (max-width:860px) and (orientation:landscape){
+  body.pc-present .pc-stage{grid-template-columns:minmax(0,1fr) minmax(15rem,44%);grid-template-rows:minmax(0,1fr)}
+}
+
+/* full screen on a narrow window: the title is hidden and the top buttons wrap onto two centered lines that stay on screen */
+@media (max-width:860px){
+  body.pc-present .pc-main .tool-head{flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem .4rem;margin:0 0 .35rem}
+  body.pc-present .pc-main .tool-head h1{display:none}
+  body.pc-present .pc-main .tool-actions{gap:.3rem;justify-content:center}
+  body.pc-present .pc-modes{gap:.25rem}
+  body.pc-present .pc-main .tool-actions .tbtn{padding:.2rem .55rem}
+}
+/* several pies on a small full screen: the "n of n equal parts shaded" line is left out so the pies get the room */
+@media (max-width:860px){
+  body.pc-present .pc-pies:not([data-n="1"]) .pc-words{display:none}
+}
+
+/* full screen on a narrow window (860px wide or less): every legend entry is fully visible, with no hidden scrolling, whenever it fits.
+   Portrait: the legend goes under the pie (full width, so long names like "Strawberries" fit on one line).
+   Landscape: the legend goes beside the pie, starting at the top of its column so it never runs over the chart title.
+   The data pie chart gives the controls a smaller share of the screen, so the pie and the legend both fit.
+   The pie never goes below 100px. When the legend cannot fit in what is left, it scrolls inside its own area, with a visible
+   scrollbar and a fade plus a "More below" hint (16px or larger). */
+.pc-legwrap{display:contents}
+.pc-legmore{display:none}
+@media (max-width:860px){
+  body.pc-present #dataView{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(100px,1fr) minmax(0,auto);min-height:0;gap:.3rem;overflow:hidden}
+  body.pc-present .pc-dataline{display:contents}
+  body.pc-present #dTitle{grid-column:1;grid-row:1;font-size:1.1rem}
+  body.pc-present .pc-databox{grid-column:1;grid-row:2;min-height:100px}
+  body.pc-present .pc-legwrap{display:flex;flex-direction:column;position:relative;grid-column:1;grid-row:3;align-self:stretch;min-height:0;min-width:0;width:100%}
+  body.pc-present .pc-legend{flex:1 1 auto;width:100%;max-height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr));align-content:start;gap:.15rem .6rem;padding-bottom:2px;scroll-padding-bottom:2px;scrollbar-width:auto;scrollbar-color:var(--teal-d) var(--line)}
+  body.pc-present .pc-legend::-webkit-scrollbar{width:12px}
+  body.pc-present .pc-legend::-webkit-scrollbar-track{background:var(--line);border-radius:6px}
+  body.pc-present .pc-legend::-webkit-scrollbar-thumb{background:var(--teal-d);border-radius:6px}
+  /* scroll cue: while there is more to scroll to, a "More below" line (16px or larger) sits right under the legend's scroll area,
+     and a fade covers the bottom edge of that area (a cut-off entry looks faded) */
+  body.pc-present .pc-legwrap.more::after{content:"";position:absolute;left:0;right:0;bottom:1.45rem;height:1.6rem;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--card))}
+  body.pc-present .pc-legwrap.more .pc-legmore{display:block;flex:none;align-self:flex-end;margin-top:.05rem;font-size:1rem;font-weight:900;color:var(--ink);line-height:1.3}
+}
+@media (max-width:860px) and (orientation:portrait){
+  body.pc-present .pc-stage[data-mode="data"]{grid-template-rows:minmax(0,1fr) minmax(0,25%)}
+}
+@media (max-width:860px) and (orientation:landscape){
+  body.pc-present .pc-stage[data-mode="data"]{grid-template-columns:minmax(0,1fr) minmax(0,34%);grid-template-rows:minmax(0,1fr)}
+  body.pc-present #dataView{grid-template-columns:minmax(100px,1fr) minmax(0,17rem);grid-template-rows:auto minmax(100px,1fr)}
+  body.pc-present #dTitle{grid-column:1 / -1;grid-row:1}
+  body.pc-present .pc-databox{grid-column:1;grid-row:2}
+  body.pc-present .pc-legwrap{grid-column:2;grid-row:2}
+  body.pc-present .pc-leg{padding:.02rem .3rem;line-height:1.15}
+}
+/* very narrow full screen (342px wide or less): the top buttons fit on two lines, so the pie and the legend get the room */
+@media (max-width:342px){
+  body.pc-present .pc-modes{flex-wrap:nowrap;gap:.2rem}
+  body.pc-present .pc-main .tool-head,body.pc-present .pc-main .tool-actions{gap:.2rem}
+  body.pc-present .pc-main .tool-actions .tbtn{padding-left:.3rem;padding-right:.3rem;white-space:nowrap}
+}

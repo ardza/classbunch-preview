@@ -18,10 +18,11 @@
   }
   function renderPick() {
     var pl = $('#playerBtns'); pl.textContent = '';
-    pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeSolo', 'aria-pressed': String(!prefs.teams), text: 'Whole class', onclick: function () { prefs.teams = 0; persist(); renderPick(); } }));
+    pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeSolo', 'aria-pressed': String(!prefs.teams), text: 'No teams', onclick: function () { prefs.teams = 0; persist(); renderPick(); } }));
     pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeTeams', 'aria-pressed': String(!!prefs.teams), text: 'Teams', onclick: function () { prefs.teams = prefs.teams || 2; persist(); renderPick(); } }));
     var tc = $('#teamCountBtns'); tc.hidden = !prefs.teams; tc.textContent = '';
     if (prefs.teams) { [2, 3, 4].forEach(function (n) { tc.append(h('button', { type: 'button', class: 'tbtn', 'data-teams': n, 'aria-pressed': String(prefs.teams === n), text: String(n), onclick: function () { prefs.teams = n; persist(); renderPick(); } })); }); }
+    var wn = $('#whoNote'); if (wn) { wn.hidden = !!prefs.teams; if (!prefs.teams && window.MAGamePicker) window.MAGamePicker.paintNote(wn); }
     Gx.renderUnitGrid($('#unitGrid'), { minPairs: 1, onPick: startGame, onCreate: function () { if (Gx.editBlocked(true)) return; Gx.startCustom(); show('edit'); } });
   }
 
@@ -46,7 +47,9 @@
     G.pool = scrambleWord(G.word).map(function (ch, i) { return { ch: ch, i: i, used: false }; });
     G.slots = letters(G.word).map(function () { return null; });
     G.won = false; G.revealed = false; G.message = '';
+    var pk = !G.teams && window.MAGamePicker ? window.MAGamePicker.next() : null; G.student = pk ? pk.name : null;   // No teams: a random student each word
     renderPlay();
+    if (pk) window.MAGamePicker.moment(pk, {}, null);
   }
   function answer() { return G.slots.map(function (s) { return s ? s.ch : ''; }).join(''); }
   function target() { return letters(G.word).join(''); }
@@ -95,7 +98,7 @@
   function renderPlay() {
     if (!G) return;
     $('#hudName').textContent = G.name;
-    Gx.renderTeamBar($('#teamBar'), G.teams, (G.over || G.won || G.revealed) ? -1 : (G.teams ? G.turn : -1));
+    Gx.renderTeamBar($('#teamBar'), G.teams, (G.over || G.won || G.revealed) ? -1 : (G.teams ? G.turn : -1), (G.over || G.won || G.revealed) ? null : G.student);
     $('#scHint').textContent = G.hint || '';
     var ans = $('#scAnswer'); ans.textContent = '';
     (G.slots || []).forEach(function (s, i) {
@@ -105,7 +108,7 @@
     (G.pool || []).forEach(function (t, i) {
       pool.append(h('button', { type: 'button', class: 'sc-tile', 'data-tile': i, disabled: t.used || G.won || G.revealed || G.over, text: t.ch, onclick: function () { place(i); } }));
     });
-    $('#scMsg').textContent = G.message || (G.teams && !G.won && !G.revealed ? G.teams[G.turn].name + ' is up.' : '');
+    $('#scMsg').textContent = G.message || (G.won || G.revealed ? '' : G.teams ? G.teams[G.turn].name + ' is up.' : (G.student ? G.student + ' is up.' : ''));
     $('#scNext').hidden = !(G.won || G.revealed) || G.over;
     $('#scCheck').disabled = !!(G.won || G.revealed || G.over);
     $('#scClear').disabled = !!(G.won || G.revealed || G.over);

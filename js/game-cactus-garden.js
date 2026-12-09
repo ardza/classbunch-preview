@@ -94,7 +94,7 @@
     for (var i = 0; i < g.teams; i++) s += cactus(CW * i + CW / 2, g.scores[i]);
     svg.innerHTML = s;
     var labs = document.getElementById('cgLabels'); labs.textContent = '';
-    for (var j = 0; j < g.teams; j++) labs.appendChild(MG.el('span', { class: 'cg-lab', style: '--c:' + MG.TEAM_COLORS[j] }, [g.teamName(j) + ' · ' + g.scores[j]]));
+    for (var j = 0; j < g.teams; j++) labs.appendChild(MG.el('span', { class: 'cg-lab', style: '--c:' + g.textColors[j] }, [g.teamName(j)]));   /* the name only: the score is already in the top bar */
     labs.style.gridTemplateColumns = 'repeat(' + g.teams + ',minmax(0,1fr))';
   }
 

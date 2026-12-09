@@ -19,10 +19,11 @@
   }
   function renderPick() {
     var pl = $('#playerBtns'); pl.textContent = '';
-    pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeSolo', 'aria-pressed': String(!prefs.teams), text: 'Whole class', onclick: function () { prefs.teams = 0; persist(); renderPick(); } }));
+    pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeSolo', 'aria-pressed': String(!prefs.teams), text: 'No teams', onclick: function () { prefs.teams = 0; persist(); renderPick(); } }));
     pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeTeams', 'aria-pressed': String(!!prefs.teams), text: 'Teams', onclick: function () { prefs.teams = prefs.teams || 2; persist(); renderPick(); } }));
     var tc = $('#teamCountBtns'); tc.hidden = !prefs.teams; tc.textContent = '';
     if (prefs.teams) { [2, 3, 4].forEach(function (n) { tc.append(h('button', { type: 'button', class: 'tbtn', 'data-teams': n, 'aria-pressed': String(prefs.teams === n), text: String(n), onclick: function () { prefs.teams = n; persist(); renderPick(); } })); }); }
+    var wn = $('#whoNote'); if (wn) { wn.hidden = !!prefs.teams; if (!prefs.teams && window.MAGamePicker) window.MAGamePicker.paintNote(wn); }
     Gx.renderUnitGrid($('#unitGrid'), { minPairs: 1, onPick: startGame, onCreate: function () { if (Gx.editBlocked(true)) return; Gx.startCustom(); show('edit'); } });
   }
 
@@ -38,7 +39,9 @@
     if (!G || G.i >= G.deck.length) { endRound(); return; }
     var c = G.deck[G.i], word = c.word;
     G.word = word; G.hint = c.hint; G.guessed = {}; G.wrong = 0; G.won = false; G.lost = false;
-    renderPlay(); Gx.announce((G.teams ? G.teams[G.turn].name + ': ' : '') + 'Guess the word. Hint: ' + G.hint);
+    var pk = !G.teams && window.MAGamePicker ? window.MAGamePicker.next() : null; G.student = pk ? pk.name : null;   // No teams: a random student each word
+    renderPlay(); Gx.announce((G.teams ? G.teams[G.turn].name + ': ' : G.student ? G.student + ': ' : '') + 'Guess the word. Hint: ' + G.hint);
+    if (pk) window.MAGamePicker.moment(pk, {}, null);
   }
   function masked() {
     return G.word.split('').map(function (ch) {
@@ -79,7 +82,7 @@
     if (!G) return;
     $('#hudName').textContent = G.name;
     $('#hudLives').textContent = G.over ? '—' : String(Math.max(0, LIVES - G.wrong));
-    Gx.renderTeamBar($('#teamBar'), G.teams, (G.over || G.won || G.lost) ? -1 : (G.teams ? G.turn : -1));
+    Gx.renderTeamBar($('#teamBar'), G.teams, (G.over || G.won || G.lost) ? -1 : (G.teams ? G.turn : -1), (G.over || G.won || G.lost) ? null : G.student);
     $('#hgHint').textContent = G.hint || '';
     var mask = $('#hgMask'); mask.textContent = '';
     if (G.word) {
@@ -97,7 +100,7 @@
       pad.append(h('button', { type: 'button', class: 'hg-key' + (used ? (hit ? ' hit' : ' miss') : ''), 'data-letter': L, disabled: used || G.won || G.lost || G.over, text: L, onclick: (function (x) { return function () { guess(x); }; })(L) }));
     }
     $('#hgNext').hidden = !(G.won || G.lost) || G.over;
-    $('#hgStatus').textContent = G.won ? 'You got it!' : (G.lost ? 'The word was “' + G.word + '”.' : (G.teams ? G.teams[G.turn].name + ' is guessing.' : 'Pick a letter.'));
+    $('#hgStatus').textContent = G.won ? 'You got it!' : (G.lost ? 'The word was “' + G.word + '”.' : (G.teams ? G.teams[G.turn].name + ' is guessing.' : (G.student ? G.student + ' is guessing.' : 'Pick a letter.')));
   }
   /* Gentle picture: a little gift box holds 7 balloons. Each wrong guess pops one balloon (same 7 steps as before). */
   var BALLOONS = [[80, 30, '#F2593F'], [50, 52, '#FFC94A'], [110, 52, '#4FACFE'], [28, 82, '#2CDC7C'], [80, 74, '#A45CFF'], [132, 82, '#FF8FB1'], [80, 112, '#17A2A8']];

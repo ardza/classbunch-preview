@@ -18,7 +18,7 @@
     s('rect', { y: 290, width: W, height: H - 290, fill: '#7FBF5A' }, svg);
     s('rect', { y: 290, width: W, height: 18, fill: '#5E9E3E', opacity: '.35' }, svg);
     // team posts with pennants (upright, never tipping over)
-    [[LEFT - 70, '#0E6F78', 1], [RIGHT + 70, '#B83A25', -1]].forEach(function (p) {
+    [[LEFT - 70, '#0B2559', 1], [RIGHT + 70, '#E53935', -1]].forEach(function (p) {
       var g = s('g', { transform: 'translate(' + p[0] + ' ' + (ROPE_Y + 60) + ')' }, svg), d = p[2];
       s('rect', { x: -16, y: -230, width: 32, height: 230, rx: 10, fill: p[1], stroke: '#26243A', 'stroke-width': 6 }, g);
       s('path', { d: 'M' + 16 * d + ' -220 L' + 110 * d + ' -188 L' + 16 * d + ' -156 Z', fill: '#FFC94A', stroke: '#26243A', 'stroke-width': 5, 'stroke-linejoin': 'round' }, g);
@@ -33,8 +33,8 @@
       var nx = LEFT + k * STEP, major = k === 0 || k === NOTCHES || k === NOTCHES * 2;
       s('line', { x1: nx, y1: ROPE_Y + 24, x2: nx, y2: ROPE_Y + (major ? 60 : 46), stroke: '#26243A', 'stroke-width': major ? 7 : 4, 'stroke-linecap': 'round' }, svg);
     }
-    s('rect', { x: LEFT - 6, y: ROPE_Y - 80, width: 12, height: 150, rx: 5, fill: '#0E6F78' }, svg);
-    s('rect', { x: RIGHT - 6, y: ROPE_Y - 80, width: 12, height: 150, rx: 5, fill: '#B83A25' }, svg);
+    s('rect', { x: LEFT - 6, y: ROPE_Y - 80, width: 12, height: 150, rx: 5, fill: '#0B2559' }, svg);
+    s('rect', { x: RIGHT - 6, y: ROPE_Y - 80, width: 12, height: 150, rx: 5, fill: '#E53935' }, svg);
     var flag = s('g', { id: 'twFlag', class: 'tw-flag' }, svg);
     s('line', { x1: 0, y1: ROPE_Y, x2: 0, y2: ROPE_Y - 130, stroke: '#26243A', 'stroke-width': 8, 'stroke-linecap': 'round' }, flag);
     s('path', { d: 'M0 ' + (ROPE_Y - 130) + ' L86 ' + (ROPE_Y - 104) + ' L0 ' + (ROPE_Y - 78) + ' Z', fill: '#FFC94A', stroke: '#26243A', 'stroke-width': 5, 'stroke-linejoin': 'round' }, flag);

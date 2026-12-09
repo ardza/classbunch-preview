@@ -106,6 +106,8 @@
     pick() { if (picsBlocked(true)) return; if (!input) return; input.value = ''; input.click(); },
     add: addFiles,
     count: () => pics.length, ids: () => pics.map(p => p.id),
+    list: () => pics.map(p => ({ id: p.id, src: p.src })),   // read-only view (Bouncing Pictures turns these into balls)
+    remove(id) { remove(id); },
     state: () => pics.map(p => ({ id: p.id, x: p.x, y: p.y, w: p.w, keep: p.keep })),
     clear() { pics.slice().forEach(p => remove(p.id)); }
   };

@@ -1,0 +1,5 @@
+{
+  "note": "Display-size ratios, Earth = 1.0. Saturn is the planet without its rings. Art: planets 512x512 (disc = 90%), Sun 1024x1024 (disc = middle 60%, glow outside), Saturn 1024x512 (planet disc = 90% of the height, rings inside the canvas).",
+  "sun": 4.5, "mercury": 0.45, "venus": 0.95, "earth": 1.0, "mars": 0.6,
+  "jupiter": 2.6, "saturn": 2.2, "uranus": 1.6, "neptune": 1.55
+}

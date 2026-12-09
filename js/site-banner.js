@@ -37,7 +37,7 @@
   function loadCss() {
     return new Promise(function (res) {
       if (document.querySelector('link[data-site-banner]')) return res();
-      var href = SELF ? SELF.replace(/js\/site-banner\.js(\?.*)?$/, 'css/site-banner.css$1') : '/css/site-banner.css?v=53';
+      var href = SELF ? SELF.replace(/js\/site-banner\.js(\?.*)?$/, 'css/site-banner.css$1') : '/css/site-banner.css?v=55';
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.setAttribute('data-site-banner', '1');
       l.onload = l.onerror = function () { res(); };
       document.head.appendChild(l);
@@ -227,8 +227,21 @@
     if (!A || !A.api) return;
     try {
       var p = A.api('banner-dismiss', { id: b.id, ver: b.ver });
-      if (p && p.then) p.then(function (r) { if (r && r.ok && k) ssDel(k); }).catch(function () { });
+      /* N1: an ok answer is not proof the save is committed, so the pending mark stays until banner-get itself says dismissed (see load()) */
+      if (p && p.then) p.then(function (r) { if (r && r.ok && k) confirmSaved(b, k); }).catch(function () { });
     } catch (e) { }
+  }
+
+  /* N1: ask the server whether the close is on the account; only then drop this tab's pending mark. If it is not there yet, the mark stays and the next page tries the save again. */
+  function confirmSaved(b, k) {
+    fetch(API + (API.indexOf('?') >= 0 ? '&' : '?') + 'a=banner-get', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!(j && j.ok === true && j.dismissed === true && j.banner)) return;
+        if (String(j.banner.id) + '.' + String(j.banner.ver) !== String(b.id) + '.' + String(b.ver)) return;
+        ssDel(k); if (S.key === String(b.id) + '.' + String(b.ver)) S.serverDismissed = true;
+      })
+      .catch(function () { });
   }
 
   document.addEventListener('keydown', function (e) {

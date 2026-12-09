@@ -2,7 +2,7 @@
 .tw-stage{grid-template-columns:1fr}
 .tw-flag{transition:transform .45s ease}
 .tw-lines{display:flex;justify-content:space-between;gap:1rem;margin:.3rem .2rem 0;font-size:1.1rem;font-weight:900}
-.tw-lines .t1{color:#0A545B}.tw-lines .t2{color:#B83A25}
+.tw-lines .t1{color:#0B2559}.tw-lines .t2{color:#C62828}
 .tw-where{margin:.2rem 0 0;text-align:center;font-size:1.2rem;font-weight:900;color:var(--mg-ink)}
 .tw-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:1rem}
 .tw-panel .mg-msg,.tw-panel #nextBtn{grid-column:1/-1}

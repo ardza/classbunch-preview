@@ -11,7 +11,12 @@
   'use strict';
   var BEST_KEY = 'ma:mathgames:best:v1', OPTS_KEY = 'ma:games:opts:v1', SETTINGS_KEY = 'ma:settings:v1';
   var LV = window.MAMathLevels || null;
-  var TEAM_COLORS = ['#0E6F78', '#B83A25', '#5B3FA8', '#7A5A00'];
+  /* Team colors come from the ClassBunch brand: navy, red, a periwinkle blue and a gold. TEAM_TEXT is the darker twin used when the color
+     is text on white or ivory, so it stays easy to read (red #E53935 on white is just under the small-text contrast bar). */
+  var TEAM_COLORS = ['#0B2559', '#E53935', '#5566D9', '#C79100'];
+  var TEAM_TEXT = ['#0B2559', '#C62828', '#3F4FB8', '#7A5A00'];
+  /* a small flat trophy in brand colors (used where a trophy emoji used to be) */
+  var TROPHY = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="#FFD84D" stroke="#0B2559" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 5H3.5c0 3 1.5 4.6 3.7 5M17 5h3.5c0 3-1.500 4.600-3.700 5" fill="none" stroke="#0B2559" stroke-width="1.6" stroke-linecap="round"/><path d="M12 14v3.500M8 21h8M9 17.500h6v3.500H9z" fill="#E53935" stroke="#0B2559" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   var qs = new URLSearchParams(location.search);
 
   function $(id) { return document.getElementById(id); }
@@ -147,7 +152,7 @@
     var g = {
       cfg: cfg, slug: cfg.slug, teams: Math.max(minT, Math.min(maxT, parseInt(qs.get('teams'), 10) || minT)),
       team: 0, turns: [], scores: [], over: false, waiting: false, topic: null, rng: makeRng(1),
-      el: el, fmt: fmt, announce: announce, colors: TEAM_COLORS, numberQuestion: function (ids) { return numberQuestion(ids || g.topicIds(), g.rng, g.grade); }
+      el: el, fmt: fmt, announce: announce, colors: TEAM_COLORS, textColors: TEAM_TEXT, numberQuestion: function (ids) { return numberQuestion(ids || g.topicIds(), g.rng, g.grade); }
     };
     var topics = cfg.topics.filter(function (id) { return id === 'mixed' || topicById(id); });
     if (!topics.length) topics = cfg.topics.slice(0, 1);
@@ -169,7 +174,12 @@
     };
     g.topicIds = function () { return g.topic === 'mixed' ? g.shownTopics().filter(function (t) { return t !== 'mixed'; }) : [g.topic]; };
     g.topicTitle = function (id) { if (id === 'mixed') return cfg.mixedLabel || 'Mixed review'; var t = topicById(id); return t ? t.title : id; };
-    g.teamName = function (i) { return 'Team ' + (i + 1); };
+    g.noTeams = false; g.student = null; g.savedTeams = 0;
+    var canNoTeams = !cfg.fixedTeams && cfg.noTeams !== false && !!window.MAGamePicker;   // games that need two sides (Tug-of-War) never offer it
+    g.canNoTeams = canNoTeams;
+    if (canNoTeams && qs.get('noteams') === '1') g.noTeams = true;
+    g.teamName = function (i) { return g.noTeams ? 'The class' : 'Team ' + (i + 1); };
+    g.turnName = function () { return g.noTeams && g.student ? g.student : g.teamName(g.team); };
     g.best = function () { return getBest(cfg.slug); };
     g.lowerIsBetter = cfg.scoreKind !== 'points';
     g.bestText = function (n) { return n === null ? 'none yet' : (g.lowerIsBetter ? n + (n === 1 ? ' turn' : ' turns') : String(n)); };
@@ -224,9 +234,28 @@
       $('teamPlus').addEventListener('click', function () { if (g.teams < maxT) { g.teams++; paintTeams(); announce(g.teams + ' teams'); } });
     }
     paintTeams();
+    /* "Who plays?": Teams (the stepper above) or No teams (one class, and each turn picks a random student from the class list) */
+    var teamsRow = document.querySelector('.mg-teams');
+    if (canNoTeams && teamsRow) {
+      var whoH = el('h2', { class: 'mg-h2', id: 'whoH', text: 'Who plays?' }), whoChips = el('div', { class: 'mg-chips', id: 'whoChips', role: 'group', 'aria-labelledby': 'whoH' });
+      var whoNote = el('div', { id: 'whoNote', class: 'mg-who-note' });
+      [['teams', 'Teams'], ['none', 'No teams']].forEach(function (o) {
+        var b = el('button', { type: 'button', class: 'mg-chip', 'data-who': o[0], 'aria-pressed': 'false', text: o[1] });
+        b.addEventListener('click', function () { g.noTeams = o[0] === 'none'; paintWho(); announce(g.noTeams ? 'No teams. Each turn picks a student.' : 'Teams'); });
+        whoChips.appendChild(b);
+      });
+      teamsRow.parentNode.insertBefore(whoH, teamsRow); teamsRow.parentNode.insertBefore(whoChips, teamsRow); teamsRow.parentNode.insertBefore(whoNote, teamsRow.nextSibling);
+      var paintWho = function () {
+        whoChips.querySelectorAll('.mg-chip').forEach(function (c) { c.setAttribute('aria-pressed', String((c.getAttribute('data-who') === 'none') === g.noTeams)); });
+        teamsRow.hidden = g.noTeams; whoNote.hidden = !g.noTeams;
+        if (g.noTeams) window.MAGamePicker.paintNote(whoNote);
+        if (cfg.onWho) cfg.onWho(g);
+      };
+      g.paintWho = paintWho; paintWho();
+    }
     function paintBest() {
       var n = g.best();
-      document.querySelectorAll('[data-mg-best]').forEach(function (p) { p.textContent = ''; p.appendChild(el('span', { class: 'tr', 'aria-hidden': 'true', text: '🏆' })); p.appendChild(document.createTextNode('Class high score: ')); p.appendChild(el('b', { text: g.bestText(n) })); });
+      document.querySelectorAll('[data-mg-best]').forEach(function (p) { p.textContent = ''; var tr = el('span', { class: 'tr', 'aria-hidden': 'true' }); tr.innerHTML = TROPHY; p.appendChild(tr); p.appendChild(document.createTextNode('Class high score: ')); p.appendChild(el('b', { text: g.bestText(n) })); });
     }
     paintBest();
     var art = $('titleArt'); if (art && cfg.titleArt) art.innerHTML = cfg.titleArt;
@@ -235,27 +264,38 @@
     function paintScores() {
       var bar = $('teamBar'); bar.textContent = '';
       for (var i = 0; i < g.teams; i++) {
-        var s = el('div', { class: 'mg-score' + (i === g.team && !g.over ? ' on' : ''), style: '--c:' + TEAM_COLORS[i] }, [el('span', { class: 'dot', 'aria-hidden': 'true' }), g.teamName(i), el('b', { text: String(cfg.scoreShown ? cfg.scoreShown(g, i) : g.scores[i]) })]);
+        var s = el('div', { class: 'mg-score' + (i === g.team && !g.over ? ' on' : ''), style: '--c:' + TEAM_COLORS[i] + ';--ct:' + TEAM_TEXT[i] }, [el('span', { class: 'dot', 'aria-hidden': 'true' }), el('span', { class: 'nm', text: g.teamName(i), title: g.teamName(i) }), el('b', { text: String(cfg.scoreShown ? cfg.scoreShown(g, i) : g.scores[i]) })]);
         s.setAttribute('aria-label', g.teamName(i) + ': ' + (cfg.scoreShown ? cfg.scoreShown(g, i) : g.scores[i]) + (cfg.scoreUnit ? ' ' + cfg.scoreUnit : ''));
         bar.appendChild(s);
       }
     }
     function paintBanner() {
-      var b = $('turnBanner'); b.style.setProperty('--c', TEAM_COLORS[g.team]);
-      b.textContent = g.teamName(g.team) + "'s turn!";
+      var b = $('turnBanner');
+      if (g.over && g.winners) {   // the game is over: the banner names the winner (or the tie) instead of a turn
+        b.classList.add('won'); b.style.removeProperty('--c'); b.style.removeProperty('--ct');
+        b.textContent = g.winners.length > 1 ? 'It\'s a tie: ' + g.winners.map(g.teamName).join(' and ') + '!' : g.teamName(g.winners[0]) + ' wins!';
+        return;
+      }
+      b.classList.remove('won'); b.style.setProperty('--c', TEAM_COLORS[g.team]); b.style.setProperty('--ct', TEAM_TEXT[g.team]);
+      b.textContent = g.turnName() + "'s turn!";
     }
     g.paint = function () { paintScores(); paintBanner(); paintBest(); };
 
     g.start = function () {
       var seed = parseInt(qs.get('seed'), 10); g.rng = makeRng(seed > 0 ? seed : (Date.now() ^ Math.floor(Math.random() * 1e9)));
-      g.team = 0; g.over = false; g.waiting = false; g.turns = []; g.scores = [];
+      if (g.noTeams && canNoTeams) { if (!g.savedTeams) g.savedTeams = g.teams; g.teams = 1; }
+      else if (g.savedTeams) { g.teams = g.savedTeams; g.savedTeams = 0; }
+      g.team = 0; g.over = false; g.winners = null; g.waiting = false; g.turns = []; g.scores = [];
+      var pick = g.noTeams ? window.MAGamePicker.next() : null; g.student = pick ? pick.name : null;
       for (var i = 0; i < g.teams; i++) { g.turns.push(0); g.scores.push(0); }
       $('vPick').hidden = true; $('vPlay').hidden = false; $('win').hidden = true; document.body.setAttribute('data-view', 'play'); sizeStage();
       if (window.MAUsage) MAUsage.track('game', cfg.slug);
       cfg.newGame(g); g.paint(); g.setMsg(''); hideNext(); cfg.newTurn(g);
-      announce(g.teamName(0) + "'s turn. " + g.topicTitle(g.topic) + (LV && g.grade ? ', ' + LV.label(g.grade) : '') + '.');
+      announce(g.turnName() + "'s turn. " + g.topicTitle(g.topic) + (LV && g.grade ? ', ' + LV.label(g.grade) : '') + '.');
       var focus = document.querySelector('#stage .mg-ans, #stage [data-first]'); if (focus) focus.focus({ preventScroll: true });
+      if (pick) window.MAGamePicker.moment(pick, {}, focusFirst);
     };
+    function focusFirst() { var f = document.querySelector('#stage .mg-ans:not(:disabled), #stage [data-first]'); if (f) f.focus({ preventScroll: true }); }
     g.setMsg = function (text, miss) { var m = $('mgMsg'); if (!m) return; m.textContent = text; m.classList.toggle('miss', !!miss); };
     function hideNext() { var n = $('nextBtn'); if (n) n.hidden = true; }
 
@@ -275,22 +315,26 @@
       if (g.over) return;
       g.waiting = false; hideNext(); g.setMsg('');
       g.team = (g.team + 1) % g.teams;
+      var pick = g.noTeams ? window.MAGamePicker.next() : null; if (g.noTeams) g.student = pick ? pick.name : null;
       g.paint(); cfg.newTurn(g);
-      announce(g.teamName(g.team) + "'s turn.");
+      announce(g.turnName() + "'s turn.");
       var focus = document.querySelector('#stage .mg-ans:not(:disabled), #stage [data-first]'); if (focus) focus.focus({ preventScroll: true });
+      if (pick) window.MAGamePicker.moment(pick, {}, focusFirst);
     };
     function win(res) {
-      var old = g.best(), score = res.score, isNew = score > 0 && (old === null || (g.lowerIsBetter ? score < old : score > old));
+      var old = g.best(), score = res.score, isNew = !cfg.noBest && score > 0 && (old === null || (g.lowerIsBetter ? score < old : score > old));
       if (isNew) setBest(cfg.slug, score);
+      g.winners = res.winners.slice(); paintBanner();   // the banner names the winner too
       var names = res.winners.map(g.teamName);
       $('winTitle').textContent = names.length > 1 ? 'It\'s a tie: ' + names.join(' and ') + '!' : names[0] + ' wins!';
       $('winSub').textContent = cfg.winText ? cfg.winText(g, res) : (names.length > 1 ? 'They won' : 'They won') + ' in ' + score + (score === 1 ? ' turn.' : ' turns.');
-      $('winBest').textContent = isNew ? 'New class high score!' : 'Class high score: ' + g.bestText(old);
+      $('winBest').textContent = cfg.noBest ? '' : isNew ? 'New class high score!' : 'Class high score: ' + g.bestText(old);
       paintBest(); paintScores();
       $('win').hidden = false; $('winAgain').focus();
       announce($('winTitle').textContent + ' ' + $('winSub').textContent + ' ' + $('winBest').textContent);
     }
-    function toSetup() { $('win').hidden = true; $('vPlay').hidden = true; $('vPick').hidden = false; document.body.setAttribute('data-view', 'pick'); sizeStage(); g.over = true; paintBest(); var s = $('startBtn'); if (s) s.focus({ preventScroll: true }); }
+    g.win = win;   // games that are not turn by turn (Which pizza is right?) end themselves with this
+    function toSetup() { if (window.MAGamePicker) window.MAGamePicker.closeMoment(); if (g.savedTeams) { g.teams = g.savedTeams; g.savedTeams = 0; paintTeams(); } if (g.paintWho) g.paintWho(); $('win').hidden = true; $('vPlay').hidden = true; $('vPick').hidden = false; document.body.setAttribute('data-view', 'pick'); sizeStage(); g.over = true; paintBest(); var s = $('startBtn'); if (s) s.focus({ preventScroll: true }); }
     $('startBtn').addEventListener('click', g.start);
     $('backBtn').addEventListener('click', toSetup);
     $('winAgain').addEventListener('click', g.start);

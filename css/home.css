@@ -46,7 +46,7 @@ body.home{margin:0;background:var(--ivory);color:var(--navy);font:400 18px/1.6 v
 .header-actions{display:flex;gap:10px;align-items:center}
 
 /* hero */
-.hero{position:relative;padding:76px 0 170px;overflow:hidden;background:linear-gradient(180deg,rgba(255,249,232,0) 45%,var(--ivory) 96%),url("../images/brand/grid-pattern.svg") 0 0/32px 32px}
+.hero{position:relative;padding:76px 0 170px;overflow:visible;background:var(--ivory)}
 .hero-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:64px;align-items:center}
 .hero h1{font-size:54px;line-height:1.08}
 .hero .lede{font-size:20px;color:var(--muted);margin:22px 0 34px;max-width:34ch}
@@ -181,3 +181,13 @@ body.home{margin:0;background:var(--ivory);color:var(--navy);font:400 18px/1.6 v
 @media (max-width:560px){
   .hero-shot::before{bottom:-4px}
 }
+
+/* Hero graph-paper grid (home tweaks, Dec 8): the grid now lives on its own layer that covers the whole hero and extends 64px below the hero and fades out
+   only in the last 48px of that layer, so it keeps going past the small Quiet Time card under the hero picture in both the side-by-side
+   (1366) and stacked (390) layouts, then fades smoothly with no hard edge. */
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-64px;z-index:0;pointer-events:none;background:url("../images/brand/grid-pattern.svg") 0 0/32px 32px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 48px),rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 48px),rgba(0,0,0,0) 100%)}
+.hero-grid{position:relative;z-index:1}
+
+/* Tools section: a line that says the three pictures are a sample, with a link to the full Classroom tools list. */
+.tools-more{margin:40px 0 0;text-align:center;font-size:18px;line-height:1.5;color:var(--navy)}
+.tools-more a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:3px}

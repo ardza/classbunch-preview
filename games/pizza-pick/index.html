@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which pizza is right? · ClassBunch™</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A whole-class fractions game. Every team looks at three pizzas, shows 1, 2 or 3 fingers for the one that matches Sandy's order, and every right team scores.">
+<meta name="theme-color" content="#0B2559">
+<link rel="canonical" href="https://classbunch.com/games/pizza-pick/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ClassBunch™">
+<meta property="og:title" content="Which pizza is right? · ClassBunch™">
+<meta property="og:description" content="A whole-class fractions game. Every team looks at three pizzas, shows 1, 2 or 3 fingers for the one that matches Sandy's order, and every right team scores.">
+<meta property="og:url" content="https://classbunch.com/games/pizza-pick/">
+<meta property="og:image" content="https://classbunch.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=53"></script>
+<link rel="stylesheet" href="../../css/site.css?v=63">
+<link rel="stylesheet" href="../../css/tools.css?v=54">
+<link rel="stylesheet" href="../../css/games.css?v=59">
+<link rel="stylesheet" href="../../css/math-games.css?v=62">
+<link rel="stylesheet" href="../../css/math-games-present.css?v=1">
+<link rel="stylesheet" href="../../css/game-pizza-pick.css?v=5">
+</head>
+<body class="page-tool page-games page-mathgame page-pizza-pick ">
+<a class="skip" href="#main">Skip to the game</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>ClassBunch™</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li class="nav-item-tools">
+        <button type="button" class="nav-dd-btn" id="navToolsBtn" aria-expanded="false" aria-haspopup="true" aria-controls="navToolsMenu">Tools</button>
+        <ul class="nav-dd-menu" id="navToolsMenu" hidden>
+          <li><a href="../../classroom-tools/">Classroom tools</a></li>
+          <li><a href="../../quiet-water/">Quiet Time</a></li>
+        </ul>
+      </li>
+      <li><a href="../../games/" aria-current="page">Games</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/site-config.js?v=1"></script><script src="../../js/teacher-name.js?v=56"></script>
+<script src="../../js/nav-menu.js?v=46"></script>
+
+<main id="main" class="tools-main mg-main">
+  <section id="vPick" class="mg-title" aria-labelledby="pickH">
+    <p class="mg-crumb"><a href="../">← Games</a><button type="button" class="mgp-btn" id="presentBtn" data-ma-tile="game-present-mode" aria-pressed="false" title="Present: full screen for the projector (Esc to exit)" hidden><span aria-hidden="true">▶</span> Present</button></p>
+    <div class="mg-card">
+      <div class="mg-tleft">
+        <p class="mg-eyebrow">Math game · Whole class</p>
+        <h1 id="pickH" class="mg-h1">Which pizza <span>is right?</span></h1>
+        <p class="mg-howto">Sandy shows an order, like 3/4. Three pizzas appear: A, B and C. One team goes at a time. The team shows 1, 2 or 3 fingers for the pizza that matches, the teacher taps that pick, then Reveal. A right pick scores a point.</p>
+        <h2 class="mg-h2" id="topicH">Pick a topic</h2>
+        <div class="mg-chips" id="topicChips" role="group" aria-labelledby="topicH"></div>
+        <h2 class="mg-h2" id="roundsH">How many orders?</h2>
+        <div class="mg-chips" id="roundChips" role="group" aria-labelledby="roundsH"><button type="button" class="mg-chip" data-rounds="5" aria-pressed="true">5 orders</button><button type="button" class="mg-chip" data-rounds="10" aria-pressed="false">10 orders</button><button type="button" class="mg-chip" data-rounds="15" aria-pressed="false">15 orders</button></div>
+        <p class="mg-grade-hint" id="roundHint">Every team gets the same number of orders, so the total can go up a little.</p>
+        <div class="mg-teams" role="group" aria-labelledby="teamsLab"><span id="teamsLab">Teams:</span><button type="button" class="mg-step" id="teamMinus" aria-label="One team fewer">−</button><output id="teamCount" aria-live="polite">2</output><button type="button" class="mg-step" id="teamPlus" aria-label="One team more">+</button><span class="mg-hint">2 to 4 teams</span></div>
+        <button type="button" class="mg-btn lg" id="startBtn"><span aria-hidden="true">▶</span> Start</button>
+      </div>
+      <div class="mg-tart" id="titleArt" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section id="vPlay" class="mg-play" aria-label="Which pizza is right? game" hidden>
+    <div class="mg-card">
+      <div class="mg-top">
+        <button type="button" class="mg-back" id="backBtn">← Setup</button>
+        <button type="button" class="mgp-btn" id="presentBtnPlay" data-ma-tile="game-present-mode" aria-pressed="false" title="Present: full screen for the projector (Esc to exit)" hidden><span aria-hidden="true">▶</span> Present</button>
+        <h1 class="mg-name">Which pizza is right?</h1>
+        <div class="mg-scores" id="teamBar" role="group" aria-label="Team scores"></div>
+              </div>
+      <p class="mg-banner" id="turnBanner"></p>
+      <div class="mg-stage pp-stage" id="stage">
+        <div class="pp-left">
+          <div class="pp-board" id="ppBoard" role="group" aria-label="Three pizzas, A, B and C"></div>
+          <div class="pp-sandy-row">
+            <svg class="pp-sandy" id="ppSandy" viewBox="-240 -315 335 505" aria-hidden="true" focusable="false"></svg>
+            <p class="mg-msg pp-bubble" id="mgMsg" aria-live="off"></p>
+          </div>
+        </div>
+        <div class="mg-panel pp-panel">
+          <p class="pp-turn" id="ppTurn" aria-live="polite"></p>
+          <p class="pp-order-head"><span id="ppOrderNo">Order 1</span><span>Sandy's order</span></p>
+          <p class="pp-frac" id="ppFrac" aria-live="polite"></p>
+          <p class="pp-ask">Which pizza has this share topped?</p>
+          <div class="pp-teams" id="ppTeams"></div>
+          <p class="pp-left-note" id="ppLeft" aria-live="polite"></p>
+          <div class="pp-btnslot">
+            <button type="button" class="mg-btn" id="ppReveal" disabled>Reveal</button>
+            <button type="button" class="mg-btn alt" id="nextBtn" hidden>Next order <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mg-win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="mg-card mg-wincard">
+        <h2 id="winTitle"></h2>
+        <p id="winSub"></p>
+        <p id="winBest"></p>
+        <div class="mg-row">
+          <button type="button" class="mg-btn" id="winAgain"><span aria-hidden="true">▶</span> Play again</button>
+          <button type="button" class="mg-btn alt" id="winSetup">Change setup</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<button type="button" class="mgp-exit" id="mgExitPresent" hidden>Exit present mode</button>
+
+<footer class="site-footer" id="siteFooter">
+  <p>ClassBunch™ · Free classroom games · The class high score stays on this device and never holds a name.</p>
+  <nav class="legal-links" aria-label="Legal and help"><a href="../../privacy.html">Privacy Policy</a> <a href="../../terms.html">Terms of Use</a> <a href="../../student-privacy.html">Student Privacy</a> <a href="../../accessibility.html">Accessibility</a> <a href="../../contact.html">Contact</a> <a href="../../contact.html#report">Report a Problem</a></nav>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=44"></script>
+<script src="../../js/usage.js?v=44"></script>
+<script src="../../js/games-present.js?v=53"></script>
+<script src="../../js/math-games-present.js?v=1"></script>
+<script src="../../js/math-engine.js"></script>
+<script src="../../js/math-topics.js"></script>
+<script src="../../js/math-levels.js?v=59"></script>
+<script src="../../js/math-games-art.js?v=53"></script>
+<script src="../../js/classes.js?v=50"></script>
+<script src="../../js/game-picker.js?v=5"></script>
+<script src="../../js/math-games-common.js?v=61"></script>
+<script src="../../js/game-pizza-pick.js?v=4"></script>
+<script src="../../js/lava-float.js?v=59"></script>
+</body>
+</html>

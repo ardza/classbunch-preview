@@ -121,10 +121,11 @@
     var sz = $('#sizeBtns'); sz.textContent = '';
     SIZES.forEach(function (s) { sz.append(h('button', { type: 'button', class: 'tbtn', 'data-size': s[0], 'aria-pressed': String(S.size === s[0]), text: s[1] + ' · ' + s[2], onclick: function () { S.size = s[0]; save(); renderPick(); } })); });
     var pl = $('#playerBtns'); pl.textContent = '';
-    pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeSolo', 'aria-pressed': String(!S.teams), text: 'Whole class', onclick: function () { S.teams = 0; save(); renderPick(); } }));
+    pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeSolo', 'aria-pressed': String(!S.teams), text: 'No teams', onclick: function () { S.teams = 0; save(); renderPick(); } }));
     pl.append(h('button', { type: 'button', class: 'tbtn', id: 'modeTeams', 'aria-pressed': String(!!S.teams), text: 'Teams', onclick: function () { S.teams = S.teams || 2; save(); renderPick(); } }));
     var tc = $('#teamCountBtns'); tc.hidden = !S.teams; tc.textContent = '';
     if (S.teams) { tc.append(h('span', { class: 'mt-lab', text: 'How many teams?' })); [2, 3, 4].forEach(function (n) { tc.append(h('button', { type: 'button', class: 'tbtn', 'data-teams': n, 'aria-pressed': String(S.teams === n), text: String(n), onclick: function () { S.teams = n; save(); renderPick(); } })); }); }
+    var wn = $('#whoNote'); if (wn) { wn.hidden = !!S.teams; if (!S.teams && window.MAGamePicker) window.MAGamePicker.paintNote(wn); }
     var g = $('#unitGrid'); g.textContent = '';
     S.units.forEach(function (u, i) {
       var ok = u.pairs.length >= 2;
@@ -149,7 +150,8 @@
     cards = shuffle(cards); cards.forEach(function (c, i) { c.i = i; c.open = false; c.matched = false; c.team = -1; });
     clearTimeout(hideTimer); clearInterval(timerId);
     G = { unit: u.id, name: u.name, cards: cards, pairs: npairs, found: 0, first: null, wait: null, moves: 0, secs: 0, t0: 0, over: false, teams: teams ? TEAMS.slice(0, teams).map(function (t) { return { name: t[0], color: t[1], score: 0 }; }) : null, turn: 0, size: size };
-    $('#win').hidden = true; show('play'); buildBoard(); renderHud(); announce(u.name + ': ' + cards.length + ' cards. Flip two cards to find a matching pair.');
+    G.student = null; var pk = !G.teams && window.MAGamePicker ? window.MAGamePicker.next() : null; if (pk) G.student = pk.name;   // No teams: a random student, and a new one after each miss
+    $('#win').hidden = true; show('play'); buildBoard(); renderHud(); if (pk) window.MAGamePicker.moment(pk, {}, null); announce(u.name + ': ' + cards.length + ' cards. Flip two cards to find a matching pair.');
   }
   function cols(n) {
     var w = window.innerWidth, ht = window.innerHeight;
@@ -198,13 +200,17 @@
   function resolveWait() {
     clearTimeout(hideTimer); if (!G || !G.wait) return; var w = G.wait; G.wait = null;
     w.forEach(function (c) { c.open = false; label(c); });
-    if (G.teams) G.turn = (G.turn + 1) % G.teams.length; renderHud();
+    if (G.teams) G.turn = (G.turn + 1) % G.teams.length;
+    else if (window.MAGamePicker && !G.over) { var pk = window.MAGamePicker.next(); if (pk) { G.student = pk.name; renderHud(); window.MAGamePicker.moment(pk, {}, null); return; } }
+    renderHud();
   }
   function tick() { if (!G || G.over) return; G.secs = Math.floor((Date.now() - G.t0) / 1000); renderHud(); }
   function fmt(s) { return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
   function renderHud() {
     if (!G) return; $('#hudName').textContent = G.name; $('#hudMoves').textContent = G.moves; $('#hudTime').textContent = fmt(G.secs); $('#hudLeft').textContent = (G.pairs - G.found);
-    var t = $('#teamBar'); t.hidden = !G.teams; t.textContent = '';
+    var t = $('#teamBar'); t.hidden = !G.teams && !G.student; t.textContent = '';
+    if (!G.teams && G.student && !G.over) t.append(h('div', { class: 'mt-team on mt-student', style: '--tc:#0B2559', 'data-student': G.student, title: G.student + "'s turn" }, h('span', { class: 'tt', text: G.student + "'s turn" })));
+    else if (!G.teams) t.hidden = true;
     if (G.teams) G.teams.forEach(function (tm, k) {
       var on = k === G.turn && !G.over;
       t.append(h('div', { class: 'mt-team' + (on ? ' on' : ''), 'data-team': k, style: '--tc:' + tm.color, 'aria-label': tm.name + ' team, ' + tm.score + (tm.score === 1 ? ' point' : ' points') + (on ? ', your turn' : '') },

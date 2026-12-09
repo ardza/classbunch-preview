@@ -96,7 +96,7 @@
   /* Games that start above Kindergarten. Hour Hand Heights is all telling time and Sandy's Slice Shop is all fractions
      of a shape, and both begin in grade 1. In Lily Pad Leap the fractions topic (on a number line) begins in grade 3;
      K to 2 get the whole-number line there. A K choice on those games is moved up to the lowest grade they have. */
-  var GAME_MIN = { 'clock-tower': '1', 'pizza-shop': '1' };
+  var GAME_MIN = { 'clock-tower': '1', 'pizza-shop': '1', 'pizza-pick': '1' };
   var GAME_TOPIC_MIN = { 'number-line-jump': { fractions: 3 } };
 
   /* Fractions, clocks and the number line, used by Sandy's Slice Shop, Hour Hand Heights and Lily Pad Leap */

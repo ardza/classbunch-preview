@@ -125,10 +125,18 @@
     }
     return [];
   }
+  /* One more label on the line, a landmark in the middle that never gives the answer away: 1/2 on a line cut in even parts (unless
+     that is the number to find), and the middle of a hundredths line (the number to find is never exactly in the middle). */
+  function landmark(qq) {
+    var mid = qq.n / 2;
+    if ((qq.kind === 'parts' || qq.kind === 'equal') && qq.n % 2 === 0 && qq.answer !== mid && !qq.labels[mid]) qq.labels[mid] = '1/2';
+    else if (qq.kind === 'hundredths' && !qq.labels[5]) qq.labels[5] = (Number(qq.labels[0]) + 0.05).toFixed(2);
+  }
   function makeQuestion(g) {
     var ids = g.topicIds().filter(function (id) { return makersFor(id, g.grade).length; });
     var topic = g.rng.pick(ids.length ? ids : ['place-value']), qq = g.rng.pick(makersFor(topic, g.grade))(g.rng);
     qq.topic = topic;
+    landmark(qq);
     return qq;
   }
   function tickX(i, n) { return X0 + i * (X1 - X0) / n; }

@@ -162,13 +162,41 @@ html.ma-prem-page body.game-present{overflow:auto}
 body:not(.game-present) .game-present-chrome,.game-present-chrome[hidden]{display:none!important}
 .game-present-chrome .game-exit,.game-present-chrome .game-full{
   position:static;opacity:1;right:auto;bottom:auto;z-index:auto;
-  font:700 16px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:48px;min-width:44px;padding:8px 14px;border-radius:12px;border:2px solid #0d3b66;background:#0d3b66;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28)
+  font:800 1.05rem/1.2 var(--font,Inter,system-ui,sans-serif);letter-spacing:0;text-transform:none;min-height:48px;min-width:44px;padding:.3rem 1.2rem;border-radius:999px;border:.18rem solid #fff;background:#0B2559;color:#fff;cursor:pointer;box-shadow:0 0 0 .14rem #0B2559,0 .3rem 0 rgba(11,37,89,.35)
 }
-.game-present-chrome .game-full{background:#fff;color:#0d3b66}
+.game-present-chrome .game-full{background:#fff;color:#0B2559;border-color:#0B2559}
 .game-present-chrome .game-exit:hover,.game-present-chrome .game-full:hover{filter:brightness(1.08)}
-.game-present-chrome .game-exit:focus-visible,.game-present-chrome .game-full:focus-visible{outline:.25rem solid #ffc94a;outline-offset:.15rem}
+.game-present-chrome .game-exit:focus-visible,.game-present-chrome .game-full:focus-visible{outline:.25rem solid #FFD84D;outline-offset:.15rem}
 /* ?edit=1 while the plan check is out (games-common.js planWait) */
 html.gx-edit-link #vPick{visibility:hidden}
 .gx-plan-wait{font-size:1.25rem;font-weight:700;text-align:center;margin:2.5rem auto;padding:1rem}
 .gx-plan-wait p{margin:0 0 1rem}
 .gx-plan-back{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;min-width:2.75rem;font-size:1.1rem;text-decoration:none}
+
+/* No teams: the student picker moment and the setup note (js/game-picker.js). The name is big enough to read from the back of the room. */
+.gp-moment{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:1.5rem;background:rgba(11,37,89,.96);color:#fff;font-family:var(--font,"Inter","Nunito Sans",system-ui,sans-serif)}
+.gp-card{max-width:min(70rem,96vw);text-align:center;display:flex;flex-direction:column;align-items:center;gap:1rem}
+.gp-lead{margin:0;font-size:clamp(1.4rem,3vw,2.2rem);font-weight:800;color:#FFD84D}
+.gp-name{margin:0;min-height:1.15em;font-size:clamp(3.4rem,11vw,9rem);font-weight:900;line-height:1.1;color:#FFF9E8;overflow-wrap:anywhere}
+.gp-moment.set .gp-name{animation:gpPop .5s ease 1}
+@keyframes gpPop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.gp-moment.set .gp-name{animation:none}}
+.gp-sub{margin:0;min-height:1.4em;font-size:clamp(1.15rem,2vw,1.6rem);font-weight:700}
+.gp-go{font:inherit;font-size:clamp(1.4rem,2.4vw,2rem);font-weight:900;min-height:64px;padding:.4rem 2.4rem;border-radius:999px;border:.2rem solid #fff;background:#C62828;color:#fff;cursor:pointer;box-shadow:0 .3rem 0 rgba(0,0,0,.35)}
+.gp-go:disabled{opacity:.55;cursor:default}
+.gp-go:focus-visible{outline:.3rem solid #FFD84D;outline-offset:.2rem}
+.gp-note{margin:.4rem 0 0;font-size:1.1rem;font-weight:700;line-height:1.35;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.gp-note .gp-text{margin:0;flex:1 1 100%}
+.gp-label{font-weight:800}
+.gp-select{font:inherit;font-size:1.05rem;font-weight:700;min-height:44px;padding:.2rem .6rem;border-radius:.7rem;border:.15rem solid currentColor;background:#fff;color:#0B2559}
+.gp-link{display:inline-flex;align-items:center;min-height:44px;padding:0 1.1rem;margin:.2rem 0;border:.15rem solid currentColor;border-radius:999px;color:inherit;font-weight:900;text-decoration:none}
+.gp-link:hover{background:#FFF3C4}
+.gp-link:focus-visible{outline:.25rem solid #FFC94A;outline-offset:.1rem}
+.mt-who-note{margin:.2rem 0 .8rem}
+.mt-who-note[hidden]{display:none}
+/* Lava: the class-list note sits straight on the dark lava background, so give it the same cream wash as .mt-h2 and dark ink. */
+:root[data-theme=lava] .gp-note{width:fit-content;max-width:100%;padding:.45rem .9rem .55rem;background:var(--hero-wash);color:var(--ink);border-radius:.8rem;box-shadow:var(--shadow)}
+.mt-team.mt-student{flex:0 1 auto;min-width:0;max-width:calc(100% - .5rem);transform:none}
+.mt-student .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-name.long{font-size:clamp(2.6rem,min(7.5vw,12vh),6.5rem)}
+.gp-name.xlong{font-size:clamp(2rem,min(5vw,8vh),4.5rem)}

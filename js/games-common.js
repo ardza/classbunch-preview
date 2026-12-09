@@ -168,8 +168,13 @@
       h('span', { class: 'ui', 'aria-hidden': 'true', text: '✏️' }), h('span', { class: 'un', text: 'Create your own' }), h('span', { class: 'uc', text: 'Make a custom unit' })));
   }
 
-  function renderTeamBar(el, teams, turn) {
+  function renderTeamBar(el, teams, turn, student) {
     el.textContent = '';
+    if ((!teams || !teams.length) && student) {   // No teams: the student whose turn it is
+      el.hidden = false;
+      el.append(h('div', { class: 'mt-team on mt-student', style: '--tc:#0B2559', 'data-student': student, title: student + "'s turn" }, h('span', { class: 'tt', text: student + "'s turn" })));
+      return;
+    }
     if (!teams || !teams.length) { el.hidden = true; return; }
     el.hidden = false;
     teams.forEach(function (t, i) {

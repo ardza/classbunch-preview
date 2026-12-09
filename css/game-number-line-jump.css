@@ -16,3 +16,14 @@
 .nl-after{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem 1.2rem;min-height:3.2rem;text-align:center}
 @media (min-width:1100px){.nl-pad{width:5.2%;height:72px}}
 .nl-scroll:focus-visible{outline:.25rem solid var(--mg-ink);outline-offset:.15rem}
+
+/* Projector and PC (1024px and up): a wider pond. "Hop the frog to ..." now sits in the empty sky at the top of the pond, so the
+   picture can use the height the prompt used to take (the picture is as wide as the room allows, not a small box in the middle). */
+@media (min-width:1024px){
+  .nl-stage{position:relative}
+  #vPlay.mg-play .nl-stage{grid-template-rows:minmax(0,1fr) auto}
+  #vPlay.mg-play .nl-stage .nl-scroll{grid-row:1}
+  #vPlay.mg-play .nl-stage .nl-after{grid-row:2}
+  #vPlay.mg-play .nl-stage .nl-prompt{position:absolute;z-index:2;top:calc(1rem + .6rem);left:0;right:0;pointer-events:none}
+  #vPlay.mg-play .nl-stage .nl-lead{background:rgba(255,249,232,.85);border-radius:999px;padding:.1rem .9rem}
+}

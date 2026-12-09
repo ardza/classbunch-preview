@@ -70,7 +70,7 @@
       el('p', { class: 'micnote', text: t('micNote') }),
       el('button', { class: 'sec', id: 'funDemoBtn', onclick: () => App.start('sim') }, t('tryNoMic')),
       el('button', { class: 'sec colors', id: 'funColorsBtn', onclick: m.options }, m.optionsIcon + ' ' + m.optionsLabel),
-      el('div', { class: 'start-links' }, el('button', { onclick: () => UI.settings() }, t('settings')))));
+      el('div', { class: 'start-links' }, el('button', { style: 'min-height:44px;min-width:44px;padding:8px 12px;line-height:1.2', onclick: () => UI.settings() }, t('settings')))));   // 44px tap target (the Fun start card's Settings link)
   };
   const _ra = UI.renderAll;
   UI.renderAll = function () { _ra(); Hub.render(); UI.renderFunStart(); };

@@ -10,15 +10,16 @@
     engine: new Engine(), speed: 1, paused: false, running: false, lastBlock: null,
     mode: 'choose', funId: null,          // which screen family: 'choose' (Units/Fun chooser), 'units' (water words), 'fun' (lava lamp, monkey chain, balloon house, …)
     get isFun() { return this.mode === 'fun'; },
-    get scene() { if (this.funId === 'states' && window.States) return window.States; if (this.funId === 'monkeys' && window.Monkeys) return window.Monkeys; if (this.funId === 'balloons' && window.Balloons) return window.Balloons; return window.Lava; },
+    get scene() { if (this.funId === 'solar-system' && window.SolarSystem) return window.SolarSystem; if (this.funId === 'states' && window.States) return window.States; if (this.funId === 'monkeys' && window.Monkeys) return window.Monkeys; if (this.funId === 'balloons' && window.Balloons) return window.Balloons; return window.Lava; },
     funMeta() {
       const t = (k) => I18N.t(k);
+      if (this.funId === 'solar-system') return { name: t('ssName'), sub: t('ssSub'), options: () => SolarSystem.openPanel(), optionsLabel: t('ssSettings'), optionsIcon: '🪐', setBtnId: 'setSolarSettings', tbId: 'tbSolar', tbKey: 'ssSettings' };
       if (this.funId === 'states') return { name: t('stName'), sub: t('stSub'), options: () => States.openOptions(), optionsLabel: t('mapOptions'), optionsIcon: '🗺️', setBtnId: 'setMapOptions', tbId: 'tbMap', tbKey: 'mapOptions' };
       if (this.funId === 'monkeys') return { name: t('mkName'), sub: t('mkSub'), options: () => Monkeys.openPanel(), optionsLabel: t('mkSettings'), optionsIcon: '🐒', setBtnId: 'setMonkeySettings', tbId: 'tbMonkeys', tbKey: 'mkSettings' };
       if (this.funId === 'balloons') return { name: t('bhName'), sub: t('bhSub'), options: () => Balloons.openPanel(), optionsLabel: t('bhSettings'), optionsIcon: '🎈', setBtnId: 'setBalloonSettings', tbId: 'tbBalloons', tbKey: 'bhSettings' };
       return { name: t('lavaName'), sub: t('lavaSub'), options: () => Lava.openPanel(), optionsLabel: t('lampColors'), optionsIcon: '🎨', setBtnId: 'setLampColors', tbId: 'tbColors', tbKey: 'lampColors' };
     },
-    closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); if (window.Balloons) Balloons.closePanel(); },
+    closeFunPanels() { Lava.closePanel(); if (window.Monkeys) Monkeys.closePanel(); if (window.Balloons) Balloons.closePanel(); if (window.SolarSystem) SolarSystem.closePanel(); },
     scrollTop() { try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; const app = $('#app'); if (app) app.scrollTop = 0; } catch (e) {} },
     showChooser() { if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait(); if (this.running) this.leave(); this.mode = 'choose'; this.funId = null; $('#app').dataset.screen = 'choose'; Hub.render(); UI.closeAll(); App.closeFunPanels(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
     /* Returns a Promise while it waits on accounts (Y5), so don't use its return value as a yes/no. */
@@ -50,7 +51,8 @@
       if (Store.unitBlocked && Store.unitBlocked(cid, true)) return blocked();
       return openNow();
     },
-    openFun(id) { if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait(); if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
+    openFun(id) { if (id === 'solar-system' && !(window.SolarSystem && SolarSystem.on())) return this.showChooser();   // Off by default: no switch scripts, or the console has it Off
+      if (window.Store && Store.bumpUnitWait) Store.bumpUnitWait(); if (this.running) this.leave(); this.mode = 'fun'; this.funId = id; $('#app').dataset.screen = 'funstart'; UI.renderFunStart(); UI.renderTopbar(); UI.syncOverlays(); this.scrollTop(); },
     funCfg() { return { goal: this.S.goal, mode: 'pause', paceMin: 60, chances: { common: 1, uncommon: 0, rare: 0 }, words: [], place() { return { x: 0, y: 0 }; }, seen: () => false }; },
     t,
     save() { Store.saveSettings(this.S); },

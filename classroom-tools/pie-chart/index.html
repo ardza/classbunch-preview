@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pie chart · ClassBunch™</title>
+<meta name="robots" content="noindex, nofollow"><!--NOINDEX-->
+<meta name="description" content="A digital pie chart: shade slices of a fraction circle and compare pies, or type categories and tally votes to make a live data pie chart.">
+<meta name="theme-color" content="#0B2559">
+<link rel="canonical" href="https://classbunch.com/classroom-tools/pie-chart/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ClassBunch™">
+<meta property="og:title" content="Pie chart · ClassBunch™">
+<meta property="og:description" content="A digital pie chart: shade slices of a fraction circle and compare pies, or tally votes into a live data pie chart.">
+<meta property="og:url" content="https://classbunch.com/classroom-tools/pie-chart/">
+<meta property="og:image" content="https://classbunch.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="../../favicon.ico">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<script src="../../js/theme.js?v=53"></script>
+<link rel="stylesheet" href="../../css/site.css?v=63">
+<link rel="stylesheet" href="../../css/tools.css?v=54">
+<link rel="stylesheet" href="pie-chart.css">
+</head>
+<body class="page-tool page-pie-chart">
+<a class="skip" href="#main">Skip to the pie chart</a>
+
+<header class="site-header" id="siteHeader">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>ClassBunch™</span></a>
+    <ul class="nav-links">
+      <li><a href="../../">Dashboard</a></li>
+      <li><a href="../../countdown/">Countdown</a></li>
+      <li class="nav-item-tools">
+        <button type="button" class="nav-dd-btn" id="navToolsBtn" aria-expanded="false" aria-haspopup="true" aria-controls="navToolsMenu" aria-current="page">Tools</button>
+        <ul class="nav-dd-menu" id="navToolsMenu" hidden>
+          <li><a href="../../classroom-tools/">Classroom tools</a></li>
+          <li><a href="../../quiet-water/">Quiet Time</a></li>
+        </ul>
+      </li>
+      <li><a href="../../games/">Games</a></li>
+      <li><a href="../../settings/">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<script src="../../js/site-config.js?v=1"></script><script src="../../js/teacher-name.js?v=56"></script>
+<script src="../../js/nav-menu.js?v=46"></script>
+<script src="../../js/site-banner.js?v=55"></script>
+
+<main id="main" class="tools-main pc-main">
+  <div class="tool-head compact">
+    <div>
+      <p class="tool-crumb"><a href="../">← All tools</a></p>
+      <h1>Pie chart</h1>
+    </div>
+    <div class="tool-actions">
+      <span class="pc-modes" role="group" aria-label="Mode">
+        <button type="button" class="tbtn" id="modeFrac" aria-pressed="true">Fraction circle</button>
+        <button type="button" class="tbtn" id="modeData" aria-pressed="false">Data pie chart</button>
+      </span>
+      <button type="button" class="tbtn" id="presentBtn" aria-pressed="false">Full screen</button>
+      <button type="button" class="tbtn warn" id="clearBtn">Clear</button>
+      <button type="button" class="tbtn warn" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <section class="stage pc-stage" id="stage" aria-label="Pie chart" data-mode="frac">
+    <!-- Fraction circle mode -->
+    <div class="pc-view" id="fracView">
+      <div class="pc-pies" id="pies" data-n="1"></div>
+      <p class="pc-compare" id="compare" role="status" aria-live="polite"></p>
+      <p class="pc-hint" id="fracHint">Tap a slice to shade it. With the keyboard: Tab to the pie, arrow keys to move, Space to shade.</p>
+    </div>
+    <div class="pc-panel" id="fracPanel" aria-label="Fraction circle controls">
+      <div class="pc-group" role="group" aria-labelledby="qLab">
+        <span class="pc-lab" id="qLab">Slices</span>
+        <div class="pc-seg" id="quick"></div>
+      </div>
+      <div class="pc-group" role="group" aria-labelledby="cLab">
+        <span class="pc-lab" id="cLab">Shade color</span>
+        <div class="pc-seg" id="colors"></div>
+      </div>
+      <div class="pc-group" role="group" aria-labelledby="fLab">
+        <span class="pc-lab" id="fLab">Show the shaded amount as</span>
+        <div class="pc-seg" id="formats">
+          <button type="button" class="tbtn" data-fmt="fraction" aria-pressed="true">Fraction</button>
+          <button type="button" class="tbtn" data-fmt="percent" aria-pressed="false">Percent</button>
+          <button type="button" class="tbtn" data-fmt="decimal" aria-pressed="false">Decimal</button>
+        </div>
+      </div>
+      <div class="pc-group" role="group" aria-labelledby="pLab">
+        <span class="pc-lab" id="pLab">Pies to compare</span>
+        <div class="pc-seg" id="pieCount">
+          <button type="button" class="tbtn" data-count="1" aria-pressed="true">1 pie</button>
+          <button type="button" class="tbtn" data-count="2" aria-pressed="false">2 pies</button>
+          <button type="button" class="tbtn" data-count="3" aria-pressed="false">3 pies</button>
+        </div>
+      </div>
+      <div class="pc-group">
+        <button type="button" class="tbtn" id="labelsBtn" aria-pressed="true">Labels: on</button>
+      </div>
+    </div>
+
+    <!-- Data pie chart mode -->
+    <div class="pc-view" id="dataView" hidden>
+      <h2 class="pc-title" id="dTitle"></h2>
+      <div class="pc-dataline">
+        <div class="pc-svgbox pc-databox" id="dataBox"></div>
+        <div class="pc-legwrap" id="legWrap">
+          <ul class="pc-legend" id="legend" aria-label="Legend" tabindex="0"></ul>
+          <span class="pc-legmore" id="legMore" aria-hidden="true">More below &#9662;</span>
+        </div>
+      </div>
+      <p class="pc-hint" id="dataHint">Tap a slice to find its row. Use − and + on a row to tally votes.</p>
+    </div>
+    <div class="pc-panel" id="dataPanel" aria-label="Data pie chart controls" hidden>
+      <label class="pc-lab" for="dTitleIn">Chart title</label>
+      <input class="pc-in" id="dTitleIn" type="text" maxlength="40" autocomplete="off">
+      <span class="pc-lab" id="rowsLab">Categories and counts</span>
+      <ul class="pc-rows" id="rows" aria-labelledby="rowsLab"></ul>
+      <div class="pc-seg">
+        <button type="button" class="tbtn primary" id="addRow">Add a category</button>
+        <button type="button" class="tbtn" id="pctBtn" aria-pressed="true">Percents: on</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="sb-modal" id="modal" hidden>
+    <div class="sb-dialog" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
+      <h2 id="modalTitle">Start over?</h2>
+      <p id="modalText"></p>
+      <div class="sb-dialog-btns"><button type="button" class="tbtn warn" id="modalYes">Yes</button><button type="button" class="tbtn" id="modalNo">Cancel</button></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="siteFooter">
+  <p>ClassBunch™ · Free classroom tools · Your pie chart is saved on this device.</p>
+  <nav class="legal-links" aria-label="Legal and help"><a href="../../privacy.html">Privacy Policy</a> <a href="../../terms.html">Terms of Use</a> <a href="../../student-privacy.html">Student Privacy</a> <a href="../../accessibility.html">Accessibility</a> <a href="../../contact.html">Contact</a> <a href="../../contact.html#report">Report a Problem</a></nav>
+</footer>
+
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="../../js/tools-common.js?v=44"></script>
+<script src="../../js/usage.js?v=44"></script>
+<script src="pie-chart.js"></script>
+<script src="../../js/lava-float.js?v=59"></script>
+</body>
+</html>

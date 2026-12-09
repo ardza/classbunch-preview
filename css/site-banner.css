@@ -8,7 +8,7 @@
 .sbn[data-color="success"]{--sbn-bg:#ddf5e3;--sbn-fg:#0b3d1c;--sbn-line:#2c8a4b;--sbn-btn:#0b3d1c}
 .sbn[data-color="problem"]{--sbn-bg:#ffe1e1;--sbn-fg:#5a0b0b;--sbn-line:#c62828;--sbn-btn:#5a0b0b}
 .sbn[hidden],body.present .sbn,body.wb-present .sbn{display:none!important}
-.sbn-label{display:block;font-size:16px;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.sbn-label{display:block;font-size:16px;font-weight:800}
 .sbn-msg{margin:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}
 .sbn-close{flex:0 0 auto;font:inherit;font-size:20px;font-weight:800;line-height:1;min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--sbn-fg);background:transparent;color:var(--sbn-fg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
 .sbn-close:hover{background:var(--sbn-fg);color:var(--sbn-bg)}

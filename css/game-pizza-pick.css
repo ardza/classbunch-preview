@@ -1,0 +1,106 @@
+/* Which pizza is right? (builds on css/math-games.css). Three pizzas on the left, the order and the team picks on the right.
+   Made for a PC or a projector; on a phone it stacks and scrolls. */
+.pp-stage{grid-template-columns:minmax(0,1fr) minmax(19rem,25rem);align-items:stretch}
+.pp-left{min-width:0;min-height:0;display:flex;flex-direction:column;gap:.6rem}
+.pp-board{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.pp-card{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:.2rem;background:#fff;border:.22rem solid #0B2559;border-radius:1.2rem;padding:.5rem .5rem .4rem;overflow:hidden}
+.pp-head{display:flex;align-items:center;gap:.6rem;flex:0 0 auto}
+.pp-badge{display:inline-flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:50%;background:#0B2559;color:#fff;font-size:1.9rem;font-weight:900;line-height:1}
+.pp-fing{font-size:1.2rem;font-weight:800;color:#0B2559}
+.pp-pizza{display:block;flex:1 1 0;min-height:0;width:100%;height:100%;max-height:100%}
+.pp-foot{margin:0;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;min-height:3.3rem;text-align:center;font-size:1.15rem;font-weight:800;line-height:1.2}
+.pp-share{font-size:1.3rem;font-weight:900;color:#0B2559}
+.pp-hide{color:#5A6A93;font-weight:700;font-size:1.15rem}
+.pp-who{color:#0B2559}
+.pp-card.right{border-color:#0B2559;background:#FFF3C4;box-shadow:0 0 0 .3rem #FFD84D,0 .3rem 0 .3rem #0B2559}
+.pp-card.wrong{background:#F3F5FB;border-color:#A9B3CF}
+.pp-card.chosen{border-color:#0B2559;box-shadow:0 0 0 .25rem #FFD84D}
+
+.pp-sandy-row{flex:0 0 auto;display:flex;align-items:center;gap:.7rem;min-height:8rem}
+.pp-sandy{flex:0 0 auto;display:block;height:8rem;width:auto;aspect-ratio:335/505;overflow:visible}
+.pp-sandy.happy{animation:ppHop .7s ease 1}
+@keyframes ppHop{40%{transform:translateY(-.6rem)}}
+@media (prefers-reduced-motion:reduce){.pp-sandy.happy{animation:none}}
+.pp-bubble{flex:1 1 auto;min-width:0;align-self:stretch;display:flex;align-items:center;margin:0;padding:.4rem 1rem;background:#fff;border:.18rem solid #0B2559;border-radius:1rem;font-size:1.3rem;font-weight:800;line-height:1.25;color:#0B2559;min-height:0}
+.pp-bubble:empty{visibility:hidden}
+
+.pp-panel{gap:.5rem;text-align:center}
+.pp-order-head{display:flex;justify-content:space-between;gap:.5rem;margin:0;font-size:1.2rem;font-weight:900;color:#0B2559;border-bottom:.25rem dashed #B5BFDA;padding-bottom:.35rem}
+.pp-frac{margin:0;font-size:clamp(3.4rem,7vw,5.6rem);font-weight:900;line-height:1;color:#C62828}
+.pp-ask{margin:0;font-size:1.2rem;font-weight:800}
+.pp-teams{display:flex;flex-direction:column;gap:.45rem}
+.pp-team{display:grid;grid-template-columns:minmax(6rem,11rem) repeat(3,minmax(3.4rem,1fr));gap:.35rem;align-items:center}
+.pp-tname .nm{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pp-turn,.pp-left-note,.pp-bubble{overflow-wrap:anywhere}
+.pp-tname{display:flex;align-items:center;gap:.4rem;font-size:1.15rem;font-weight:900;color:var(--ct,#0B2559);text-align:left}
+.pp-tname .dot{width:.9rem;height:.9rem;border-radius:50%;background:var(--c,#0B2559);flex:0 0 auto}
+.pp-pick{font:inherit;font-size:1.6rem;font-weight:900;min-height:3rem;min-width:44px;border-radius:.8rem;border:.2rem solid #0B2559;background:#fff;color:#0B2559;cursor:pointer;box-shadow:0 .2rem 0 #C9D0E6}
+.pp-pick:hover:not(:disabled):not([aria-pressed=true]){background:#E9EDF8}
+.pp-pick[aria-pressed=true]{background:var(--ct,#0B2559);border-color:var(--ct,#0B2559);color:#fff;box-shadow:none}
+.pp-pick:disabled{cursor:default}
+.pp-btnslot{display:grid;justify-items:center}
+.pp-btnslot>.mg-btn{grid-area:1/1}
+.pp-team.off .pp-tname{color:#4A5578}
+.pp-team.off .pp-tname .dot{opacity:.6}
+.pp-team.on{background:#FFF3C4;border-radius:.9rem;padding:.25rem;margin:-.25rem}
+.pp-turn{margin:0;font-size:clamp(1.6rem,2.6vw,2.2rem);font-weight:900;line-height:1.1;color:var(--ct,#0B2559)}
+.pp-bubble.miss{color:#0B2559}
+.pp-team.off .pp-pick{background:#EEF0F7;border-color:#C3CADD;color:#5B6584;box-shadow:none}
+.pp-pick:focus-visible{outline:.25rem solid #FFC94A;outline-offset:.12rem}
+.pp-left-note{margin:0;font-size:1.05rem;font-weight:700;min-height:1.3em;color:#0B2559}
+.pp-panel .mg-btn{align-self:center}
+
+/* Present mode and big screens: use the room */
+@media (min-width:701px){ .pp-ask{display:none} }   /* the title and the top bar already say what to do */
+@media (min-width:1000px){
+  .pp-panel{justify-content:center}
+  .pp-badge{width:3.4rem;height:3.4rem;font-size:2.2rem}
+}
+@media (min-width:1600px) and (min-height:900px){
+  .pp-stage{grid-template-columns:minmax(0,1fr) minmax(24rem,30rem)}
+  .pp-fing{font-size:1.5rem}
+  .pp-share{font-size:1.6rem}
+  .pp-foot{font-size:1.35rem;min-height:4rem}
+  .pp-bubble{font-size:1.6rem}
+  .pp-sandy-row{min-height:10rem}.pp-sandy{height:10rem}
+  .pp-pick{min-height:3.1rem;font-size:1.8rem}
+  .pp-tname{font-size:1.3rem}
+  .pp-ask,.pp-order-head{font-size:1.4rem}
+  .pp-frac{font-size:clamp(3.6rem,min(6vw,9vh),5.6rem)}
+  .pp-panel{gap:.45rem}
+}
+body.mg-present .pp-bubble{font-size:clamp(1.2rem,2.3vh,1.6rem)}
+
+/* a short screen (1366x768): a little tighter so the team rows and the button all show */
+@media (max-height:820px) and (min-width:701px){
+  .pp-panel{gap:.3rem;padding:.6rem .8rem}
+  .pp-frac{font-size:clamp(2.8rem,min(6vw,8vh),4rem)}
+  .pp-ask{display:none}   /* the banner above already asks it */
+  .pp-team{gap:.3rem}
+  .pp-turn{font-size:1.5rem}
+  .pp-pick{min-height:2.75rem}
+  .pp-teams{gap:.35rem}
+  .pp-foot{min-height:2.8rem}
+  .pp-sandy-row{min-height:6.6rem}.pp-sandy{height:6.6rem}
+  .pp-badge{width:2.7rem;height:2.7rem;font-size:1.7rem}
+}
+
+/* phones just need to work: one column, and the page scrolls */
+@media (max-width:700px){
+  .pp-stage{grid-template-columns:1fr}
+  .pp-board{grid-template-columns:1fr;gap:.6rem}
+  .pp-card{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .pp-pizza{flex:0 0 auto;width:min(60vw,15rem);height:auto;aspect-ratio:1}
+  .pp-team{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pp-tname{grid-column:1/-1}
+  .pp-sandy-row{min-height:0}.pp-sandy{height:6rem}
+}
+
+/* Present mode on a PC or projector: the score bar stays on one row, even with four teams */
+@media (min-width:701px){
+  body.mg-present.page-pizza-pick #vPlay .mg-top{flex-wrap:nowrap;gap:.5rem .7rem}
+  body.mg-present.page-pizza-pick #vPlay .mg-scores{flex-wrap:nowrap}
+  body.mg-present.page-pizza-pick #vPlay .mg-name{flex:0 1 auto;min-width:0}
+  body.mg-present.page-pizza-pick #vPlay .mg-back{white-space:nowrap;flex:0 0 auto}
+  body.mg-present.page-pizza-pick #vPlay .mg-score{white-space:nowrap;flex:0 1 auto;min-width:0}
+}

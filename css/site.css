@@ -844,3 +844,32 @@ body.page-settings:has(#lavaFloatOpen:not([hidden])) .site-footer{padding-bottom
 /* Shortcut cards take focus after being added (ClassBunch tidy, Dec 7): show a clear focus ring only for keyboard focus. */
 .card[tabindex="-1"]:focus{outline:none}
 .card[tabindex="-1"]:focus-visible{outline:3px solid #1B4FD8;outline-offset:3px}
+
+/* Legal pages as one plain document (Judge, Dec 8): Terms, Student Privacy and Privacy only.
+   Those three pages carry body.legal-plain. Contact and Accessibility keep their section cards.
+   No section boxes: no card background, border, shadow or rounded corners. Reading width about 760px, centered. */
+body.legal-plain main.legal{max-width:760px;gap:0}
+/* No themed corner art behind the plain legal text (it used to sit under the cards). */
+body.legal-plain::before{display:none}
+body.legal-plain main.legal > .cdp-hero{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0 0 1.6rem}
+body.legal-plain main.legal > .legal-sec{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0 0 1.6rem}
+body.legal-plain main.legal > .legal-sec:last-child{margin-bottom:0}
+/* Winter and Lava are dark behind the page, so the document text uses light colours there (no card behind it any more). */
+:root[data-theme=winter] body.legal-plain main.legal > .legal-sec,
+:root[data-theme=winter] body.legal-plain main.legal .legal-sec h2,
+:root[data-theme=winter] body.legal-plain main.legal .legal-sec h3,
+:root[data-theme=winter] body.legal-plain main.legal .legal-sec p,
+:root[data-theme=winter] body.legal-plain main.legal .legal-sec li,
+:root[data-theme=lava] body.legal-plain main.legal > .cdp-hero h1,
+:root[data-theme=lava] body.legal-plain main.legal > .cdp-hero .cdp-sub,
+:root[data-theme=lava] body.legal-plain main.legal > .cdp-hero .legal-date,
+:root[data-theme=lava] body.legal-plain main.legal > .legal-sec,
+:root[data-theme=lava] body.legal-plain main.legal .legal-sec h2,
+:root[data-theme=lava] body.legal-plain main.legal .legal-sec h3,
+:root[data-theme=lava] body.legal-plain main.legal .legal-sec p,
+:root[data-theme=lava] body.legal-plain main.legal .legal-sec li{color:#E8F2FF}
+:root[data-theme=winter] body.legal-plain main.legal .legal-sec a,
+:root[data-theme=lava] body.legal-plain main.legal .legal-sec a{color:#9EC9F0}
+/* Lava's moving blobs are bright and pass behind the text; on these three plain pages the canvas is hidden so the
+   solid Lava background colour (--lava-liquid on <html>) shows and the light text stays readable. Other pages unchanged. */
+:root[data-theme=lava] body.legal-plain #lavaFx{display:none}

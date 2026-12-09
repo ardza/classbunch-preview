@@ -18,3 +18,13 @@
   .page-clock-tower #vPlay.mg-play .ct-art svg{width:100%;max-width:30rem;max-height:none;margin:0 auto}
   body.page-clock-tower.game-present .game-present-chrome{position:absolute}
 }
+
+/* Projector and PC (1024px and up): the four answers fill the panel and are big enough to read from the back of the room.
+   The "body.mg-present" copy matches the stronger rule Present mode uses for answers. */
+@media (min-width:1024px){
+  .page-clock-tower #vPlay.mg-play .mg-panel{justify-content:flex-start}
+  .page-clock-tower #vPlay.mg-play .ct-answers{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(0,1fr);align-content:stretch}
+  .page-clock-tower #vPlay.mg-play .ct-answers .mg-ans,
+  body.mg-present.page-clock-tower #vPlay .ct-answers .mg-ans{font-size:clamp(2.8rem,min(5.6vw,10vh),5.6rem);min-height:max(72px,12vh)}
+  .page-clock-tower #vPlay.mg-play .mg-q{margin-bottom:.2rem}
+}

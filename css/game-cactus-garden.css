@@ -1,7 +1,7 @@
 /* Cactus Garden (builds on css/math-games.css). */
 .cg-stage{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 .cg-labels{display:grid;gap:.5rem;margin-top:.4rem}
-.cg-lab{--c:#0E6F78;justify-self:center;display:inline-block;background:var(--c);color:#fff;font-size:1.15rem;font-weight:900;border-radius:999px;padding:.25rem .9rem;text-align:center}
+.cg-lab{--c:#0B2559;justify-self:center;display:inline-block;background:var(--c);color:#fff;font-size:1.2rem;font-weight:900;border-radius:999px;padding:.25rem .9rem;text-align:center}
 .cg-legend{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:0;padding:.5rem .8rem;border:.18rem solid var(--mg-ink);border-radius:1rem;background:#FFFBF3;font-size:1.05rem;font-weight:800;list-style:none}
 .cg-legend li{display:flex;align-items:center;gap:.35rem}
 .cg-legend svg{width:2rem;height:2rem}
