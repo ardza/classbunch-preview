@@ -795,7 +795,7 @@
       var d = W.describe(res.code, res.isDay), ico = h('div', { class: 'wx-icon', 'data-icon': d.icon }); ico.innerHTML = W.svg(d.icon);
       body.append(
         h('div', { class: 'wx-main' }, ico, h('div', { class: 'wx-text' }, h('p', { class: 'wx-temp', 'aria-label': 'Now ' + Math.round(res.temp) + ' degrees Fahrenheit', text: Math.round(res.temp) + '°F' }), h('p', { class: 'wx-label', text: d.label }))),
-        h('p', { class: 'wx-high', text: 'Today’s high ' + Math.round(res.high) + '°F' }),
+        h('p', { class: 'wx-high', text: (typeof W.highLabel === 'function' ? W.highLabel(res) : 'Today’s high') + ' ' + Math.round(res.high) + '°F' }),
         h('p', { class: 'wx-meta' }, W.PLACE.name + ' · ' + (res.stale ? 'last updated ' : 'updated ') + wxTime(res.at) + ' ', h('button', { type: 'button', class: 'icon-btn wx-refresh', 'aria-label': 'Refresh weather', title: 'Refresh weather', text: '⟳', onclick: function () { loadWeather(true); } })));
     });
   }
