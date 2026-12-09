@@ -1,0 +1,36 @@
+/* Report a problem pop-up (homepage). Uses the site's own colors, fonts and .btn buttons from css/site.css.
+   Text is 16px or larger, every tap target is 44px or larger, nothing scrolls sideways at 320px wide, and motion is off for people who ask for less. */
+.rp-backdrop{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(11,37,89,.58);overflow-y:auto;overscroll-behavior:contain}
+.rp-backdrop[hidden]{display:none!important}
+.rp-dialog{position:relative;box-sizing:border-box;width:100%;max-width:34rem;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;background:var(--card,#fff);color:var(--ink,#0B2559);border:.15rem solid var(--ink,#0B2559);border-radius:var(--radius,1.1rem);box-shadow:0 .2rem 0 var(--line,#E6DFCC),0 1.2rem 2.6rem rgba(11,37,89,.35);padding:1.1rem 1.25rem 1.25rem;font:400 max(16px,1rem)/1.45 var(--font,system-ui,sans-serif)}
+.rp-dialog:focus{outline:none}
+.rp-dialog h2{margin:0 0 .35rem;font-family:var(--font-head,var(--font,system-ui,sans-serif));font-size:max(24px,1.5rem);line-height:1.2;color:var(--ink,#0B2559)}
+.rp-dialog h2:focus{outline:none}
+.rp-dialog p{margin:0 0 .75rem;font-size:max(16px,1rem)}
+.rp-field{margin:0 0 .85rem}
+.rp-dialog label{display:block;margin:0 0 .3rem;font-weight:800;font-size:max(16px,1rem)}
+.rp-dialog input[type=text],.rp-dialog input[type=email],.rp-dialog textarea{display:block;width:100%;box-sizing:border-box;min-height:44px;font:inherit;font-size:max(16px,1rem);line-height:1.4;padding:.55rem .7rem;color:var(--ink,#0B2559);background:#fff;border:.12rem solid #5A6485;border-radius:.7rem}
+.rp-dialog textarea{min-height:8.5rem;resize:vertical}
+.rp-dialog input:focus-visible,.rp-dialog textarea:focus-visible,.rp-dialog button:focus-visible,.rp-dialog a:focus-visible{outline:.22rem solid #1B4FD8;outline-offset:.14rem}
+.rp-dialog [aria-invalid=true]{border-color:var(--coral,#C62828);background:var(--coral-l,#FFE3E2)}
+.rp-hint,.rp-count{margin:.3rem 0 0;color:var(--muted,#4A5675);font-size:max(16px,1rem)}
+.rp-count.rp-near{color:var(--coral,#C62828);font-weight:800}
+.rp-err{margin:.3rem 0 0;color:#9B1C1C;font-weight:800;font-size:max(16px,1rem)}
+.rp-err[hidden]{display:none!important}
+.rp-status{margin:.25rem 0 .6rem;font-weight:800;min-height:1.4em;color:var(--ink,#0B2559)}
+.rp-error{margin:.25rem 0 .9rem;padding:.7rem .85rem;border:.12rem solid var(--coral,#C62828);border-radius:.8rem;background:var(--coral-l,#FFE3E2);color:#7A1313}
+.rp-error[hidden]{display:none!important}
+.rp-error p{margin:0 0 .5rem;font-weight:800}
+.rp-error p:last-child{margin:0;font-weight:400}
+.rp-error a{display:inline-flex;align-items:center;min-height:44px;color:#7A1313;font-weight:800;overflow-wrap:anywhere}
+.rp-actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.4rem}
+.rp-dialog .btn{min-height:44px;min-width:44px;font-size:max(16px,1rem);cursor:pointer}
+.rp-dialog .btn:disabled{cursor:default}
+.rp-done p{font-size:max(18px,1.1rem);font-weight:800;color:#1D6B3A}
+/* the honeypot: off the screen, out of the tab order, hidden from screen readers (the markup also says tabindex -1, aria-hidden and autocomplete off) */
+.rp-hp{position:absolute!important;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+@media (max-width:30rem){.rp-dialog{padding:.9rem .9rem 1rem}.rp-actions .btn{flex:1 1 100%}}
+@media (prefers-reduced-motion:no-preference){.rp-backdrop:not([hidden]){animation:rpFade .16s ease-out}.rp-backdrop:not([hidden]) .rp-dialog{animation:rpPop .18s ease-out}}
+@keyframes rpFade{from{opacity:0}to{opacity:1}}
+@keyframes rpPop{from{transform:translateY(.5rem)}to{transform:none}}
+@media (forced-colors:active){.rp-dialog{border:.15rem solid CanvasText}}
