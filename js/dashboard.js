@@ -1,3 +1,4 @@
+// Judge, 2026-12-12: HOLD_H rows up to 1280px re-measured with inline weather (no weather card); saved layouts say so and change nothing when browser storage is full
 // Flex, 2026-12-12: renderSwitcher makes the #dashTop row itself (shared ensureDashTop), so layout chips show on pages without #dashTop
 // Flex, 2026-12-12: Drawing board caps (50 KB per drawing, 150 KB per dashboard): a full one takes no new lines, shows a note, erases nothing; rebased onto main 308078b with inline weather using the high label
 /* ClassBunch classroom dashboard: a customizable widget board.
@@ -1204,12 +1205,12 @@
   function build(it) { return BUILD[it.type](it); }
   function afterRender() { tickClock(); updateTimers(); fitFocusAll(); fitSoon(); if (layoutEdit) renderLayouts(); else if (typeof renderSwitcher === 'function' && layoutsStore) renderSwitcher(); }
   /* Held placeholder: as tall as the teacher default board that replaces it, so the footer does not jump when the board appears. The heights are
-     the measured board heights (weather loaded) at a few window widths AND heights (from 1000px wide the cards grow with the window height
+     the measured board heights (default board, weather inline so no weather card; Judge re-measured the rows up to 1280 wide on Dec 12, the wider rows are not changed yet) at a few window widths AND heights (from 1000px wide the cards grow with the window height
      too), and the placeholder interpolates between them in both directions, so it changes smoothly (no step except the ones the real board
      has where its columns change, at 640 and 1000). In px on purpose: the root font size grows with the window (clamp on html), and so do the cards. */
   var HOLD_VH = [700, 800, 900, 1080];
-  var HOLD_H = [[320, [1106, 1106, 1106, 1106]], [390, [1066, 1066, 1066, 1066]], [480, [1061, 1061, 1061, 1061]], [639, [1040, 1040, 1040, 1040]],
-    [640, [936, 936, 936, 936]], [768, [826, 826, 826, 855]], [999, [874, 874, 874, 874]], [1000, [762, 772, 795, 812]], [1280, [792, 812, 830, 911]],
+  var HOLD_H = [[320, [982, 982, 982, 982]], [390, [888, 888, 888, 888]], [480, [882, 882, 882, 882]], [639, [863, 863, 863, 863]],
+    [640, [733, 733, 733, 733]], [768, [690, 690, 690, 712]], [999, [730, 739, 764, 801]], [1000, [760, 768, 789, 801]], [1280, [822, 838, 852, 926]],
     [1600, [897, 952, 978, 1021]], [1920, [944, 965, 1042, 1085]], [2560, [1131, 1154, 1178, 1197]]];
   function lerpRow(vals, H) {
     var t = HOLD_VH;
@@ -1453,10 +1454,15 @@
       return { v: 1, layouts: layouts, active: active };
     } catch (e) { return { v: 1, layouts: [], active: '' }; }
   }
+  /* true when the list was written, false when the browser refused (storage full or blocked) */
   function saveLayoutsStore() {
-    try { localStorage.setItem(LAYOUTS_KEY, JSON.stringify({ v: 1, layouts: layoutsStore.layouts, active: layoutsStore.active })); } catch (e) { /* storage blocked */ }
+    var ok = true;
+    try { localStorage.setItem(LAYOUTS_KEY, JSON.stringify({ v: 1, layouts: layoutsStore.layouts, active: layoutsStore.active })); } catch (e) { ok = false; }
     layoutsRaw = layoutsRawNow();
+    return ok;
   }
+  var LAYOUTS_FULL = 'That layout could not be saved because your browser storage is full. Try clearing a drawing or deleting an old layout, then save again.';
+  function layoutsFull(msg) { msg = msg || LAYOUTS_FULL; note(msg); toast(msg); announce(msg); return msg; }
   /* the saved-layouts value as stored, to notice when sync (signed in) brings a new list without an event in this tab */
   function layoutsRawNow() { try { return localStorage.getItem(LAYOUTS_KEY); } catch (e) { return null; } }
   var layoutsRaw = layoutsRawNow();
@@ -1470,10 +1476,10 @@
     name = cleanLayoutName(name);
     if (!name) return 'Type a name for this layout, up to 30 characters.';
     if (layoutsStore.layouts.length >= LAYOUTS_MAX) return 'You already have ' + LAYOUTS_MAX + ' layouts, the maximum. Delete one to save another.';
-    var L = { id: uid(), name: name, items: snapshotLayoutItems() };
+    var L = { id: uid(), name: name, items: snapshotLayoutItems() }, prevActive = layoutsStore.active;
     layoutsStore.layouts.push(L);
     layoutsStore.active = L.id;
-    saveLayoutsStore();
+    if (!saveLayoutsStore()) { layoutsStore.layouts.pop(); layoutsStore.active = prevActive; return layoutsFull(); }   // nothing was saved: take it back out
     layoutsRenaming = '';
     renderLayouts();
     announce('Saved layout ' + name);
@@ -1482,18 +1488,19 @@
   }
   function saveLayoutChanges() {
     var L = activeSavedLayout(); if (!L) return;
+    var oldItems = L.items;
     L.items = snapshotLayoutItems();
-    saveLayoutsStore();
+    if (!saveLayoutsStore()) { L.items = oldItems; layoutsFull('Your changes to “' + L.name + '” could not be saved because your browser storage is full. Try clearing a drawing or deleting an old layout, then save again.'); return; }
     renderLayouts();
     announce('Saved changes to ' + L.name);
     note('Saved changes to “' + L.name + '.”');
   }
-  function applySavedLayout(L) {
+  function applySavedLayout(L, chipToast) {
     if (!L) return;
     state.layout = sanitizeLayout(clone(L.items));
     layoutsStore.active = L.id;
     layoutsRenaming = '';
-    saveLayoutsStore();
+    var kept = saveLayoutsStore();
     teacherLayoutApplied = true;
     saveNow();
     editing = {};
@@ -1502,13 +1509,16 @@
     renderLayouts();
     announce('Switched to ' + L.name);
     note('Switched to “' + L.name + '.”');
+    if (!kept && !chipToast) layoutsFull('Switched to “' + L.name + ',” but your browser storage is full, so this layout may not be remembered. Try clearing a drawing or deleting an old layout.');
+    return kept;
   }
   function renameSavedLayout(id, name) {
     var L = layoutsStore.layouts.filter(function (x) { return x.id === id; })[0];
     name = cleanLayoutName(name);
     if (!L || !name) return false;
+    var oldName = L.name;
     L.name = name;
-    saveLayoutsStore();
+    if (!saveLayoutsStore()) { L.name = oldName; layoutsFull('The new name could not be saved because your browser storage is full. Try clearing a drawing or deleting an old layout.'); return false; }
     layoutsRenaming = '';
     renderLayouts();
     announce('Renamed layout to ' + name);
@@ -1516,10 +1526,11 @@
   }
   function deleteSavedLayout(id) {
     var L = layoutsStore.layouts.filter(function (x) { return x.id === id; })[0]; if (!L) return;
+    var oldList = layoutsStore.layouts, oldActive = layoutsStore.active;
     layoutsStore.layouts = layoutsStore.layouts.filter(function (x) { return x.id !== id; });
     if (layoutsStore.active === id) layoutsStore.active = '';
+    if (!saveLayoutsStore()) { layoutsStore.layouts = oldList; layoutsStore.active = oldActive; layoutsFull('The layout could not be deleted because your browser storage is full. Try clearing a drawing, then delete it again.'); return; }
     if (layoutsRenaming === id) layoutsRenaming = '';
-    saveLayoutsStore();
     renderLayouts();
     announce('Deleted layout ' + L.name);
     note('Deleted “' + L.name + '.” The widgets on the dashboard are unchanged.');
@@ -1608,8 +1619,8 @@
         box.appendChild(h('button', { type: 'button', class: 'layout-chip' + (on ? ' on' : ''), 'data-id': L.id, 'aria-pressed': on ? 'true' : 'false', title: on ? L.name + ' (showing now)' : 'Switch to ' + L.name, text: L.name, onclick: function () {
           if (L.id === layoutsStore.active && !layoutsDirty()) return;   // already showing
           var before = clone(state.layout), beforeActive = layoutsStore.active;
-          applySavedLayout(L);
-          toast('Switched to “' + L.name + '.”', function () {   // one tap is easy to do by accident: Undo brings the board back as it was
+          var kept = applySavedLayout(L, true);
+          toast(kept ? 'Switched to “' + L.name + '.”' : 'Switched to “' + L.name + ',” but your browser storage is full, so this layout may not be remembered. Try clearing a drawing or deleting an old layout.', function () {   // one tap is easy to do by accident: Undo brings the board back as it was
             state.layout = sanitizeLayout(before); layoutsStore.active = beforeActive; saveLayoutsStore(); saveNow();
             editing = {}; renderGrid(); renderLibrary(); renderLayouts(); announce('Back to the board you had');
           });

@@ -1,3 +1,4 @@
+// Judge, 2026-12-12: compound words (gunfire, sexist), Cyrillic/Greek lookalikes and spaced-out letters (k.i.l.l) are blocked too; only real part-of-speech words count as a starter-meaning prefix
 /* Free dictionary look-up for vocab / custom-unit editors.
    Uses dictionaryapi.dev (no key). Never overwrites a teacher-typed definition.
    Auto-fills the first clean noun meaning across all API entries, or the first
@@ -91,20 +92,29 @@
   };
   /* Missing roots named in review: porn, sext, drug (and a few close forms). */
   ['porn', 'porno', 'sext', 'sexting'].forEach(function (w) { if (KID_SAFE_BLOCK.sexual.indexOf(w) < 0) KID_SAFE_BLOCK.sexual.push(w); });
+  ['firearm', 'firearms'].forEach(function (w) { if (KID_SAFE_BLOCK.weapons.indexOf(w) < 0) KID_SAFE_BLOCK.weapons.push(w); });
   ['drug', 'drugged', 'stoned'].forEach(function (w) { if (KID_SAFE_BLOCK.drugs.indexOf(w) < 0) KID_SAFE_BLOCK.drugs.push(w); });
 
   /* ---- normalizer used for every typed word and every sense ----
      1. NFKC (fullwidth and other compatibility letters become plain letters)
      2. drop zero-width and other format characters, and accents
      3. lower case
-     4. common digit / symbol swaps: 1 -> i or l, 3 -> e, 0 -> o, 4 -> a, 5 -> s, 7 -> t, @ -> a, $ -> s */
+     4. Cyrillic and Greek lookalike letters become the plain letter they imitate (Cyrillic a, e, o, p, c, x, y, i, j, k, m, t, v-like b, n-like h; Greek a, e, o, p, v, t, k, i, u, x)
+     5. common digit / symbol swaps: 1 -> i or l, 3 -> e, 0 -> o, 4 -> a, 5 -> s, 7 -> t, @ -> a, $ -> s */
+  var HOMOGLYPHS = {
+    '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p', '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u0456': 'i', '\u0458': 'j',
+    '\u043a': 'k', '\u043c': 'm', '\u0442': 't', '\u0432': 'b', '\u043d': 'h', '\u0455': 's', '\u0501': 'd', '\u04cf': 'l', '\u051b': 'q',
+    '\u051d': 'w', '\u04bb': 'h', '\u0475': 'v',
+    '\u03b1': 'a', '\u03b5': 'e', '\u03bf': 'o', '\u03c1': 'p', '\u03bd': 'v', '\u03c4': 't', '\u03ba': 'k', '\u03b9': 'i', '\u03c5': 'u', '\u03c7': 'x', '\u03c2': 's'
+  };
   var LEET = { '1': 'il', '3': 'e', '0': 'o', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's' };
   function baseNormalize(text) {
     var d = String(text == null ? '' : text);
     try { d = d.normalize('NFKC'); } catch (e) {}
     d = d.replace(/[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]/g, '');
     try { d = d.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
-    return d.toLowerCase().replace(/[\u2019']/g, '');
+    d = d.toLowerCase().replace(/[\u2019']/g, '');
+    return d.replace(/[\u0430\u0435\u043e\u0440\u0441\u0445\u0443\u0456\u0458\u043a\u043c\u0442\u0432\u043d\u0455\u0501\u04cf\u051b\u051d\u04bb\u0475\u03b1\u03b5\u03bf\u03c1\u03bd\u03c4\u03ba\u03b9\u03c5\u03c7\u03c2]/g, function (c) { return HOMOGLYPHS[c] || c; });
   }
   /* Every leet reading of the text (capped so a long text cannot blow up). */
   function leetVariants(d) {
@@ -161,12 +171,24 @@
   }
   /* Innocent words that happen to contain a blocked root once endings are stripped. */
   var SAFE_WORDS = { butter: 1, butterfly: 1, butterflies: 1, buttermilk: 1, buttercup: 1, assess: 1, assessed: 1, assesses: 1, assessing: 1, assessment: 1, assessments: 1, asset: 1, assets: 1 };
+  /* Compounds and endings built on a strong blocked word (gunfire, bombshell, murderous, nudist, sexist, drugstore, warlord, shootout, knifed):
+     a strong head followed by exactly one known joining piece. Only these heads, so words like assist, classic or grape are untouched. */
+  var COMPOUND_HEADS = ['gun', 'bomb', 'knife', 'knif', 'murder', 'nud', 'sex', 'drug', 'war', 'shoot', 'shot', 'kill', 'blood', 'stab'];
+  var COMPOUND_JOINS = { fire: 1, shot: 1, shots: 1, point: 1, shell: 1, shells: 1, out: 1, store: 1, stores: 1, lord: 1, lords: 1, powder: 1, gun: 1, ist: 1, ists: 1, ism: 1, ous: 1, ed: 1, ing: 1, er: 1, ers: 1, s: 1, es: 1 };
+  function headJoinBlocked(st) {
+    var i, head;
+    for (i = 0; i < COMPOUND_HEADS.length; i++) {
+      head = COMPOUND_HEADS[i];
+      if (st.length > head.length && st.indexOf(head) === 0 && Object.prototype.hasOwnProperty.call(COMPOUND_JOINS, st.slice(head.length))) return true;
+    }
+    return false;
+  }
   function tokenBlocked(tok) {
     if (Object.prototype.hasOwnProperty.call(SAFE_WORDS, tok)) return false;
     var stems = stemsOf(tok), i, j, st, root;
     for (i = 0; i < stems.length; i++) {
       st = stems[i];
-      if (rootHit(st)) return true;
+      if (rootHit(st) || headJoinBlocked(st)) return true;
       /* compounds: a blocked root at the start or end of the token, next to a known joining word */
       for (j = 0; j < COMPOUND_TAILS.length; j++) {
         var tail = COMPOUND_TAILS[j];
@@ -184,10 +206,32 @@
     for (j = 0; j < PHRASES.length; j++) if (joined.indexOf(' ' + PHRASES[j] + ' ') >= 0) return true;
     return false;
   }
+  /* Spaced or dotted letters (k i l l, k.i.l.l, k-i-l-l, k.i.l.l.ing): runs of single letters are read as one word,
+     alone and with the word right after the run. Checked on the plain text, not the digit swaps, so sums like "4 + 5 + 5" are left alone. */
+  function spacedBlocked(d) {
+    var tokens = d.split(/[^a-z0-9]+/).filter(Boolean), i = 0, j, k, run, joined, next;
+    while (i < tokens.length) {
+      if (!/^[a-z]$/.test(tokens[i])) { i++; continue; }
+      j = i; while (j < tokens.length && j - i < 16 && /^[a-z]$/.test(tokens[j])) j++;
+      run = tokens.slice(i, j);
+      for (k = 0; k < run.length - 1; k++) {
+        for (var m = k + 2; m <= run.length; m++) {
+          joined = run.slice(k, m).join('');
+          if (joined.length < 3) continue;
+          if (tokenBlocked(joined)) return true;
+          next = m === run.length ? tokens[j] : undefined;
+          if (next !== undefined && /^[a-z]+$/.test(next) && tokenBlocked(joined + next)) return true;
+        }
+      }
+      i = j;
+    }
+    return false;
+  }
   /* True when text holds a blocked word or phrase (or is empty). Same normalizer for typed words and senses. */
   function isBlockedText(text) {
     var d = baseNormalize(text);
     if (!d.trim()) return true;
+    if (spacedBlocked(d)) return true;
     var vs = leetVariants(d), i;
     for (i = 0; i < vs.length; i++) if (variantBlocked(vs[i])) return true;
     return false;
@@ -688,13 +732,15 @@
     Object.keys(KID_DEFS).forEach(function (k) { add(KID_DEFS[k]); });
     return STARTER_OK;
   }
+  /* only a real part of speech may stand before the dash in an auto-filled "noun — meaning" */
+  var STARTER_POS_PREFIX = /^(?:noun|verb|adjective|adverb|pronoun|preposition|conjunction|interjection|article|determiner|exclamation|numeral|abbreviation|contraction|particle|prefix|suffix) \u2014 /;
   function isStarterMeaning(text) {
     var k = starterKey(text);
     if (!k) return false;
     var m = starterMeanings();
     if (m[k]) return true;
     /* auto fill writes "noun — meaning" */
-    var cut = k.replace(/^[a-z]+ \u2014 /, '');
+    var cut = k.replace(STARTER_POS_PREFIX, '');
     return cut !== k && !!m[cut];
   }
   /* True when a meaning must not be saved. */
