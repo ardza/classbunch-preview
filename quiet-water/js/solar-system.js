@@ -1,7 +1,11 @@
 /* Solar System: its own Quiet Time Fun scene (console switch qt-solar-system: Free, starts Off). It is not part of any unit.
-   - The Sun and 8 planets orbit with their real relative (sidereal) periods, sped up so Mercury laps about every 40 s
-     while Neptune barely creeps. They start where they really are today (J2000 mean longitude + mean motion).
-   - Distances use a square-root-of-AU scale, pushed apart where needed so no two bodies (or a planet and the Sun) ever touch.
+   - The Sun and 8 planets orbit with their real relative (sidereal) periods, sped up so Earth laps every 10 s (Mercury about 2.4 s,
+     Jupiter about 119 s, Neptune about 27 min). They start where they really are today (J2000 mean longitude + mean motion, worked out
+     as an angle first and only then stretched into the oval). They orbit all the time, silhouettes included: unlocking only swaps the
+     silhouette for the real picture and never starts or stops the motion. Pause and reduced motion hold them still.
+   - Distances follow the real ones, squished: orbit gaps are in proportion to AU^GAP_EXP (see GAP_EXP), so the inner planets bunch up
+     (Venus-Earth is closer than Earth-Mars) and the outer gaps grow. The orbits are ovals (16:9 at most) that fill the screen; Mercury always
+     stays clear of the Sun. Inner planets can pass close to each other (and over a neighbour's orbit line) when they line up.
      The whole system is fitted into the space between the top toolbar and the bottom of the screen (measured, and
      measured again on resize, pause, meter changes), so it never goes under the toolbar.
    - Every body starts as a dark silhouette and lights up in color one at a time, Neptune first and the Sun last, spread
@@ -26,23 +30,29 @@
   const SKY_EDGE = '#0E2360';              // colour behind the picture (its edge colour), so any gap is never a different blue
   const SESSION_SECS = 15 * 60;            // all nine unlocks spread over 15 minutes of quiet
   const FADE_SECS = 3;                     // silhouette -> color crossfade
-  const MERCURY_LAP_SECS = 40;             // time compression: one Mercury orbit = 40 s on screen
-  const DAYS_PER_SEC = 87.969 / MERCURY_LAP_SECS;
+  const EARTH_LAP_SECS = 10;               // time compression: one Earth orbit = 10 s on screen; every other planet keeps its real ratio
+  const DAYS_PER_SEC = 365.256 / EARTH_LAP_SECS;
   const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
-  const PAD = 0.24, SUN_PAD = 0.34;        // minimum clear gaps between footprints, in units of u (Earth is ~1 u)
+  const SUN_PAD = 0.34;                    // minimum clear gap between the Sun and Mercury's footprint, in units of u (Earth is ~1 u)
+  const MIN_SUN_GAP_PX = 5;                // Mercury's body stays at least this many px clear of the Sun's edge at every screen size (also 568x320 and 320 wide)
+  const GAP_EXP = 0.6;                     // orbit gaps are proportional to AU^GAP_EXP (real distances would be 1.0; this squishes the far planets in)
+  const FIT_K = 17.3;                      // the outermost orbit plus Neptune's footprint is FIT_K size units (u) from the Sun. u is unchanged from the 17%-bigger layout, so Earth (now ~2.7 u) is exactly as big as Jupiter was
+  const MAX_OVAL = 16 / 9;                 // the orbits are ovals at most this much longer than they are tall (or the other way round on a phone)
   const RING = 'rgba(200,215,255,0.5)', RING_W = 2;   // 2 px at 50% reads at 3:1 or better against the starfield (1.5 px at 35% only reached ~2.4:1)
   let ringsOn = true;                       // test hook: the locked-outline checks draw the scene without the orbit rings
 
   /* a = semi-major axis (AU), P = sidereal period (days), L0 = mean longitude at J2000 (deg, JPL/Standish) */
+  /* a: semi-major axis in AU (NASA Planetary Fact Sheet). P: orbital period in days = 360 deg x 36525 d / (mean-longitude rate, deg per century) and L0: mean longitude at J2000,
+     both from JPL's Keplerian Elements for Approximate Positions of the Major Planets, Table 1: https://ssd.jpl.nasa.gov/planets/approx_pos.html */
   const BODIES = [
     { id: 'mercury', a: 0.387098, P: 87.969, L0: 252.25032350 },
     { id: 'venus', a: 0.723332, P: 224.701, L0: 181.97909950 },
     { id: 'earth', a: 1.000000, P: 365.256, L0: 100.46457166 },
     { id: 'mars', a: 1.523679, P: 686.980, L0: -4.55343205 },
-    { id: 'jupiter', a: 5.2044, P: 4332.59, L0: 34.39644051 },
-    { id: 'saturn', a: 9.5826, P: 10759.22, L0: 49.95424423 },
-    { id: 'uranus', a: 19.2184, P: 30688.5, L0: 313.23810451 },
-    { id: 'neptune', a: 30.110, P: 60195.0, L0: -55.12002969 },
+    { id: 'jupiter', a: 5.2044, P: 4332.82, L0: 34.39644051 },
+    { id: 'saturn', a: 9.5826, P: 10755.88, L0: 49.95424423 },
+    { id: 'uranus', a: 19.2184, P: 30687.40, L0: 313.23810451 },
+    { id: 'neptune', a: 30.110, P: 60189.66, L0: -55.12002969 },
   ];
   const ORDER = ['neptune', 'uranus', 'saturn', 'jupiter', 'mars', 'earth', 'venus', 'mercury', 'sun'];
   const DEFAULT_SIZES = { sun: 4.5, mercury: 0.45, venus: 0.95, earth: 1.0, mars: 0.6, jupiter: 2.6, saturn: 2.2, uranus: 1.6, neptune: 1.55 };
@@ -93,25 +103,32 @@
      so Mercury is no longer a speck next to the Sun. The Sun keeps its own ratio. The layout uses these sizes, so the
      orbit spacing still keeps every body apart. */
   const SIZE_LIFT = 0.8;
-  function dispRatio(id) { const r = sizes[id]; return id === 'sun' ? r : Math.sqrt(r * r + SIZE_LIFT * SIZE_LIFT); }
-  function radiiFor(u, B) {
-    const sunD = u * sizes.sun, s0 = Math.sqrt(BODIES[0].a), out = []; let prev = null;
-    for (const b of BODIES) {
-      const d = u * dispRatio(b.id), f = footFor(b.id, d);
-      let r = sunD / 2 + SUN_PAD * u + f + B * (Math.sqrt(b.a) - s0);
-      if (prev) r = Math.max(r, prev.r + prev.f + f + PAD * u);
-      prev = { r, f }; out.push({ id: b.id, r, d, f });
-    }
-    return out;
-  }
-  /* biggest u (and widest spread B) so that the outermost footprint stays inside Rmax */
-  function layoutFor(Rmax) {
-    const fits = (u, B) => { const L = radiiFor(u, B), z = L[L.length - 1]; return z.r + z.f <= Rmax; };
-    let u = Math.max(1.5, Rmax / 16);
-    while (u > 1.5 && !fits(u, 0)) u -= Math.max(0.05, u * 0.01);
-    let lo = 0, hi = Rmax;
-    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (fits(u, m)) lo = m; else hi = m; }
-    return { u, B: lo, Rmax, sun: { id: 'sun', r: 0, d: u * sizes.sun, f: u * sizes.sun / 2 }, planets: radiiFor(u, lo) };
+  /* Bigger bodies: every planet is scaled by the same factor PLANET_SCALE (about 2.1) so that Earth is as big on screen as Jupiter used to be
+     (Jupiter's old display ratio / Earth's old display ratio), and all planets keep their relative sizes. The Sun grows less (SUN_SCALE, about 1.67),
+     just enough that its disc is still about 1.3 times Jupiter's, so it clearly reads as the biggest body. */
+  const SUN_SCALE = 1.67;
+  const liftRatio = r => Math.sqrt(r * r + SIZE_LIFT * SIZE_LIFT);
+  const planetScale = () => liftRatio(sizes.jupiter) / liftRatio(sizes.earth);
+  function dispRatio(id) { const r = sizes[id]; return id === 'sun' ? r * SUN_SCALE : liftRatio(r) * planetScale(); }
+  const gk = id => Math.pow(BODIES.find(x => x.id === id).a, GAP_EXP);
+  const GM = () => gk('mercury');
+  /* One size unit u (Earth's display diameter is ~2.7 u, as big as Jupiter used to be); u = Rminor / FIT_K, so the whole system fills the short side of the screen.
+     The orbit radii r (the SHORT radius of each oval) are r_Mercury + B * (AU^GAP_EXP - AU_Mercury^GAP_EXP): proportional to the real distances,
+     squished. Mercury's orbit keeps clear of the Sun's edge; B is whatever makes Neptune's orbit plus its footprint end exactly at Rminor.
+     The long radius of every oval is s * r, with s the stretch up to 16:9 (wide screen: wider than tall; phone: taller than wide). */
+  function layoutFor(Rminor, Rmajor, horizontal) {
+    if (horizontal === undefined) horizontal = true;
+    Rmajor = Math.max(Rminor, +Rmajor || Rminor);
+    const u = Rminor / FIT_K, sunR = u * dispRatio('sun') / 2;
+    const rM = sunR + Math.max(SUN_PAD * u, MIN_SUN_GAP_PX) + footFor('mercury', u * dispRatio('mercury'));
+    const fN = footFor('neptune', u * dispRatio('neptune')), span = gk('neptune') - GM();
+    const B = (Rminor - fN - rM) / span, rN = Rminor - fN;
+    const s = clamp((Rmajor - fN) / rN, 1, MAX_OVAL);
+    const planets = BODIES.map(b => {
+      const d = u * dispRatio(b.id), r = rM + B * (gk(b.id) - GM());
+      return { id: b.id, r, rx: horizontal ? r * s : r, ry: horizontal ? r : r * s, d, f: footFor(b.id, d) };
+    });
+    return { u, B, s, horizontal, Rmax: Rminor, Rminor, Rmajor, sun: { id: 'sun', r: 0, d: u * dispRatio('sun'), f: sunR }, planets };
   }
 
   /* ---------- starfield (code-drawn once, or Chalkboard's file) ---------- */
@@ -231,7 +248,8 @@
   }
 
   /* ---------- session clock + orbit clock ---------- */
-  const S = { progress: 0, orbitDays: 0, startDate: new Date(), mode: 'idle', session: 0, names: false };
+  const S = { progress: 0, orbitDays: 0, startDate: new Date(), mode: 'idle', session: 0, names: false, lastUpdate: 0 };
+  const VISIT_GAP_MS = 5000;               // the scene was not running for this long (the teacher left it and came back): start again from where the planets are today
   function reset(date) { S.progress = 0; S.session++; if (date) { S.startDate = new Date(date); S.orbitDays = 0; } }
   function update(dt, loud, speed, mode) {
     dt = clamp(+dt || 0, 0, 1);
@@ -239,6 +257,9 @@
     const A = window.App, E = A && A.engine;
     if (mode === 'listening' && S.mode === 'idle') reset();   // a new session: every body back to a silhouette
     S.mode = mode;
+    const wall = performance.now();
+    if (S.lastUpdate && wall - S.lastUpdate > VISIT_GAP_MS) { S.startDate = new Date(); S.orbitDays = 0; }   // a new visit: today's positions again
+    S.lastUpdate = wall;
     if (mode !== 'paused' && !REDUCED) S.orbitDays += dt * DAYS_PER_SEC * (E ? 1 - 0.97 * (E.cloud || 0) : 1);
     if (mode === 'listening' && !(E && E.tooLoud)) S.progress = Math.min(SESSION_SECS + FADE_SECS + 1, S.progress + dt * clamp(+speed || 1, 1, 200));
   }
@@ -266,8 +287,8 @@
   function refit(w, h) {
     const A = window.App, st = $('#stage'), stageTop = st ? st.getBoundingClientRect().top : 0;
     const top = Math.min(measureTop(stageTop) + 10, h * 0.5), bottom = Math.max(top + 60, measureBottom(stageTop, h));
-    const Rmax = Math.max(40, Math.min((w - 24) / 2, (bottom - top) / 2));
-    fit.L = layoutFor(Rmax); fit.cx = w / 2; fit.cy = (top + bottom) / 2; fit.top = top; fit.bottom = bottom; fit.w = w; fit.h = h; fit.measured++;
+    const halfW = Math.max(40, (w - 24) / 2), halfH = Math.max(40, (bottom - top) / 2), horizontal = halfW >= halfH;   // wide screen: ovals that are wider than tall; phone: taller than wide
+    fit.L = layoutFor(horizontal ? halfH : halfW, horizontal ? halfW : halfH, horizontal); fit.cx = w / 2; fit.cy = (top + bottom) / 2; fit.top = top; fit.bottom = bottom; fit.w = w; fit.h = h; fit.measured++;
   }
   function ensureFit(w, h, dpr) {
     const app = $('#app'), m = $('#meterbar');
@@ -284,7 +305,7 @@
     const L0 = startLongitudes(S.startDate), out = {};
     for (const p of L.planets) {
       const b = BODIES.find(x => x.id === p.id), lon = (L0[p.id] + 360 / b.P * S.orbitDays) * Math.PI / 180;
-      out[p.id] = { x: fit.cx + p.r * Math.cos(lon), y: fit.cy - p.r * Math.sin(lon), r: p.r, d: p.d, f: p.f };   // seen from above the north pole: counter-clockwise
+      out[p.id] = { x: fit.cx + p.rx * Math.cos(lon), y: fit.cy - p.ry * Math.sin(lon), r: p.r, d: p.d, f: p.f };   // seen from above the north pole: counter-clockwise
     }
     out.sun = { x: fit.cx, y: fit.cy, r: 0, d: L.sun.d, f: L.sun.f };
     return out;
@@ -355,7 +376,7 @@
     for (const it of items) {   // ORDER is Neptune -> Sun: outer planets first, they have the most room
       const q = P[it.id], cands = [];
       const push = (cx, cy, pref) => cands.push({ x: cx - it.w / 2, y: cy, w: it.w, h: it.h, pref });
-      for (const extra of [0, 14, 30, 48]) {
+      for (const extra of [0, 14, 30, 48, 70]) {
         const d = q.f + gap + extra;
         push(q.x, q.y + d, extra * 0.6);                                   // below (preferred)
         push(q.x, q.y - d - it.h, 3 + extra * 0.6);                        // above
@@ -390,6 +411,14 @@
     c.globalAlpha = 1;
   }
 
+  /* back to front: the lower a body is on the screen (bigger y) the nearer it is, so it is drawn later, on top */
+  function depthOrder(P) { return Object.keys(P).sort((a, b) => (P[a].y - P[b].y) || (P[a].r - P[b].r) || (a < b ? -1 : 1)); }
+  function drawPassShadow(c, x, y, d) {   // a soft dark halo just outside the front body, so its edge stands out against the body it passes over
+    const r = d / 2, g = c.createRadialGradient(x, y, r * 0.9, x, y, r * 1.35);
+    g.addColorStop(0, 'rgba(0,4,18,0.62)'); g.addColorStop(1, 'rgba(0,4,18,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.35, 0, TAU); c.fill();
+  }
+  let lastDraw = { order: [], shadowed: [] };
   function draw(c, t, w, h) {
     startArt();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -397,12 +426,140 @@
     ensureFit(w, h, dpr);
     const L = fit.L; c.save();
     c.lineWidth = RING_W; c.strokeStyle = ringsOn ? RING : 'rgba(0,0,0,0)';
-    c.beginPath(); for (const p of L.planets) { c.moveTo(fit.cx + p.r, fit.cy); c.arc(fit.cx, fit.cy, p.r, 0, TAU); } c.stroke();
+    c.beginPath(); for (const p of L.planets) { c.moveTo(fit.cx + p.rx, fit.cy); c.ellipse(fit.cx, fit.cy, p.rx, p.ry, 0, 0, TAU); } c.stroke();
     const P = positions();
-    drawBody(c, 'sun', fit.cx, fit.cy, L.sun.d);
-    for (const p of L.planets) drawBody(c, p.id, P[p.id].x, P[p.id].y, p.d);
+    // depth order: the body lower on the screen is nearer the viewer and goes on top; when it overlaps a body behind it, it casts a soft shadow on it,
+    // so a pair that passes each other never looks like a crash (Venus and Earth pass often, the orbits are close)
+    const dd = { sun: L.sun.d }; L.planets.forEach(p => { dd[p.id] = p.d; });
+    const order = depthOrder(P), shadowed = [];
+    order.forEach((id, i) => {
+      if (id !== 'sun' && order.slice(0, i).some(o => Math.hypot(P[o].x - P[id].x, P[o].y - P[id].y) < (dd[o] + dd[id]) / 2)) { shadowed.push(id); drawPassShadow(c, P[id].x, P[id].y, dd[id]); }
+      drawBody(c, id, P[id].x, P[id].y, dd[id]);
+    });
+    lastDraw = { order, shadowed };
     if (S.names) drawNames(c, P, w, h);
     c.restore();
+    drawBanner(c, w, h);
+  }
+
+  /* ---------- unlock banner ----------
+     When a body lights up, a card slides up from the bottom with its name and three short facts: its temperature in °F with a familiar
+     comparison, how heavy a familiar object feels there compared with another object on Earth (from NASA's surface gravity), and its moons.
+     It slides back down by itself after a few seconds, so it never stays over the planets. Style: the bottom card of States & Capitals
+     (white gradient card, rounded top corners, soft shadow, navy text). Facts and sources: quiet-water/SOLAR-FACTS-SOURCES.md */
+  const BANNER_IN = 0.5;      // slide up / fade in: the 0.5 s the States & Capitals caption uses to fade in
+  const BANNER_SHOW = 6;      // fully up for 6 s (the default States & Capitals pace is 6 s per state)
+  const BANNER_OUT = 0.5;     // slide down / fade out
+  const FACTS = {
+    neptune: { where: 'cloud tops', tempF: -328, temp: 'About \u2212328\u00b0F at the cloud tops, colder than a freezer (0\u00b0F)', pair: ['soccer', 'loaf'], gravity: 'At the cloud tops, a soccer ball feels as heavy as a loaf of bread', moons: 'Neptune has more than 15 moons' },
+    uranus:  { where: 'cloud tops', tempF: -319, temp: 'About \u2212319\u00b0F at the cloud tops, colder than a freezer (0\u00b0F)', pair: ['loaf', 'soccer'], gravity: 'At the cloud tops, a loaf of bread feels as light as a soccer ball', moons: 'Uranus has more than 25 moons' },
+    saturn:  { where: 'cloud tops', tempF: -220, temp: 'About \u2212220\u00b0F at the cloud tops, colder than a freezer (0\u00b0F)', pair: ['soccer', 'loaf'], gravity: 'At the cloud tops, a soccer ball feels as light as a loaf of bread', moons: 'Saturn has more than 290 moons' },
+    jupiter: { where: 'cloud tops', tempF: -166, temp: 'About \u2212166\u00b0F at the cloud tops, colder than a freezer (0\u00b0F)', pair: ['backpack', 'bowling'], gravity: 'At the cloud tops, a backpack feels as heavy as a bowling ball', moons: 'Jupiter has more than 110 moons' },
+    mars:    { where: 'average', tempF: -85, temp: 'About \u221285\u00b0F on average, colder than a freezer (0\u00b0F)', pair: ['loaf', 'apple'], gravity: 'On Mars, a loaf of bread feels as light as an apple', moons: 'Mars has 2 moons' },
+    earth:   { where: 'average', tempF: 59, temp: 'About 59\u00b0F on average, like a nice spring day', pair: null, gravity: 'Earth\u2019s pull is what every other weight here is compared to', moons: 'Earth has 1 moon' },
+    venus:   { where: 'surface', tempF: 872, temp: 'About 872\u00b0F at the surface, hotter than a pizza oven', pair: ['loaf', 'soccer'], gravity: 'On Venus, a loaf of bread feels as light as a soccer ball', moons: 'Venus has no moons' },
+    mercury: { where: 'average', tempF: 333, temp: 'About 333\u00b0F on average, hotter than boiling water (212\u00b0F)', pair: ['soccer', 'apple'], gravity: 'On Mercury, a soccer ball feels as light as an apple', moons: 'Mercury has no moons' },
+    sun:     { where: 'surface', tempF: 10000, temp: 'About 10,000\u00b0F at the surface, way, way hotter than a pizza oven (about 800\u00b0F)', pair: ['apple', 'bowling'], gravity: 'On the Sun, an apple would feel as heavy as a bowling ball', moons: 'The Sun has no moons' },
+  };
+  /* assumed weights (lb) of the familiar objects, and NASA surface gravity in m/s^2 (Earth 9.8); the Sun's ratio 28.0 comes from NASA's Sun fact sheet */
+  const OBJECTS = { apple: 182 / 453.59237, soccer: 430 / 453.59237, loaf: 1.0, backpack: 5.0, bowling: 12.0 };
+  const GRAVITY = { mercury: 3.7, venus: 8.9, earth: 9.8, mars: 3.7, jupiter: 23.1, saturn: 9.0, uranus: 8.7, neptune: 11.0 };
+  const gravityRatio = id => id === 'sun' ? 28.0 : GRAVITY[id] / GRAVITY.earth;
+  const factsOf = id => { const f = FACTS[id]; return f ? [f.temp, f.gravity, f.moons] : []; };
+
+  const BN = { session: -1, seen: new Set(), queue: [], cur: null, t0: 0, box: null, fonts: null, lines: [] };
+  const wallNow = () => performance.now() / 1000;
+  function bannerTrack() {   // called every frame from draw (draw keeps running while paused, on the wall clock)
+    if (BN.session !== S.session) { BN.session = S.session; BN.seen = new Set(); BN.queue = []; BN.cur = null; }
+    for (const id of unlocked()) if (!BN.seen.has(id)) { BN.seen.add(id); BN.queue.push(id); }
+    const now = wallNow(), total = BANNER_IN + BANNER_SHOW + BANNER_OUT;
+    if (BN.cur && now - BN.t0 >= total) BN.cur = null;
+    if (!BN.cur && BN.queue.length) { BN.cur = BN.queue.shift(); BN.t0 = now; }
+  }
+  function bannerVis() {   // 0 = hidden, 1 = fully up
+    if (!BN.cur) return 0;
+    const age = wallNow() - BN.t0;
+    if (age < BANNER_IN) return age / BANNER_IN;
+    if (age < BANNER_IN + BANNER_SHOW) return 1;
+    return clamp(1 - (age - BANNER_IN - BANNER_SHOW) / BANNER_OUT, 0, 1);
+  }
+  function wrapText(c, text, maxW) {
+    const words = text.split(' '), lines = []; let line = '';
+    for (const wd of words) {
+      const t = line ? line + ' ' + wd : wd;
+      if (line && c.measureText(t).width > maxW) { lines.push(line); line = wd; } else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function roundRectTop(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r); c.lineTo(x + w, y + h); c.closePath();
+  }
+  function drawBanner(c, w, h) {
+    bannerTrack();
+    BN.box = null; BN.fonts = null; BN.lines = [];
+    const v = bannerVis(); if (!BN.cur || v <= 0) return;
+    const id = BN.cur, ease = REDUCED ? 1 : 1 - Math.pow(1 - v, 3);
+    const fam = 'system-ui,Segoe UI,Roboto,Arial,sans-serif';
+    const portrait = h > w, wide = !portrait && w >= 900;   // landscape laptops: name on the left, the three facts beside it, so the card stays short
+    const side = Math.max(8, w * 0.01);                      // same side gap as the States & Capitals caption
+    const bw = w - side * 2, bx = side;
+    const facts = factsOf(id), name = I18N.t('ss_' + id);
+    // the card must stay below the toolbar and its round buttons and above the noise meter, so on a short landscape screen it gets side-by-side and tighter (text never under 16 px)
+    const st = $('#stage'), stTop = st ? st.getBoundingClientRect().top : 0;
+    const ceil = Math.min(h * 0.6, measureTop(stTop) + 4);
+    let floor = h;
+    const m = $('#meterbar');
+    if (m && !m.hidden) { const r = m.getBoundingClientRect(); if (r.height && r.top - stTop > h * 0.5) floor = Math.min(floor, r.top - stTop - 6); }
+    const avail = floor - ceil;
+    c.save();
+    const layout = (wideL, padX, padY, namePx, factPx, lh) => {
+      c.font = '800 ' + namePx + 'px ' + fam;
+      const nameW = c.measureText(name).width;
+      c.font = '700 ' + factPx + 'px ' + fam;
+      const bullet = Math.round(factPx * 0.9), gap = Math.round(factPx * 0.35);
+      const nameLH = Math.round(namePx * 1.2), factLH = Math.round(factPx * lh);
+      const factsX = wideL ? bx + padX + nameW + Math.round(padX * 1.6) : bx + padX;   // where the bullets start
+      const textW = bx + bw - padX - factsX - bullet;
+      const wrapped = facts.map(f => wrapText(c, f, textW));
+      let factsH = 0; wrapped.forEach(ls => { factsH += ls.length * factLH + gap * 0.6; }); factsH -= gap * 0.6;
+      const bh = Math.round(padY * 2 + (wideL ? Math.max(nameLH, factsH) : nameLH + gap + factsH));
+      return { wide: wideL, padX, padY, namePx, factPx, bullet, gap, nameLH, factLH, factsX, wrapped, factsH, bh };
+    };
+    const padX0 = portrait ? 14 : 26, padY0 = portrait ? 12 : 16;
+    const namePx0 = Math.round(clamp(w * 0.072, 26, 56)), factPx0 = Math.round(clamp(w * 0.046, 17, 26));
+    const tries = [[wide, padX0, padY0, namePx0, factPx0, 1.3]];
+    if (!portrait) tries.push([true, padX0, padY0, namePx0, factPx0, 1.3], [true, 18, 10, Math.min(namePx0, 34), Math.min(factPx0, 18), 1.2], [true, 12, 6, 24, 16, 1.15]);
+    else tries.push([false, 12, 8, Math.min(namePx0, 30), Math.min(factPx0, 17), 1.2], [false, 10, 6, 24, 16, 1.15]);
+    let L = null;
+    for (const t of tries) { L = layout.apply(null, t); if (L.bh <= avail) break; }
+    const { wide: wideUse, padX, padY, namePx, factPx, bullet, gap, nameLH, factLH, factsX, wrapped, factsH, bh } = L;
+    const by = floor - bh * ease;   // slides up from below the bottom edge
+    c.globalAlpha = REDUCED ? v : 1;
+    const rad = Math.min(26, bh * 0.2);
+    c.save(); c.translate(0, Math.max(3, h * 0.006)); c.fillStyle = 'rgba(4,10,24,0.45)'; roundRectTop(c, bx, by, bw, bh + 30, rad); c.fill(); c.restore();   // soft drop shadow (as in States & Capitals)
+    const cg = c.createLinearGradient(0, by, 0, by + bh); cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#eef2f8');
+    c.fillStyle = cg; roundRectTop(c, bx, by, bw, bh + 30, rad); c.fill();
+    c.strokeStyle = 'rgba(20,32,58,0.85)'; c.lineWidth = Math.max(2, h * 0.003); c.stroke();
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    c.font = '800 ' + namePx + 'px ' + fam; c.fillStyle = '#14203a';
+    c.fillText(name, bx + padX, wideUse ? by + (bh - nameLH) / 2 + (nameLH - namePx) / 2 : by + padY);
+    let y = wideUse ? by + (bh - factsH) / 2 : by + padY + nameLH + gap;
+    c.font = '700 ' + factPx + 'px ' + fam;
+    for (const ls of wrapped) {
+      c.fillStyle = '#2f6fd6'; c.beginPath(); c.arc(factsX + bullet * 0.32, y + factLH * 0.5, Math.max(3, factPx * 0.17), 0, TAU); c.fill();
+      c.fillStyle = '#14203a';
+      for (const ln of ls) { c.fillText(ln, factsX + bullet, y + (factLH - factPx) / 2); BN.lines.push(ln); y += factLH; }
+      y += gap * 0.6;
+    }
+    c.restore();
+    BN.box = { x: bx, y: by, w: bw, h: Math.min(bh, floor - by) };
+    BN.fonts = { name: namePx, fact: factPx };
+  }
+  function bannerInfo() {
+    bannerTrack();
+    const v = bannerVis();
+    return { id: BN.cur, visible: !!BN.cur && v > 0, vis: v, name: BN.cur ? I18N.t('ss_' + BN.cur) : '', facts: BN.cur ? factsOf(BN.cur) : [], box: BN.box && Object.assign({}, BN.box), fonts: BN.fonts && Object.assign({}, BN.fonts), queued: BN.queue.slice() };
   }
 
   /* ---------- settings panel ---------- */
@@ -450,13 +607,14 @@
   window.SolarSystem = {
     KEY, ID, BODIES, ORDER, SESSION_SECS, FADE_SECS, DAYS_PER_SEC, REDUCED, ART_READY,
     on, update, draw, openPanel, closePanel, reset, unlockAt, alphaOf, unlocked,
-    meanLongitude, startLongitudes, periodRatios, lapSeconds, daysSinceJ2000, positions, readSizes, layoutFor,
+    meanLongitude, startLongitudes, periodRatios, lapSeconds, daysSinceJ2000, positions, readSizes, layoutFor, MIN_SUN_GAP_PX, depthOrder, lastDraw: () => lastDraw, SUN_SCALE, planetScale, GAP_EXP, FIT_K, MAX_OVAL, EARTH_LAP_SECS,
     layout: () => fit.L, fitInfo: () => ({ top: fit.top, bottom: fit.bottom, cx: fit.cx, cy: fit.cy, w: fit.w, h: fit.h, measured: fit.measured }),
     progress: () => S.progress, orbitDays: () => S.orbitDays, session: () => S.session, mode: () => S.mode,
     sky: () => sky && { art: sky.art, draws: sky.draws, kind: sky.kind }, RING, RING_W, SKY_EDGE, skyURL: () => (sky ? sky.cv.toDataURL() : ''),
     artInUse: () => ORDER.map(id => ({ id, real: !!(art[id] && art[id].real) })),
     get ringsOn() { return ringsOn; }, set ringsOn(v) { ringsOn = !!v; },
     labelBoxes: () => labelBoxes.map(b => Object.assign({}, b)),
+    FACTS, factsOf, OBJECTS, gravityRatio, bannerInfo, BANNER_IN, BANNER_SHOW, BANNER_OUT,
     SIZE_LIFT, dispRatio, LOCK_RGB, LOCK_OUTLINE_A, LOCK_GLOW_A, lockReady: () => ORDER.every(id => !!(art[id] && art[id].sil)),
   };
 

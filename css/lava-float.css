@@ -45,6 +45,15 @@
 /* open: a clearer ring and full strength, still quiet */
 .lf-open[aria-pressed="true"]{border:2px solid var(--lamp-icon,#26243a)}
 .lf-open[aria-pressed="true"] .lf-mini{opacity:1}
+/* lamp only (lava lamp style): no panel background and no buttons until the lamp is tapped (.lf-show). Hidden parts keep their space,
+   so the lamp never jumps, and they leave the tab order (visibility). Clicks around the lamp go to the page. */
+.lf.lf-clean:not(.lf-show){background:transparent;border-color:transparent;box-shadow:none;pointer-events:none}
+.lf.lf-clean:not(.lf-show) .lf-bar,.lf.lf-clean:not(.lf-show) .lf-pick,.lf.lf-clean:not(.lf-show) .lf-msg,.lf.lf-clean:not(.lf-show) .lf-foot{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){.lf.lf-clean{transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}}
+.lf-lamp-btn{position:absolute;inset:0;z-index:1;min-width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:14px;background:transparent;color:inherit;cursor:pointer;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+.lf-lamp-btn[hidden]{display:none !important}
+.lf-lamp-btn:focus-visible{outline:3px solid #ffbf00;outline-offset:2px;box-shadow:0 0 0 6px rgba(38,36,58,.55)}
+.lf-badge{z-index:2}
 @media print{.lf,.lf-open{display:none !important}}
 
 /* ---------- theme tints: Chalkboard's art set (mrsardagna-graphics/lava-lamp-float/themes.css), copied as is. The widget wrapper gets lamp-theme-<site theme>. ---------- */

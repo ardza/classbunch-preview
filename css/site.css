@@ -873,3 +873,7 @@ body.legal-plain main.legal > .legal-sec:last-child{margin-bottom:0}
 /* Lava's moving blobs are bright and pass behind the text; on these three plain pages the canvas is hidden so the
    solid Lava background colour (--lava-liquid on <html>) shows and the light text stays readable. Other pages unchanged. */
 :root[data-theme=lava] body.legal-plain #lavaFx{display:none}
+/* Student information section of the Privacy Policy, just before "How to reach us" (the old Student Privacy page redirects here):
+   leave room under the sticky header when a link jumps to #student-info. */
+body.legal-plain main.legal > #student-info{scroll-margin-top:6rem}
+@media (max-width:640px){body.legal-plain main.legal > #student-info{scroll-margin-top:10rem}}   /* phone header wraps onto two rows */

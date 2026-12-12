@@ -21,8 +21,8 @@
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
 <script src="../../js/theme.js?v=53"></script>
-<link rel="stylesheet" href="../../css/site.css?v=63">
-<link rel="stylesheet" href="../../css/tools.css?v=54">
+<link rel="stylesheet" href="../../css/site.css?v=64">
+<link rel="stylesheet" href="../../css/tools.css?v=55">
 </head>
 <body class="page-tool">
 <a class="skip" href="#main">Skip to the wheel</a>
@@ -49,49 +49,58 @@
 <script src="../../js/nav-menu.js?v=46"></script>
 <script src="../../js/site-banner.js?v=55"></script>
 
-<main id="main" class="tools-main">
+<main id="main" class="tools-main sp-page">
   <div class="tool-head compact">
     <div>
       <p class="tool-crumb"><a href="../">← All tools</a></p>
       <h1>Spinning wheel</h1>
     </div>
     <div class="tool-actions">
+      <button type="button" class="tbtn" id="presentBtn" data-ma-tile="tool-spinner-present" aria-pressed="false" title="Present: the big wheel only, for the projector (Esc to exit)" hidden><span aria-hidden="true">▶</span> Present</button>
       <button type="button" class="tbtn" id="restoreBtn" disabled>Put winners back</button>
     </div>
   </div>
   <section class="stage sp-stage" aria-label="Spinning wheel">
     <div class="sp-main">
-      <div class="sp-banner" id="banner" role="status" aria-live="polite">Tap the wheel or press SPIN</div>
+      <div class="sp-banner" id="banner" role="status" aria-live="polite">Tap the wheel or press Spin</div>
       <div class="sp-wheelbox" id="wheelBox">
-        <div class="sp-pointer" aria-hidden="true"></div>
         <canvas class="sp-canvas" id="wheel" aria-label="Spinning wheel"></canvas>
-        <button type="button" class="sp-spin" id="spinBtn">SPIN</button>
+        <button type="button" class="sp-spin" id="spinBtn">Spin</button>
+      </div>
+      <div class="sp-opts" role="group" aria-label="Options">
+        <button type="button" class="tbtn" id="removeOpt" aria-pressed="false">Remove winner after spin</button>
+        <button type="button" class="tbtn" id="soundOpt" aria-pressed="false">Tick sound: off</button>
       </div>
     </div>
     <div class="sp-panel">
+      <div class="sp-panel-head">
+        <h2 class="sp-h2">On the wheel</h2>
+        <span class="sp-count" id="count" aria-live="polite">0 entries</span>
+      </div>
       <form class="sp-add" id="addForm" autocomplete="off">
         <input id="addIn" type="text" maxlength="40" placeholder="Type a name, press Enter" aria-label="New entry">
         <button type="submit" class="tbtn primary" id="addBtn">Add</button>
       </form>
-      <div class="sp-row">
+      <div class="sp-fill" role="group" aria-label="Fill the wheel">
+        <button type="button" class="tbtn" id="classBtn" aria-describedby="classHint">Use class list</button>
         <button type="button" class="tbtn" id="manyBtn" aria-expanded="false" aria-controls="manyBox">Paste a list</button>
-        <span class="sp-count" id="count" aria-live="polite">0 entries</span>
-        <button type="button" class="tbtn warn" id="clearAll">Clear all</button>
+      </div>
+      <p class="sp-hint" id="classHint"></p>
+      <div class="sp-undo" id="undoBox" hidden>
+        <span class="sp-undo-text" id="undoText"></span>
+        <button type="button" class="tbtn" id="undoBtn">Undo</button>
       </div>
       <div class="sp-many" id="manyBox" hidden>
         <textarea id="manyIn" rows="5" placeholder="One name per line" aria-label="Paste a list, one entry per line"></textarea>
         <button type="button" class="tbtn primary" id="manyAdd">Add all</button>
       </div>
       <ul class="sp-list" id="list" aria-label="Entries"></ul>
-      <div class="sp-opts" role="group" aria-label="Options">
-        <button type="button" class="tbtn" id="removeOpt" aria-pressed="false">Remove winner after spin</button>
-        <button type="button" class="tbtn" id="soundOpt" aria-pressed="false">Tick sound: off</button>
-      </div>
       <div class="sp-quick" role="group" aria-label="Quick lists">
         <span class="sp-lab">Quick lists:</span>
         <button type="button" class="tbtn" data-list="incentives">Incentives</button>
-        <button type="button" class="tbtn" data-list="names">Class names</button>
         <button type="button" class="tbtn" data-list="yesno">Yes / No</button>
+        <button type="button" class="tbtn" data-list="names">Start blank</button>
+        <button type="button" class="tbtn warn" id="clearAll">Clear all</button>
       </div>
     </div>
   </section>
@@ -102,17 +111,20 @@
       <div class="sb-dialog-btns"><button type="button" class="tbtn warn" id="modalYes">Yes, replace</button><button type="button" class="tbtn" id="modalNo">Cancel</button></div>
     </div>
   </div>
+  <button type="button" class="tbtn exit-present sp-exit" id="spExit" hidden>Exit present mode</button>
 </main>
 
 <footer class="site-footer" id="siteFooter">
   <p>ClassBunch™ · Free classroom tools · When you are signed in, your entries are saved to your account so they follow you. When you are signed out, they stay on this device.</p>
-  <nav class="legal-links" aria-label="Legal and help"><a href="../../privacy.html">Privacy Policy</a> <a href="../../terms.html">Terms of Use</a> <a href="../../student-privacy.html">Student Privacy</a> <a href="../../accessibility.html">Accessibility</a> <a href="../../contact.html">Contact</a> <a href="../../contact.html#report">Report a Problem</a></nav>
+  <nav class="legal-links" aria-label="Legal and help"><a href="../../privacy.html">Privacy Policy</a> <a href="../../terms.html">Terms of Use</a> <a href="../../accessibility.html">Accessibility</a> <a href="../../contact.html">Contact</a> <a href="../../contact.html#report">Report a Problem</a></nav>
 </footer>
 
 <div class="sr" id="announce" role="status" aria-live="polite"></div>
 <script src="../../js/tools-common.js?v=44"></script>
 <script src="../../js/usage.js?v=44"></script>
-<script src="../../js/tool-spinner.js?v=50"></script>
-<script src="../../js/lava-float.js?v=59"></script>
+<script src="../../js/classes.js?v=50"></script>
+<script src="../../js/spin-wheel.js?v=1"></script>
+<script src="../../js/tool-spinner.js?v=51"></script>
+<script src="../../js/lava-float.js?v=60"></script>
 </body>
 </html>

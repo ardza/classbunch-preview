@@ -18,6 +18,12 @@
      no core message is showing), keep() saves a small bit of progress for this style in lavafloat:v1 (never audio).
    - Audio is never recorded, stored or sent anywhere: only the loudness number is read. Closing the meter, the switch going Off
      and a hidden tab all stop the mic. Every start without a press shows the Listening sign and says so.
+   - Lamp only (Dec 8, Zach): with the lava lamp style the meter shows JUST the lamp, with no panel background and no buttons
+     (class lf-clean). The lamp is a real button (.lf-lamp-btn, "Lava lamp ..." label, aria-expanded): a tap, Enter or Space shows the
+     panel background together with the menu (grip, style, close, message, Start, resize; class lf-show), and a second tap, Escape or
+     8 seconds without use hides them again (never while focus is in the menu, the style list is open or a microphone problem needs
+     reading). A drag on the lamp still moves the meter and does not toggle. The Listening sign always stays on the lamp. Other
+     styles (the climber) keep the full panel. Place, size, style and progress are saved as before; open / shown is never saved.
    - Drag it by the grip or the picture, resize it from the corner (120 to 300 px tall), arrow keys move or resize, Esc closes.
      Where it sits, how big it is and which style is picked are saved locally in localStorage ("lavafloat:v1"), not in the account.
    - Closed by default (Zach, Dec 7): the meter NEVER opens by itself. On every page (dashboard, whiteboard and the other tools, games,
@@ -139,7 +145,31 @@
   }
 
   /* ---------- DOM ---------- */
-  var panel = null, launcher = null, stage = null, artBox = null, msgEl = null, badgeEl = null, startBtn = null, gripBtn = null, sizeBtn = null, styleBtn = null, pickRow = null, pickSel = null;
+  var panel = null, launcher = null, stage = null, artBox = null, msgEl = null, badgeEl = null, startBtn = null, gripBtn = null, sizeBtn = null, styleBtn = null, pickRow = null, pickSel = null, lampBtn = null;
+  var CHROME_MS = 8000, chromeOn = false, chromeT = 0, dragMoved = false;
+  var ERR_SHOW = { denied: 1, missing: 1, unsupported: 1, failed: 1, lost: 1, tap: 1 };   /* a microphone problem keeps the menu up so the message can be read */
+  function isClean() { return !!(panel && panel.classList.contains('lf-clean')); }
+  function chromeFocus() { var a = document.activeElement; return !!(a && panel && panel.contains(a) && a !== lampBtn); }
+  function armChrome() {
+    if (chromeT) clearTimeout(chromeT); chromeT = 0;
+    if (!chromeOn || !isClean()) return;
+    chromeT = setTimeout(function () {
+      chromeT = 0;
+      if (!chromeOn || !isClean() || !panel || panel.hidden) return;
+      if (chromeFocus() || (pickRow && !pickRow.hidden) || ERR_SHOW[errKey]) { armChrome(); return; }   /* still in use: look again later */
+      setChrome(false);
+    }, CHROME_MS);
+  }
+  function setChrome(on) {
+    on = !!on;
+    if (!panel) return;
+    var moveFocus = !on && chromeFocus();
+    chromeOn = on; panel.classList.toggle('lf-show', on);
+    if (lampBtn) lampBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (!on && pickRow && !pickRow.hidden) showPicker(false);
+    if (moveFocus && lampBtn && !lampBtn.hidden) { try { lampBtn.focus({ preventScroll: true }); } catch (e) {} }
+    armChrome();
+  }
   var mounted = false, listening = false, engine = null, loud = false, t = 0, lastMs = 0, raf = 0, timer = 0, msgKey = 'idle', errKey = '', resumedAt = 0;
   var quietFor = 0, loudFor = 0, quietTotal = 0, loudTotal = 0, listenedFor = 0, styleKey = '';
   var rmq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -213,6 +243,9 @@
     stage = el('div', { class: 'lf-lamp lf-stage' });
     artBox = el('div', { class: 'lf-art-box' });
     stage.appendChild(artBox);
+    /* lamp only: the lamp itself is the button that shows / hides the background and the menu (lava lamp style only) */
+    lampBtn = el('button', { type: 'button', class: 'lf-lamp-btn', 'aria-label': 'Lava lamp. Press to show or hide the noise meter menu.', 'aria-expanded': 'false', 'aria-controls': 'lavaFloat', title: 'Show or hide the menu', hidden: '' });
+    stage.appendChild(lampBtn);
     /* the listening sign: always in the page (a live region), filled only while the mic is on */
     badgeEl = el('div', { class: 'lf-badge', role: 'status', 'aria-live': 'polite', id: 'lavaFloatBadge' });
     stage.appendChild(badgeEl);
@@ -230,6 +263,10 @@
     launcher.appendChild(toggleIcon());
 
     closeBtn.addEventListener('click', function () { close(true); });
+    /* on the stage, not the lamp button: the stage's drag code captures the pointer, so a mouse or touch click lands on the stage;
+       Enter / Space on the lamp button bubble here too */
+    stage.addEventListener('click', function () { if (!isClean() || !lampBtn || lampBtn.hidden) return; if (dragMoved) { dragMoved = false; return; } setChrome(!chromeOn); });
+    ['pointerdown', 'keydown', 'focusin', 'input', 'change'].forEach(function (t) { panel.addEventListener(t, function () { if (chromeOn) armChrome(); }); });
     styleBtn.addEventListener('click', function () { showPicker(pickRow.hidden); });
     pickSel.addEventListener('change', function () { var id = pickSel.value; if (!styles[id]) return; st.style = id; save(); useStyle(id); });
     startBtn.addEventListener('click', function () { if (listening) { stopMic(); setListen(false); } else startMic(false); });
@@ -238,6 +275,7 @@
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
       e.preventDefault(); e.stopPropagation();
       if (!pickRow.hidden) { showPicker(false); styleBtn.focus(); return; }   /* Esc closes the open picker first */
+      if (isClean() && chromeOn) { setChrome(false); try { lampBtn.focus({ preventScroll: true }); } catch (er) {} return; }   /* then hides the menu (lamp only again) */
       close(true);
     });
     window.addEventListener('keydown', escSnap, true);   /* capture: how the page looked BEFORE any page handler used the key */
@@ -308,6 +346,9 @@
     try { def.mount(artBox, api); }
     catch (e) { dropStyle(); if (def.id !== DEFAULT_STYLE && styles[DEFAULT_STYLE]) return useStyle(DEFAULT_STYLE); throw e; }
     panel.setAttribute('data-style', def.id);
+    var clean = def.id === DEFAULT_STYLE;   /* lamp only for the lava lamp; other styles keep the full panel */
+    panel.classList.toggle('lf-clean', clean); lampBtn.hidden = !clean;
+    if (clean) armChrome(); else { if (chromeT) clearTimeout(chromeT); chromeT = 0; }
     var asp = +def.aspect; panel.style.setProperty('--lf-aspect', isFinite(asp) && asp > 0.2 && asp < 3 ? String(asp) : '.4545');
     styleKey = ''; if (!listening && !errKey) setMsg('idle'); else if (listening && !errKey) setMsg(msgKey in MSG ? msgKey : 'idle');
     fillPicker();
@@ -455,7 +496,8 @@
         var dx = ev.clientX - sx, dy = ev.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
         if (kind === 'move') place(p0.x + dx, p0.y + dy); else { st.h = Math.round(clamp(h0 + Math.max(dy, dx * 2), MIN_H, maxH())); applySize(st.h); place(p0.x, p0.y); }
       }
-      function up() { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (moved) save(); }
+      if (kind === 'move') dragMoved = false;
+      function up() { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (moved) { save(); if (kind === 'move') { dragMoved = true; setTimeout(function () { dragMoved = false; }, 400); } } }
       window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
     });
   }
@@ -464,12 +506,12 @@
   /* ---------- open / close ---------- */
   function setToggle(on) { if (!launcher) return; launcher.hidden = false; launcher.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function open(focus) {
-    st.open = true; setToggle(true); panel.hidden = false; placeSaved(); loop();
+    st.open = true; setToggle(true); setChrome(false); panel.hidden = false; placeSaved(); loop();
     if (wantListen() && !document.hidden) startMic(true);   /* she pressed Start on an earlier page: keep listening */
-    if (focus) gripBtn.focus();
+    if (focus) { if (isClean() && lampBtn && !lampBtn.hidden) lampBtn.focus(); else gripBtn.focus(); }
   }
   function close(focus) {
-    stopMic(); setListen(false); st.open = false; showPicker(false); panel.hidden = true; setToggle(false); stopLoop();
+    stopMic(); setListen(false); st.open = false; showPicker(false); setChrome(false); panel.hidden = true; setToggle(false); stopLoop();
     if (focus) launcher.focus();
   }
   var watchdog = 0;   /* only while the lamp is on the page: notices the switch going Off; cleared on unmount */
@@ -486,7 +528,8 @@
     if (!mounted) return; mounted = false; stopMic(); setListen(false); stopLoop();
     if (watchdog) { clearInterval(watchdog); watchdog = 0; } window.removeEventListener('keydown', pageEsc); window.removeEventListener('keydown', escSnap, true);
     dropStyle();
-    if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null; artBox = stage = pickRow = pickSel = styleBtn = null;
+    if (chromeT) clearTimeout(chromeT); chromeT = 0; chromeOn = false;
+    if (panel) panel.remove(); if (launcher) launcher.remove(); panel = launcher = null; artBox = stage = pickRow = pickSel = styleBtn = lampBtn = null;
   }
 
   /* ---------- listening (Quiet Time's audio.js + engine.js) ---------- */
@@ -496,7 +539,7 @@
     if (on) { var b = el('span', { class: 'lf-badge-in' }); b.appendChild(el('span', { class: 'lf-dot', 'aria-hidden': 'true' })); b.appendChild(el('span', { class: 'lf-badge-txt' }, 'Listening')); badgeEl.appendChild(b); }
     else badgeEl.textContent = '';
   }
-  function setMsg(k) { var tx = msgText(k); if (!tx) { k = 'idle'; tx = MSG.idle; } msgKey = k; if (msgEl && msgEl.textContent !== tx) { msgEl.textContent = tx; fit(); } }
+  function setMsg(k) { var tx = msgText(k); if (!tx) { k = 'idle'; tx = MSG.idle; } msgKey = k; if (msgEl && msgEl.textContent !== tx) { msgEl.textContent = tx; fit(); } if (ERR_SHOW[k] && isClean() && !chromeOn && panel && !panel.hidden) setChrome(true); }
   /* B4: audio.js tags the browser's error with .code, and on a DOMException that assignment can throw a TypeError, losing the
      reason. While audio.js asks for the mic, this notes the NAME of the browser's own error (NotAllowedError, NotFoundError ...)
      and nothing else; audio.js is unchanged and the stream itself is never touched here. Put back right after. */

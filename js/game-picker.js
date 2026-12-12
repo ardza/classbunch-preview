@@ -3,24 +3,36 @@
    so there is no second roster. The picker moment is a big full-screen card that reads from the back of the room.
    The "used so far" bag is kept for the whole tab session (sessionStorage "gamepick:bag:v1", which holds only names already in the class list and
    goes away when the tab closes), so Play again and a changed game keep going where the last turn left off; when the bag is empty it refills.
+   The picker moment is a big spinning wheel (the shared js/spin-wheel.js) with a needle that slows down at the end and sometimes catches
+   on a peg or barely ticks over to the next name. Fair: the bag picks the student FIRST (crypto.getRandomValues, every name equally likely),
+   then the wheel is animated to stop on that student; the near miss is only how the wheel moves and never changes who goes.
+   Reduced motion: a short, gentle spin. The result is read out by a polite live region. No tick sound (the games have no sound setting).
    Pure part for tests: MAGamePicker.createBag(names, rng, used). URL for tests: ?seed=N repeats the same picks. */
 (function (root) {
   'use strict';
   var BAG_KEY = 'gamepick:bag:v1';
   var SETTINGS_LINK = { href: null, text: 'Add your students in Settings' };
 
+  /* null = fair crypto picks (the normal case); ?seed=N gives a repeatable 0..1 function for tests */
   function seeded() {
     var n = 0; try { n = parseInt(new URLSearchParams(location.search).get('seed'), 10) || 0; } catch (e) {}
-    if (!n) return function () { if (root.crypto && crypto.getRandomValues) { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } return Math.random(); };
+    if (!n) return null;
     var a = n >>> 0;
     return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  /* an index 0..n-1, every one equally likely: crypto.getRandomValues with rejection sampling (no modulo bias), or rng() when a test seeds it */
+  function randInt(n, rng) {
+    if (typeof rng === 'function') return Math.min(n - 1, Math.floor(rng() * n));
+    if (root.MASpinWheel) return root.MASpinWheel.randomInt(n);
+    var c = root.crypto; if (!c || !c.getRandomValues) return Math.floor(Math.random() * n);
+    var lim = 4294967296 - (4294967296 % n), a = new Uint32Array(1); do { c.getRandomValues(a); } while (a[0] >= lim); return a[0] % n;
   }
 
   /* ---------- the no-repeat bag (no page in it) ---------- */
   /* names: the class list. used: names already picked in this round. draw() never returns a name twice until every name has been drawn,
      then the bag refills (and says so with refilled: true). A name added or removed in the class list joins or leaves the bag. */
   function createBag(names, rng, used) {
-    var bag = { names: [], used: [], rng: rng || Math.random };
+    var bag = { names: [], used: [], rng: typeof rng === 'function' ? rng : null };
     bag.sync = function (list) {
       var seen = {}; bag.names = (list || []).filter(function (n) { if (!n || seen[n]) return false; seen[n] = true; return true; });
       bag.used = bag.used.filter(function (n) { return bag.names.indexOf(n) >= 0; });
@@ -34,7 +46,7 @@
         var prev = bag.used[bag.used.length - 1]; bag.used = []; pool = bag.names.slice(); refilled = true;
         if (pool.length > 1) pool = pool.filter(function (n) { return n !== prev; });
       }
-      var name = pool[Math.floor(bag.rng() * pool.length)];
+      var name = pool[randInt(pool.length, bag.rng)];
       bag.used.push(name);
       return { name: name, refilled: refilled, left: bag.left().length, total: bag.names.length };
     };
@@ -94,37 +106,63 @@
     }
   }
 
-  /* ---------- the picker moment ---------- */
-  var openEl = null;
-  /* Shows one student's name very large. opts.noSpin skips the name shuffle. done() runs when the teacher taps Let's go (or presses Enter / Esc). */
+  /* ---------- the picker moment: a big spinning wheel ---------- */
+  var openEl = null, lastSpin = null;
+  var api = null;   // filled in below; tests set api.fast (short spins) or api.suspense ('none' | 'tick' | 'catch')
+  function reducedMotion() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  /* Shows the wheel, spins it to the student the bag already picked, then shows the name very large.
+     opts.noSpin skips the spin. done() runs when the teacher taps Let's go (or presses Enter / Esc). */
   function moment(pick, opts, done) {
     opts = opts || {}; if (openEl) closeMoment();
-    var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var prev = document.activeElement;
+    var reduce = reducedMotion(), prev = document.activeElement, list = roster(), win = list.indexOf(pick.name);
+    var useWheel = !!root.MASpinWheel && !opts.noSpin && list.length >= 2 && win >= 0;
     var len = String(pick.name || '').length;
-    var name = h('p', { class: 'gp-name' + (len > 40 ? ' xlong' : len > 14 ? ' long' : ''), id: 'gpName', 'aria-hidden': 'true', text: reduce || opts.noSpin ? pick.name : '' });
-    var live = h('p', { class: 'sr', id: 'gpLive', role: 'status' });
+    var name = h('p', { class: 'gp-name' + (len > 40 ? ' xlong' : len > 14 ? ' long' : ''), id: 'gpName', 'aria-hidden': 'true', text: useWheel ? '' : pick.name });
+    var live = h('p', { class: 'sr', id: 'gpLive', role: 'status', 'aria-live': 'polite' });
     var sub = h('p', { class: 'gp-sub', id: 'gpSub', text: '' });
     var go = h('button', { type: 'button', class: 'gp-go', id: 'gpGo', text: "Let's go" });
-    var card = h('div', { class: 'gp-card' }, [h('p', { class: 'gp-lead', text: 'Up next' }), name, sub, go, live]);
-    var wrap = h('div', { class: 'gp-moment', id: 'gpMoment', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Student picked' }, [card]);
+    var lead = h('p', { class: 'gp-lead', id: 'gpLead', text: useWheel ? 'Spinning\u2026' : 'Up next' });
+    var canvas = useWheel ? h('canvas', { class: 'gp-wheel', id: 'gpWheel', 'aria-hidden': 'true' }) : null;
+    var wbox = useWheel ? h('div', { class: 'gp-wheelbox', id: 'gpWheelBox' }, [canvas]) : null;
+    var text = h('div', { class: 'gp-info' }, [lead, name, sub, go, live]);
+    var card = h('div', { class: 'gp-card' + (useWheel ? ' gp-with-wheel' : '') }, [wbox, text]);
+    var wrap = h('div', { class: 'gp-moment' + (useWheel ? ' gp-wheel-on' : ''), id: 'gpMoment', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Student picked' }, [card]);
     document.body.appendChild(wrap); openEl = wrap;
-    var timer = 0, steps = 0, list = roster();
+    var wheel = null, settled = false;
+    function fit() {
+      if (!wheel) return; var vw = root.innerWidth, vh = root.innerHeight, land = vw > vh * 1.15;
+      card.classList.toggle('gp-land', land);
+      wheel.fit(land ? Math.min(vh * .8, vw * .46) : Math.min(vw * .84, vh * .5));
+    }
     function settle() {
-      clearTimeout(timer); name.textContent = pick.name; wrap.classList.add('set');
+      if (settled) return; settled = true;
+      if (wheel && wheel.spinning) wheel.finish();   // Enter / Esc mid-spin: jump to the end (same student)
+      name.textContent = pick.name; lead.textContent = 'Up next'; wrap.classList.add('set');
       sub.textContent = pick.refilled ? 'Everyone has had a turn, so the names start fresh.' : (pick.left + (pick.left === 1 ? ' student is' : ' students are') + ' still waiting for a first turn this round.');
       if (pick.total <= 1) sub.textContent = '';
       live.textContent = pick.name + ' is up.'; go.disabled = false; go.focus();
     }
-    go.disabled = !(reduce || opts.noSpin);
-    if (reduce || opts.noSpin || list.length < 2) settle();
-    else (function step() { steps++; if (steps >= 14) { settle(); return; } name.textContent = list[Math.floor(Math.random() * list.length)]; timer = setTimeout(step, 70 + steps * 14); })();
+    go.disabled = useWheel;
+    if (useWheel) {
+      wheel = root.MASpinWheel.create(canvas, { hub: .2, empty: '' });
+      wheel.setEntries(list); fit();
+      root.addEventListener('resize', fit); wrap._fit = fit;
+      live.textContent = 'Spinning the wheel to pick a student.';
+      var p = wheel.spin(win, {
+        rng: Math.random, reduced: reduce, fast: !!(api && api.fast), suspense: api && api.suspense,
+        onFrame: function (r, idx) { if (!settled && idx >= 0) name.textContent = list[idx]; },
+        onDone: function (w, pl) { lastSpin = { winner: w, name: list[w], kind: pl.kind, final: wheel.indexAt(), finalName: list[wheel.indexAt()], reduced: pl.reduced, total: pl.total, entries: list.slice() }; settle(); }
+      });
+      lastSpin = { winner: win, name: pick.name, kind: p.kind, final: null, finalName: null, reduced: p.reduced, total: p.total, entries: list.slice() };
+      wrap.setAttribute('data-spin', p.kind);
+    } else settle();
     function finish() { if (!openEl) return; closeMoment(); if (prev && prev.focus && document.contains(prev)) { try { prev.focus({ preventScroll: true }); } catch (e) {} } if (done) done(pick); }
     go.addEventListener('click', finish);
     wrap.addEventListener('keydown', function (e) { if (e.key === 'Enter' && go.disabled) { e.preventDefault(); settle(); } else if (e.key === 'Tab') { e.preventDefault(); go.focus(); } });
     wrap._esc = function (e) { if (e.key === 'Escape' || e.key === 'Esc') { e.stopImmediatePropagation(); e.preventDefault(); if (go.disabled) settle(); else finish(); } };
     root.addEventListener('keydown', wrap._esc, true);
-    wrap._stop = function () { clearTimeout(timer); };
+    wrap._stop = function () { if (wheel) wheel.stop(true); root.removeEventListener('resize', fit); };
+    if (useWheel) wrap.tabIndex = -1, wrap.focus({ preventScroll: true });
     return wrap;
   }
   function closeMoment() { if (!openEl) return; if (openEl._stop) openEl._stop(); root.removeEventListener('keydown', openEl._esc, true); openEl.remove(); openEl = null; }
@@ -136,5 +174,5 @@
     moment(p, opts, done); return p;
   }
 
-  root.MAGamePicker = { createBag: createBag, roster: roster, classId: classId, enabled: enabled, bag: bag, next: next, reset: reset, paintNote: paintNote, moment: moment, closeMoment: closeMoment, turn: turn, settingsHref: settingsHref };
+  api = root.MAGamePicker = { fast: false, suspense: null, get lastSpin() { return lastSpin; }, randInt: randInt, createBag: createBag, roster: roster, classId: classId, enabled: enabled, bag: bag, next: next, reset: reset, paintNote: paintNote, moment: moment, closeMoment: closeMoment, turn: turn, settingsHref: settingsHref };
 })(window);

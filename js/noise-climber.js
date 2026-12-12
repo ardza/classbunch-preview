@@ -7,8 +7,13 @@
    - He moves ONLY up and down: y = lerp(H - 72, 63, pct), and 25 minutes of quiet reach the top. He climbs in short bursts
      (4 steps of 6.5 px, about 180 ms each) and rests on a ledge (rest-hold, y = 53.1 + 26n) between bursts. When it is loud he climbs
      down calmly (never falls). At the top: he plants the flag, cheers, confetti for about 3 s, everything fades, and he starts again at 0%.
-   - The level is locked at Partner work (Quiet Time's own "partner" goal, 50) and has no slider. The climber needs Quiet Time's
-     microphone calibration first (this style only): until then Start is off and the panel says how to calibrate.
+   - The level is locked at Partner work (Quiet Time's own "partner" goal, 50) and has no slider.
+   - Calibration is optional (Dec 8 fix): Start always works. Before, Start stayed off until Quiet Time had a calibration, so a teacher
+     who had never calibrated in Quiet Time could not make him climb at all. Without a calibration he uses audio.js's normal loudness
+     scale (the same one the lava lamp uses). The start card has its own "Calibrate mic" button (quiet for 5 s, then normal talking
+     for 5 s, with a live level bar). It uses Quiet Time's own steps, math and storage (qw:settings .calibration, 90th percentile of
+     the quiet part, 75th of the talking part, at least 6 dB apart), so a calibration made here or in Quiet Time is the same one and
+     the saved value wins in both. Only loudness numbers are read; nothing is recorded, and the mic stops when it is done or cancelled.
    - If the mic stops mid-finale, the flag, cheer, confetti and fade still play out, and only then he resets to 0% and steps off.
    - The whole edge layer lets clicks through (flag, rock, tiles and confetti are pointer-events:none), except the climber himself: pressing him opens a small Stop / Close / side menu.
    - Exactly ONE climber: a single node with id "noiseClimber" (checked before creating; strays are removed). It follows the meter into
@@ -170,10 +175,12 @@
     var txt = el('div', { class: 'nmc-card-txt' });
     txt.appendChild(el('p', { class: 'nmc-info' }, 'Climbs to the top in ' + MINUTES + ' quiet minutes. Level: Partner work.'));
     txt.appendChild(el('p', { class: 'nmc-prog' }, ''));
-    var cal = el('p', { class: 'nmc-cal', hidden: '' }, 'First calibrate the microphone in Quiet Time (Settings, then Calibrate).');
-    txt.appendChild(cal);
+    txt.appendChild(el('p', { class: 'nmc-cal', id: 'noiseClimberCalNote' }, ''));
     top.appendChild(txt);
     card.appendChild(top);
+    var calB = el('button', { type: 'button', class: 'nmc-calbtn', 'aria-describedby': 'noiseClimberCalNote', 'aria-haspopup': 'dialog' }, 'Calibrate mic');
+    calB.addEventListener('click', function () { openCal(); });
+    card.appendChild(calB);
     var row = el('div', { class: 'nmc-sides', role: 'group', 'aria-label': 'Which edge of the screen' });
     ['left', 'right'].forEach(function (s) {
       var b = el('button', { type: 'button', class: 'nmc-side nmc-side-' + s, 'aria-pressed': 'false' }, s === 'left' ? 'Left edge' : 'Right edge');
@@ -189,17 +196,170 @@
     Array.prototype.forEach.call(card.querySelectorAll('.nmc-side'), function (b) { b.setAttribute('aria-pressed', b.classList.contains('nmc-side-' + side) ? 'true' : 'false'); });
     var p = card.querySelector('.nmc-prog'), pct = Math.floor(clamp(q / TOP_S, 0, 1) * 100), t = pct > 0 ? 'So far: ' + pct + '% of the way up.' : '';
     if (p.textContent !== t) p.textContent = t;
-    card.querySelector('.nmc-cal').hidden = calOk; card.querySelector('.nmc-info').hidden = !calOk;
+    var note = card.querySelector('.nmc-cal'), nt = calOk ? 'The mic is calibrated for this room.' : 'Tip: calibrate the mic so he knows how quiet your room is.';
+    if (note.textContent !== nt) note.textContent = nt;
+    note.classList.toggle('nmc-cal-ok', calOk);
+    var cb = card.querySelector('.nmc-calbtn'), bt = calOk ? 'Calibrate again' : 'Calibrate mic';
+    if (cb.textContent !== bt) cb.textContent = bt;
   }
-  function gateStart() {   /* calibration first (this style only): the core's Start stays off until Quiet Time has a calibration */
+  function gateStart() {   /* Start is off only while the calibration window is open (it uses the mic); calibration itself is optional */
     var s = panel && panel.querySelector('.lf-start'); if (!s) return;
-    if (!calOk && panel.getAttribute('data-listening') !== 'true') { if (!s.disabled) { s.disabled = true; iDisabled = true; s.setAttribute('data-nmc-off', '1'); } }
+    if (calDlg && panel.getAttribute('data-listening') !== 'true') { if (!s.disabled) { s.disabled = true; iDisabled = true; s.setAttribute('data-nmc-off', '1'); } }
     else if (iDisabled) { iDisabled = false; s.removeAttribute('data-nmc-off'); if (s.disabled) s.disabled = false; }
+  }
+
+  /* ---------- mic calibration on the start card (Quiet Time's own steps, math and storage: qw:settings .calibration) ---------- */
+  var CAL_SECS = 5, calDlg = null, calRun = null, calBack = null;
+  function loadAudio() {
+    if (window.QAudio) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = ROOT + 'quiet-water/js/audio.js' + QS; sc.async = false; sc.setAttribute('data-lava-float', '1');
+      sc.onload = function () { res(); }; sc.onerror = function () { rej(Object.assign(new Error('load'), { code: 'failed' })); };
+      document.head.appendChild(sc);
+    });
+  }
+  function qwSet() { try { var o = JSON.parse(localStorage.getItem('qw:settings') || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function saveCal(c) {   /* read, change one field, write: every other Quiet Time setting is kept (the account sync sees the write too) */
+    var o = qwSet(); o.calibration = c;
+    try { localStorage.setItem('qw:settings', JSON.stringify(o)); } catch (e) { return false; }
+    if (window.QAudio) window.QAudio.cal = c;
+    return true;
+  }
+  function pctl(arr, p) { var a = arr.slice().sort(function (x, y) { return x - y; }); return a[Math.min(a.length - 1, Math.floor(a.length * p))]; }   /* same as Quiet Time's ui.js */
+  var CAL_TXT = {
+    intro: ['This helps the climber learn what your room sounds like. It takes about 10 seconds, and Quiet Time uses it too.'],
+    quiet: ['Step 1 of 2: Everyone stay quiet for a few seconds.'],
+    ready: ['Step 2 of 2: Now ask the class to talk in their normal partner-work voices.'],
+    talk: ['Step 2 of 2: Keep talking normally.'],
+    done: ['All set! The mic is calibrated for this room.'],
+    retry: ['The quiet part and the talking part sounded almost the same. Try again in a quieter room, or with a little more talking.'],
+    denied: ['The browser did not let this page use the microphone. Allow the microphone for this site, then try again.'],
+    missing: ['No microphone was found. Plug one in, then try again.'],
+    failed: ['The microphone did not start. Please try again in a moment.']
+  };
+  function calBtn(text, cls, fn) { var b = el('button', { type: 'button', class: 'nmc-cal-b ' + cls }, text); b.addEventListener('click', fn); return b; }
+  function openCal() {
+    if (calDlg || !A || listeningNow()) return;
+    var host = (panel && panel.parentNode) || document.body;
+    calBack = el('div', { class: 'nmc-cal-back' });
+    calDlg = el('div', { class: 'nmc-cal-dlg', id: 'noiseClimberCal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'noiseClimberCalTitle', 'aria-describedby': 'noiseClimberCalText' });
+    calDlg.appendChild(el('h2', { class: 'nmc-cal-title', id: 'noiseClimberCalTitle' }, 'Calibrate the mic'));
+    calDlg.appendChild(el('p', { class: 'nmc-cal-text', id: 'noiseClimberCalText', 'aria-live': 'polite' }, ''));
+    calDlg.appendChild(el('p', { class: 'nmc-cal-left', 'aria-live': 'off' }, ''));
+    var m = el('div', { class: 'nmc-cal-meter', role: 'meter', 'aria-label': 'How loud the mic hears the room', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' });
+    m.appendChild(el('div', { class: 'nmc-cal-fill' })); calDlg.appendChild(m);
+    var pr = el('div', { class: 'nmc-cal-prog', 'aria-hidden': 'true' }); pr.appendChild(el('div', { class: 'nmc-cal-prog-fill' })); calDlg.appendChild(pr);
+    var sign = el('p', { class: 'nmc-cal-sign', hidden: '' }); sign.appendChild(el('span', { class: 'nmc-dot', 'aria-hidden': 'true' })); sign.appendChild(el('span', {}, 'Listening for loudness only. Nothing is recorded or saved.')); calDlg.appendChild(sign);
+    calDlg.appendChild(el('div', { class: 'nmc-cal-row' }));
+    calBack.appendChild(calDlg);
+    calBack.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    calDlg.addEventListener('keydown', calKey);
+    host.appendChild(calBack);
+    calRun = { step: 'intro', quiet: [], talk: [], t0: 0, last: 0, raf: 0, mic: false, ariaAt: 0, back: document.activeElement };
+    document.addEventListener('visibilitychange', calHidden);
+    window.addEventListener('pagehide', calGone);
+    gateStart(); drawCal();
+  }
+  function calHidden() { if (document.hidden) closeCal(false); }
+  function calGone() { closeCal(false); }   /* leaving the page: every mic track stops and the AudioContext closes (QAudio.stop) */
+  function calKey(e) {
+    if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); closeCal(true); return; }
+    if (e.key !== 'Tab' || !calDlg) return;   /* keep Tab inside the window while it is open */
+    var f = Array.prototype.filter.call(calDlg.querySelectorAll('button'), function (b) { return !b.disabled && b.offsetParent !== null; });
+    if (!f.length) { e.preventDefault(); return; }
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  }
+  function drawCal() {
+    if (!calDlg || !calRun) return;
+    var st = calRun.step, row = calDlg.querySelector('.nmc-cal-row');
+    calDlg.setAttribute('data-step', st);
+    calDlg.querySelector('.nmc-cal-text').textContent = (CAL_TXT[st] || CAL_TXT.failed)[0];
+    var timing = st === 'quiet' || st === 'talk', live = calRun.mic;
+    calDlg.querySelector('.nmc-cal-left').hidden = !timing;
+    calDlg.querySelector('.nmc-cal-prog').hidden = !timing;
+    calDlg.querySelector('.nmc-cal-meter').hidden = !live;
+    calDlg.querySelector('.nmc-cal-sign').hidden = !live;
+    row.textContent = '';
+    if (st === 'intro') { row.appendChild(calBtn('Begin', 'nmc-cal-go', function () { calBegin(); })); row.appendChild(calBtn('Cancel', 'nmc-cal-x', function () { closeCal(true); })); }
+    else if (st === 'ready') { row.appendChild(calBtn('We are talking now', 'nmc-cal-go', function () { calRecord('talk'); })); row.appendChild(calBtn('Cancel', 'nmc-cal-x', function () { closeCal(true); })); }
+    else if (st === 'done') row.appendChild(calBtn('Done', 'nmc-cal-go', function () { closeCal(true); }));
+    else if (st === 'retry' || st === 'denied' || st === 'missing' || st === 'failed') { row.appendChild(calBtn('Try again', 'nmc-cal-go', function () { calRun.step = 'intro'; drawCal(); })); row.appendChild(calBtn('Cancel', 'nmc-cal-x', function () { closeCal(true); })); }
+    else row.appendChild(calBtn('Cancel', 'nmc-cal-x', function () { closeCal(true); }));
+    var go = row.querySelector('.nmc-cal-go') || row.querySelector('button');
+    if (go) try { go.focus({ preventScroll: true }); } catch (e) {}
+    calTickUi();
+  }
+  function calBegin() {
+    if (!calRun || calRun.busy) return;
+    calRun.busy = true;
+    var run = calRun;
+    loadAudio().then(function () {
+      var QA = window.QAudio, s = qwSet();
+      return QA.startMic(s.deviceId || undefined).catch(function (e) { if (s.deviceId && e && e.code === 'missing') return QA.startMic(); throw e; });
+    }).then(function () {
+      if (calRun !== run) { if (!listeningNow() && window.QAudio) window.QAudio.stop(); return; }   /* cancelled while the browser was asking */
+      run.busy = false; run.mic = true; calRecord('quiet'); calLoop();
+    }, function (e) {
+      if (calRun !== run) return;
+      run.busy = false;
+      var n = e && e.name, c = e && e.code;
+      run.step = (n === 'NotAllowedError' || n === 'SecurityError' || c === 'denied') ? 'denied' : (n === 'NotFoundError' || n === 'OverconstrainedError' || c === 'missing') ? 'missing' : 'failed';
+      drawCal();
+    });
+  }
+  function calRecord(which) { if (!calRun) return; calRun.step = which; calRun[which] = []; calRun.t0 = performance.now(); drawCal(); }
+  function calMicOff() { if (calRun && calRun.mic) { calRun.mic = false; if (!listeningNow() && window.QAudio) window.QAudio.stop(); } }
+  function calLoop() {
+    if (!calRun || calRun.raf) return;
+    var run = calRun;
+    function frame(now) {
+      run.raf = 0; if (calRun !== run || !run.mic) return;
+      var dt = run.last ? Math.min(0.25, (now - run.last) / 1000) : 1 / 60; run.last = now;
+      var QA = window.QAudio; if (QA) QA.sample(dt);
+      if (run.step === 'quiet' || run.step === 'talk') {
+        if (QA) run[run.step].push(QA.rawDb);
+        if ((now - run.t0) / 1000 >= CAL_SECS) {
+          if (run.step === 'quiet') { run.step = 'ready'; drawCal(); }
+          else {
+            var quietDb = pctl(run.quiet, 0.9), talkDb = pctl(run.talk, 0.75);
+            calMicOff();
+            if (!isFinite(quietDb) || !isFinite(talkDb) || talkDb - quietDb < 6) run.step = 'retry';
+            else { saveCal({ quietDb: quietDb, talkDb: talkDb, at: Date.now() }); calOk = calibrated(); run.step = calOk ? 'done' : 'failed'; syncCard(); }
+            drawCal(); return;
+          }
+        }
+      }
+      calTickUi();
+      run.raf = requestAnimationFrame(frame);
+    }
+    run.raf = requestAnimationFrame(frame);
+  }
+  function calTickUi() {
+    if (!calDlg || !calRun) return;
+    var QA = window.QAudio, lv = calRun.mic && QA ? clamp(+QA.level || 0, 0, 100) : 0, now = performance.now();
+    var fill = calDlg.querySelector('.nmc-cal-fill'); if (fill) fill.style.width = lv.toFixed(1) + '%';
+    if (now - calRun.ariaAt > 400) { calRun.ariaAt = now; var m = calDlg.querySelector('.nmc-cal-meter'); if (m) m.setAttribute('aria-valuenow', String(Math.round(lv))); }
+    if (calRun.step === 'quiet' || calRun.step === 'talk') {
+      var el_ = (now - calRun.t0) / 1000, left = Math.max(0, Math.ceil(CAL_SECS - el_));
+      var lt = left === 1 ? '1 second left' : left + ' seconds left', l = calDlg.querySelector('.nmc-cal-left'); if (l && l.textContent !== lt) l.textContent = lt;
+      var pf = calDlg.querySelector('.nmc-cal-prog-fill'); if (pf) pf.style.width = Math.min(100, el_ / CAL_SECS * 100).toFixed(1) + '%';
+    }
+  }
+  function closeCal(focusBack) {
+    if (!calRun && !calDlg) return;
+    var run = calRun;
+    if (run && run.raf) cancelAnimationFrame(run.raf);
+    calMicOff(); calRun = null;
+    document.removeEventListener('visibilitychange', calHidden); window.removeEventListener('pagehide', calGone);
+    if (calBack) calBack.remove(); calBack = calDlg = null;
+    gateStart();
+    if (focusBack) { var b = card && card.querySelector('.nmc-calbtn'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   /* ---------- show / hide with listening ---------- */
   function listeningNow() { return !!(panel && !panel.hidden && panel.getAttribute('data-listening') === 'true'); }
-  function wantShown() { return !!(finale || (listeningNow() && calOk)); }   /* a mid-finale mic stop keeps him on until the fade finishes */
+  function wantShown() { return !!(finale || listeningNow()); }   /* a mid-finale mic stop keeps him on until the fade finishes */
   function stopFinaleLoop() { if (finRaf) { cancelAnimationFrame(finRaf); finRaf = 0; } }
   function kickFinaleLoop() {   /* the core stops its loop when the panel is closed; keep the finale going ourselves */
     if (finRaf || !finale || !layer) return;
@@ -214,6 +374,7 @@
   }
   function sync() {
     if (!layer || !panel) return;
+    if (calDlg && (panel.hidden || listeningNow())) closeCal(false);
     if (panel.parentNode && layer.parentNode !== panel.parentNode) {   /* Present mode: the core moved the panel into a full screen element, follow it */
       var a = document.activeElement, had = a && layer.contains(a);
       panel.parentNode.appendChild(layer);
@@ -326,8 +487,7 @@
       climb: 'Nice and quiet. The climber is going up.',
       rest: 'Nice and quiet. The climber is resting on a ledge.',
       down: 'A bit loud. The climber is climbing down carefully.',
-      top: 'Quiet all the way. The climber made it to the top!',
-      cal: 'Calibrate the microphone in Quiet Time first.'
+      top: 'Quiet all the way. The climber made it to the top!'
     },
     mount: function (box, api) {
       A = api; loadCss();
@@ -345,7 +505,6 @@
       stopFinaleLoop();   /* the core is driving this frame */
       var dt = Math.min(s.dt || 0, 0.25), rm = !!s.reduced;
       if (s.t - calAt > 2 || calAt === 0) { calAt = s.t || 0.001; var c = calibrated(); if (c !== calOk) { calOk = c; syncCard(); } gateStart(); }
-      if (s.listening && !calOk) { A.say('cal'); coreStop(); return; }
       sync();
       if (finale) { runFinale(dt, rm); A.say('top'); setPill(); if (!finale) { sync(); syncCard(); wasListening = !!(s.listening); } return; }   /* mic may already be off: finish, then hide */
       if (!showing) { syncCard(); wasListening = false; return; }
@@ -369,6 +528,7 @@
       setPill();
     },
     unmount: function () {
+      closeCal(false);
       stopFinaleLoop(); finale = null;
       if (obs) { obs.disconnect(); obs = null; }
       document.removeEventListener('pointerdown', outside, true);
@@ -381,7 +541,7 @@
     stats: function () {
       var n = document.querySelectorAll('[id="' + ID + '"]').length;
       return { climbPct: Math.round(clamp(q / TOP_S, 0, 1) * 1000) / 10, climbQ: Math.round(q * 10) / 10, climbHold: hold, climbHolds: nHolds(), climbFrame: frameName, climbY: Math.round(yNow * 10) / 10,
-        climbSide: side, climbShowing: showing, climbFinale: finale ? Math.round(finale.t) : -1, climbAnim: anim ? (anim.dir < 0 ? 'up' : 'down') : '', climbLoud: mine, climbCal: calOk, climbers: n };
+        climbSide: side, climbShowing: showing, climbFinale: finale ? Math.round(finale.t) : -1, climbAnim: anim ? (anim.dir < 0 ? 'up' : 'down') : '', climbLoud: mine, climbCal: calOk, climbCalStep: calRun ? calRun.step : '', climbers: n };
     }
   });
   /* tests and the console can nudge progress (never audio) */
