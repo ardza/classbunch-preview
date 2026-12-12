@@ -1,3 +1,5 @@
+// Flex, 2026-12-12: renderSwitcher makes the #dashTop row itself (shared ensureDashTop), so layout chips show on pages without #dashTop
+// Flex, 2026-12-12: Drawing board caps (50 KB per drawing, 150 KB per dashboard): a full one takes no new lines, shows a note, erases nothing; rebased onto main 308078b with inline weather using the high label
 /* ClassBunch classroom dashboard: a customizable widget board.
    Plain JavaScript, no libraries. Typed content is saved in localStorage, and to the teacher's account when signed in so it can follow them.
    Optional network requests: the weather widget (js/weather.js) and the school lunch widget (js/lunch.js). */
@@ -29,15 +31,24 @@
 
   /* ---------- widget types (the library) ---------- */
   var NOTE_COLORS = ['yellow', 'mint', 'pink', 'blue'];
+  /* Today's focus: most characters the editor takes, and its text sizes (auto = as big as fits; the default, not stored) */
+  /* Drawing board sizes and colors (see BUILD.sketch); here because the saved board is cleaned (sketchClean) when it is first read */
+  var SKETCH_W = 1000, SKETCH_H = 625, SKETCH_MAX_BYTES = 50000, SKETCH_BOARD_MAX_BYTES = 150000, SKETCH_MAX_STROKES = 400, SKETCH_MAX_PTS = 600, SKETCH_MIN_STEP = 4;
+  /* c: 0 is the eraser (it paints the board color), 1-4 the pens */
+  var SKETCH_COLORS = [{ name: 'Eraser', css: '#ffffff' }, { name: 'Black', css: '#1d2433' }, { name: 'Red', css: '#d23c3c' }, { name: 'Blue', css: '#2463c9' }, { name: 'Green', css: '#23874a' }];
+  var SKETCH_PEN = 7, SKETCH_ERASER = 34;
+  var FOCUS_MAX = 200, FOCUS_SIZES = ['auto', 's', 'm', 'l'], FOCUS_SIZE_NAMES = { auto: 'Auto', s: 'Small', m: 'Medium', l: 'Large' };
   var TYPES = {
     header: { title: 'Date & clock', icon: '🕘', desc: 'Big live date, 12-hour clock and a greeting.', single: true, sizes: ['l'], size: 'l', editable: false, init: function () { return {}; } },
     focus: { title: "Today's focus", icon: '🎯', desc: 'One big sentence: what we are learning or doing today.', single: true, size: 'm', editable: true, init: function () { return { text: '' }; } },
     agenda: { title: "Today's schedule", icon: '📋', desc: 'An editable list of the day, with checkboxes.', single: true, size: 's', editable: true, init: function () { return { items: [] }; }, item: { agenda: { id: '', time: '', text: '', done: false } } },
     timer: { title: 'Timer', icon: '⏱️', desc: 'Countdown timer with presets and a chime.', single: true, size: 's', editable: false, init: function () { return { mins: 5, sound: true, endAt: 0, rem: 300000, running: false, done: false }; } },
     countdown: { title: 'Countdown', icon: '🎒', desc: 'Pick which countdowns to show: last day of school, next break, any break or day off, or your own dates.', single: true, size: 'm', editable: true, init: function () { return { items: ['last', 'next'] }; } },
-    weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
+    /* weather is no longer a card: its entry in the layout means "show the small weather next to the greeting" (see placeWeather) */
+    weather: { title: "Today's weather", icon: '⛅', desc: 'A small weather line next to the greeting: an icon, the temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
     lunch: { title: "Today's Lunch", icon: '🍽️', desc: 'Today’s elementary school lunch menu for the selected school district.', single: true, size: 's', editable: false, init: function () { return {}; } },
     notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', single: true, size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
+    sketch: { title: 'Drawing board', icon: '🖍️', desc: 'A little board to draw on with a finger, pen or mouse: a few colors, an eraser and Clear. The drawing stays with your dashboard.', single: true, size: 'm', editable: false, init: function () { return { s: [] }; } },
     jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
     quiet: { title: 'Quiet Time', icon: '🤫', desc: 'Link card to the Quiet Time noise monitor.', single: true, size: 's', editable: false, init: function () { return {}; } },
     pages: { title: 'My pages', icon: '🔗', desc: 'Links to the pages on this site.', single: true, size: 's', editable: false, init: function () { return {}; } }
@@ -56,6 +67,7 @@
      Built-in shortcuts keep their old card types (tool-*) and empty data, so boards saved before this change load as they are.
      A renamed built-in keeps its type and stores { name }; her own link is type 'link' with { name, url }. */
   var SHORTCUT_TYPES = TOOL_WIDGETS.map(function (w) { return w[0]; });
+  var SKETCH_SWITCH = 'widget-sketch';
   var LINK_SWITCH = 'widget-link', SC_NAME_MAX = 40, SC_URL_MAX = 500;
   function isShortcut(type) { return type === 'link' || SHORTCUT_TYPES.indexOf(type) >= 0; }
   function cleanName(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SC_NAME_MAX); }
@@ -87,7 +99,15 @@
     if (window.MAFeatures && typeof MAFeatures.locked === 'function' && MAFeatures.locked(LINK_SWITCH)) return false;
     return true;
   }
-  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'lunch', 'notes', 'jobs', 'quiet', 'pages', 'shortcut'];
+  /* the Drawing board is its own console switch (widget-sketch, starts Free and Off). Off, Coming soon, locked, or no switch scripts at all:
+     no card on the board and no row in the add list (a saved drawing is kept, untouched, in case the switch comes back on). Tiers come from the console. */
+  function sketchOn() {
+    var S = window.MASwitches; if (!S || typeof S.isOff !== 'function') return false;
+    if (S.isOff(SKETCH_SWITCH) || (typeof S.isSoon === 'function' && S.isSoon(SKETCH_SWITCH))) return false;
+    if (window.MAFeatures && typeof MAFeatures.locked === 'function' && MAFeatures.locked(SKETCH_SWITCH)) return false;
+    return true;
+  }
+  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'lunch', 'notes', 'jobs', 'sketch', 'quiet', 'pages', 'shortcut'];
   /* Fresh teacher dashboard (nothing saved on this device yet): Date & clock header, then Message board, Timer, Today's schedule, Today's weather. */
   var DEFAULT_LAYOUT = [['header'], ['notes', 'm'], ['timer', 's'], ['agenda', 's'], ['weather', 's']];
   /* Homepage preview: the same dashboard as a signed-out visitor sees it (the site's landing page sits on top until sign-in). Exactly these four, in this order,
@@ -109,6 +129,7 @@
     if (type === 'link') { var cu = checkUrl(d.url), ln = cleanName(d.name); if (!ln && cu.url) ln = new URL(cu.url).hostname.replace(/^www\./, '').slice(0, SC_NAME_MAX); return { name: ln, url: cu.url || '' }; }
     if (SHORTCUT_TYPES.indexOf(type) >= 0) { var nm = cleanName(d.name); return nm ? { name: nm } : {}; }   // built-in shortcut: empty, or only her own name for it
     if (type === 'countdown') return { items: C.cleanRefs(d.items) };
+    if (type === 'sketch') return { s: sketchClean(d.s) };
     if (type === 'jobs' && typeof d.helper === 'string') {   // first preview: a fixed "Helper of the day" row above the jobs; it is now just the first job
       var js = Array.isArray(d.jobs) ? d.jobs.slice() : [];
       d = { jobs: [{ id: 'helper-day', name: 'Helper of the day', who: d.helper.slice(0, 40) }].concat(js) };
@@ -121,6 +142,7 @@
     });
     if (type === 'timer') { out.mins = Math.max(1, Math.min(180, Math.round(out.mins) || 5)); if (out.rem > out.mins * 60000 || out.rem < 0) out.rem = out.mins * 60000; }
     if (type === 'notes') out.notes.forEach(function (n) { if (NOTE_COLORS.indexOf(n.color) < 0) n.color = 'yellow'; });
+    if (type === 'focus' && FOCUS_SIZES.indexOf(d.fs) > 0) out.fs = d.fs;   // text size: small / medium / large saved; auto (the default) is not stored
     return out;
   }
   /* Console switches (Premium / Off) for editing: a person who is locked out, or a switch that is Off, cannot change things.
@@ -141,6 +163,7 @@
       if (o.type === 'link' && (!o.d.url || !o.d.name)) return;   // her own link with no usable web address is dropped, never shown
       out.push(o);
     });
+    sketchBoardTrim(out);
     return out;
   }
   function defaultState() { return { v: 2, layout: DEFAULT_LAYOUT.map(function (t) { return mk(t[0], t[1]); }), roster: [], used: [], last: '', noRepeat: true }; }
@@ -483,7 +506,11 @@
     var hd = $('.card[data-id="' + id + '"] .drag-handle'); if (hd) hd.focus();
     announce(titleOf(it) + ' moved to position ' + (to + 1) + ' of ' + state.layout.length);
   }
-  function moveBy(id, d) { var i = state.layout.indexOf(inst(id)); if (i >= 0) moveTo(id, i + d); }
+  function moveBy(id, d) {   // steps over entries with no card on screen (inline weather, a switched-off widget), so every press visibly moves the card
+    var i = state.layout.indexOf(inst(id)); if (i < 0) return; var j = i + d;
+    while (state.layout[j] && !$('.card[data-id="' + state.layout[j].id + '"]', grid)) j += d;   // no card on screen: inline weather, a switched-off widget
+    moveTo(id, j);
+  }
   function setSize(id, z) {
     if (blk('edit-dashboard-layout', true)) return;
     var it = inst(id); if (!it || (it.size === z && !it.w && !it.h)) return; it.size = z; delete it.w; delete it.h; save();
@@ -561,6 +588,7 @@
   }
   function addType(type, data) {
     if (blk('edit-dashboard-layout', true)) return;
+    if (type === 'sketch' && !sketchOn()) return;
     var T = TYPES[type]; if (T.single && state.layout.some(function (x) { return x.type === type; })) return;
     var it = mk(type), pos = type === 'header' ? 0 : state.layout.length;
     if (type === 'countdown' && state.layout.some(function (x) { return x.type === 'countdown'; })) { it.d.items = []; editing[it.id] = !blk('edit-widget-countdown', false); }   // a second countdown card starts by asking what to count down to
@@ -574,7 +602,7 @@
   function startDrag(e, cardEl, it) {
     if (e.button != null && e.button !== 0) return; e.preventDefault();
     var handle = e.currentTarget, rect = cardEl.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
-    var before = state.layout.map(function (x) { return x.id; }), cancelled = false;
+    var before = $$('.card', grid).map(function (c) { return c.getAttribute('data-id'); }), cancelled = false;   // the cards on screen (no inline weather, no switched-off card)
     try { handle.setPointerCapture(e.pointerId); } catch (x) {}   // keeps touch/mouse events flowing; listeners are on document because moving the card in the DOM drops capture
     var ghost = cardEl.cloneNode(true); $$('[id]', ghost).forEach(function (n) { n.removeAttribute('id'); });
     ghost.classList.add('drag-ghost'); ghost.style.cssText = 'position:fixed;left:' + rect.left + 'px;top:' + rect.top + 'px;width:' + rect.width + 'px;height:' + rect.height + 'px;margin:0;z-index:90;pointer-events:none;';
@@ -605,8 +633,8 @@
       cancelAnimationFrame(raf); ghost.remove(); cardEl.classList.remove('drag-source'); document.body.classList.remove('dragging');
       var order = $$('.card', grid).map(function (c) { return c.getAttribute('data-id'); });
       if (cancelled || ev.type === 'pointercancel') order = before;
-      if (order.join() !== state.layout.map(function (x) { return x.id; }).join()) {
-        state.layout = order.map(inst).filter(Boolean); save(); renderGrid();
+      if (order.join() !== before.join()) {
+        state.layout = order.map(inst).filter(Boolean).concat(state.layout.filter(function (x) { return before.indexOf(x.id) < 0; })); save(); renderGrid();   // entries with no card on screen (inline weather, a switched-off widget) are kept
         var hd = $('.card[data-id="' + it.id + '"] .drag-handle'); if (hd) hd.focus({ preventScroll: true });
         announce(titleOf(it) + ' moved to position ' + (order.indexOf(it.id) + 1) + ' of ' + order.length);
       } else renderGrid();
@@ -620,16 +648,58 @@
   var BUILD = {};
   BUILD.header = function (it) {
     return card(it, h('div', { class: 'hero' },
-      h('div', { class: 'hero-text' }, h('p', { class: 'greeting', id: 'greeting', text: 'Hello, class!' }), h('p', { class: 'date', id: 'dateLine' }, h('span', { class: 'weekday', id: 'weekday' }), ' ', h('span', { id: 'dateRest' }))),
+      h('div', { class: 'hero-text' }, h('div', { class: 'greet-row' }, h('p', { class: 'greeting', id: 'greeting', text: 'Hello, class!' })), h('p', { class: 'date', id: 'dateLine' }, h('span', { class: 'weekday', id: 'weekday' }), ' ', h('span', { id: 'dateRest' }))),
       h('div', { class: 'clock-wrap' }, h('div', { class: 'clock', role: 'timer', 'aria-label': 'Current time' }, h('span', { class: 'clock-hm', id: 'clockHM', text: '--:--' }), h('span', { class: 'clock-side' }, h('span', { class: 'clock-ampm', id: 'clockAP' }), h('span', { class: 'clock-sec', id: 'clockSec' }))))));
   };
 
+  /* Today's focus always fits, with no scrolling, in normal view and in Present mode: the text shrinks to fit its box (never below 16px) as
+     you type. Text size: Auto (the default, as big as fits) or Small / Medium / Large (that size, or smaller if it would not fit). Still too
+     long at 16px: the editor holds at most FOCUS_MAX characters and the view ends the last line that fits with "…" (full text in its title). */
   BUILD.focus = function (it) {
-    var body = h('div', { class: 'body' });
-    if (editing[it.id]) body.appendChild(ta("Today's focus or objective", it.d.text, function (v) { it.d.text = v; }, 'edit-first big-text', 'What are we learning or doing today?'));
-    else body.appendChild(it.d.text.trim() ? h('p', { class: 'focus-text', text: it.d.text }) : empty("Press ✎ to write today's focus or objective."));
+    var body = h('div', { class: 'body' }), fs = it.d.fs || 'auto';
+    if (editing[it.id]) {
+      var t = ta("Today's focus or objective", it.d.text, function (v) { it.d.text = v; fitFocusEl(t, t, fs); }, 'edit-first big-text focus-input', 'What are we learning or doing today?');
+      t.setAttribute('maxlength', String(FOCUS_MAX)); t.setAttribute('data-fs', fs);
+      var grp = h('div', { class: 'focus-size', role: 'group', 'aria-label': 'Text size for Today\'s focus' }, h('span', { class: 'focus-size-label', 'aria-hidden': 'true', text: 'Text size' }));
+      FOCUS_SIZES.forEach(function (z) {
+        grp.appendChild(h('button', { type: 'button', class: 'focus-size-btn', 'data-fs': z, 'aria-pressed': z === fs ? 'true' : 'false', text: FOCUS_SIZE_NAMES[z], onclick: function () {
+          fs = z; if (z === 'auto') delete it.d.fs; else it.d.fs = z; save();
+          $$('.focus-size-btn', grp).forEach(function (bt) { bt.setAttribute('aria-pressed', bt.getAttribute('data-fs') === z ? 'true' : 'false'); });
+          t.setAttribute('data-fs', z); fitFocusEl(t, t, z); announce('Text size ' + FOCUS_SIZE_NAMES[z].toLowerCase());
+        } }));
+      });
+      body.append(t, grp);
+    } else if (it.d.text.trim()) {
+      body.appendChild(h('div', { class: 'focus-box', 'data-fs': fs }, h('p', { class: 'focus-text', text: it.d.text })));
+    } else body.appendChild(empty("Press ✎ to write today's focus or objective."));
     return card(it, body);
   };
+  var FOCUS_CAP = { auto: 3.2, l: 2.4, m: 1.8, s: 1.3 }, FOCUS_CAP_PRESENT = { auto: 4.4, l: 3.2, m: 2.4, s: 1.6 };   // the biggest each size may be, in rem
+  /* el: the text (p or textarea); box: what must not overflow (its max-height / height is set in css/site.css) */
+  function fitFocusEl(el, box, fs) {
+    if (!el || !box || !el.isConnected) return;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, caps = present ? FOCUS_CAP_PRESENT : FOCUS_CAP;
+    var hi = Math.max(16, (caps[fs] || caps.auto) * rem), lo = 16;
+    el.classList.remove('focus-clamped'); el.style.webkitLineClamp = ''; el.removeAttribute('title');
+    function fits() { return box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1; }
+    function set(px) { el.style.fontSize = px.toFixed(1) + 'px'; }
+    set(hi); if (fits()) return;
+    set(lo);
+    if (!fits()) {
+      if (el.tagName === 'TEXTAREA') return;   // the editor: FOCUS_MAX keeps this from happening; it never cuts what she typed
+      var lh = parseFloat(getComputedStyle(el).lineHeight) || lo * 1.2, lines = Math.max(1, Math.floor((box.clientHeight + 1) / lh));
+      el.classList.add('focus-clamped'); el.style.webkitLineClamp = String(lines); el.title = el.textContent;
+      return;
+    }
+    for (var i = 0; i < 9; i++) { var mid = (lo + hi) / 2; set(mid); if (fits()) lo = mid; else hi = mid; }
+    set(lo);
+  }
+  function fitFocusAll() {
+    if (!grid) return;
+    $$('.card-focus .focus-box', grid).forEach(function (bx) { fitFocusEl($('.focus-text', bx), bx, bx.getAttribute('data-fs') || 'auto'); });
+    $$('.card-focus .focus-input', grid).forEach(function (t) { fitFocusEl(t, t, t.getAttribute('data-fs') || 'auto'); });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitFocusAll(); });
 
   BUILD.agenda = function (it) {
     var body = h('div', { class: 'body' }), items = it.d.items, ed = !!editing[it.id], list = h('ul', { class: 'agenda' });
@@ -766,6 +836,156 @@
     return card(it, body);
   };
 
+  /* ---------- Drawing board (widget-sketch), a lite whiteboard ----------
+     Saved INSIDE the card's own state in ma:dashboard:v2 (no new storage or sync key) as stroke data, never as an image:
+       d.s = [ { c: color number, w: width, p: [x, y, x, y, ...] }, ... ]
+     x is 0-1000 and y is 0-625 (a 16:10 board), whole numbers, so a drawing looks the same at any card size. Points closer than 4 units are
+     skipped while drawing (simplified). Size caps, on this device: one drawing may use at most SKETCH_MAX_BYTES (about 50 KB as JSON), and all
+     the Drawing boards on the dashboard together at most SKETCH_BOARD_MAX_BYTES (about 150 KB). A full drawing or a full dashboard takes no new
+     lines (the line just drawn is not kept) and a short note says how to make room; nothing already drawn is ever removed to make space.
+     On load every stroke is checked (shape, types, ranges) and anything wrong is left out, so a bad or oversized saved board (made by hand,
+     not by drawing here) is trimmed to the per-drawing cap and can never break the dashboard. */
+  /* (the SKETCH_* sizes and colors are set near the top, before the saved board is read) */
+  var sketchOnNow = null, sketchTool = {};   // sketchTool[card id] = chosen color number (not saved)
+  function sketchBytes(strokes) { try { return JSON.stringify(strokes).length; } catch (e) { return Infinity; } }
+  function sketchCap(strokes) {   // drop the oldest strokes until the drawing fits; returns how many were dropped
+    var n = 0; while (strokes.length && (strokes.length > SKETCH_MAX_STROKES || sketchBytes(strokes) > SKETCH_MAX_BYTES)) { strokes.shift(); n++; }
+    return n;
+  }
+  /* the line about to be added: too big for this drawing ('card') or for all the drawings on the dashboard together ('board')? */
+  function sketchFull(D, extra) {
+    var add = extra ? sketchBytes(extra) + 1 : 0;
+    if (D.s.length >= SKETCH_MAX_STROKES || sketchBytes(D.s) + add > SKETCH_MAX_BYTES) return 'card';
+    var total = add + sketchBytes(D.s);
+    (state.layout || []).forEach(function (x) { if (x && x.type === 'sketch' && x.d && x.d !== D && Array.isArray(x.d.s)) total += sketchBytes(x.d.s); });
+    return total > SKETCH_BOARD_MAX_BYTES ? 'board' : '';
+  }
+  var SKETCH_FULL_MSG = { card: 'This drawing is full. Undo or clear some lines to keep drawing.', board: 'This board is full of drawings. Clear one to keep drawing.' };
+  /* load time only: a board made by hand (or an old copy) with Drawing boards that together are past SKETCH_BOARD_MAX_BYTES is trimmed to fit, card by card
+     in order, oldest strokes first, so the dashboard still opens and stays small. Drawing here can never get there: a full dashboard takes no new lines. */
+  function sketchBoardTrim(layout) {
+    var left = SKETCH_BOARD_MAX_BYTES;
+    layout.forEach(function (x) {
+      if (!x || x.type !== 'sketch' || !x.d || !Array.isArray(x.d.s)) return;
+      while (x.d.s.length && sketchBytes(x.d.s) > left) x.d.s.shift();
+      left -= x.d.s.length ? sketchBytes(x.d.s) : 0;
+    });
+  }
+  /* bytes the OTHER Drawing boards on the dashboard use (this card's own are checked separately) */
+  function sketchOthersBytes(it) {
+    var n = 0; (state.layout || []).forEach(function (x) { if (x && x !== it && x.type === 'sketch' && x.d && Array.isArray(x.d.s)) n += sketchBytes(x.d.s); });
+    return n;
+  }
+  function sketchClean(arr) {
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length && i < SKETCH_MAX_STROKES * 2; i++) {
+      var st = arr[i]; if (!st || typeof st !== 'object' || Array.isArray(st)) continue;
+      var c = st.c, w = st.w, p = st.p;
+      if (typeof c !== 'number' || c !== Math.floor(c) || c < 0 || c >= SKETCH_COLORS.length) continue;
+      if (typeof w !== 'number' || !isFinite(w) || w < 1 || w > 80) continue;
+      if (!Array.isArray(p) || p.length < 2 || p.length % 2 || p.length > SKETCH_MAX_PTS * 2) continue;
+      var pts = [], okp = true;
+      for (var k = 0; k < p.length; k += 2) {
+        var x = p[k], y = p[k + 1];
+        if (typeof x !== 'number' || typeof y !== 'number' || !isFinite(x) || !isFinite(y)) { okp = false; break; }
+        pts.push(Math.max(0, Math.min(SKETCH_W, Math.round(x))), Math.max(0, Math.min(SKETCH_H, Math.round(y))));
+      }
+      if (okp) out.push({ c: c, w: Math.round(w), p: pts });
+    }
+    sketchCap(out);
+    return out;
+  }
+  function sketchDraw(cv, strokes, live) {
+    var dpr = window.devicePixelRatio || 1, cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return;
+    if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+    var g = cv.getContext('2d'); if (!g) return;
+    var sc = Math.min(cw / SKETCH_W, ch / SKETCH_H), ox = (cw - SKETCH_W * sc) / 2, oy = (ch - SKETCH_H * sc) / 2;
+    cv._map = { sc: sc, ox: ox, oy: oy };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+    g.fillStyle = '#ffffff'; g.fillRect(ox, oy, SKETCH_W * sc, SKETCH_H * sc);
+    g.save(); g.beginPath(); g.rect(ox, oy, SKETCH_W * sc, SKETCH_H * sc); g.clip();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    (live ? strokes.concat([live]) : strokes).forEach(function (st) {
+      var p = st.p; g.strokeStyle = SKETCH_COLORS[st.c].css; g.lineWidth = st.w * sc; g.beginPath(); g.moveTo(ox + p[0] * sc, oy + p[1] * sc);
+      if (p.length === 2) g.lineTo(ox + p[0] * sc + 0.01, oy + p[1] * sc);   // a single tap: a dot
+      for (var k = 2; k < p.length; k += 2) g.lineTo(ox + p[k] * sc, oy + p[k + 1] * sc);
+      g.stroke();
+    });
+    g.restore();
+  }
+  function sketchRedrawAll() { $$('.card-sketch .sketch-canvas', grid).forEach(function (cv) { var it = inst(cv.getAttribute('data-id')); if (it) sketchDraw(cv, it.d.s); }); }
+  BUILD.sketch = function (it) {
+    var D = it.d, body = h('div', { class: 'body sketch-body' });
+    if (sketchTool[it.id] === undefined) sketchTool[it.id] = 1;
+    var msg = h('p', { class: 'sketch-msg', role: 'status', 'aria-live': 'polite' });
+    var tools = h('div', { class: 'sketch-tools', role: 'group', 'aria-label': 'Drawing tools' });
+    function pick(c) { sketchTool[it.id] = c; $$('.sketch-tool', tools).forEach(function (b) { var on = +b.getAttribute('data-c') === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+    SKETCH_COLORS.forEach(function (col, c) {
+      if (!c) return;
+      tools.appendChild(h('button', { type: 'button', class: 'sketch-tool sketch-pen', 'data-c': String(c), 'aria-label': col.name + ' pen', title: col.name + ' pen', 'aria-pressed': 'false', onclick: function () { pick(c); } }, h('span', { class: 'sketch-dot', 'aria-hidden': 'true', style: 'background:' + col.css })));
+    });
+    tools.appendChild(h('button', { type: 'button', class: 'sketch-tool sketch-eraser', 'data-c': '0', 'aria-label': 'Eraser', title: 'Eraser', 'aria-pressed': 'false', onclick: function () { pick(0); } }, h('span', { 'aria-hidden': 'true', text: '🧽' }), h('span', { class: 'sketch-tool-txt', text: 'Eraser' })));
+    tools.appendChild(h('button', { type: 'button', class: 'sketch-act sketch-undo', 'aria-label': 'Undo the last line', title: 'Undo the last line', onclick: function () {
+      if (!D.s.length) { msg.textContent = 'Nothing to undo yet.'; return; }
+      D.s.pop(); save(); sketchDraw(cv, D.s); msg.textContent = '';
+    } }, h('span', { 'aria-hidden': 'true', text: '↶' }), h('span', { class: 'sketch-tool-txt', text: 'Undo' })));
+    /* Clear needs two taps (the first one asks "Tap again to clear" for 3 seconds), and the toast still offers Undo */
+    var armed = null, clr = h('button', { type: 'button', class: 'sketch-act sketch-clear', text: 'Clear', onclick: function () {
+      if (!D.s.length) { msg.textContent = 'The board is already clean.'; return; }
+      if (!armed) { clr.textContent = 'Tap again to clear'; clr.classList.add('armed'); armed = setTimeout(disarm, 3000); return; }
+      disarm(); var was = D.s.slice(); D.s = []; save(); sketchDraw(cv, D.s); msg.textContent = '';
+      announce('Board cleared'); toast('Board cleared.', function () {
+        if (sketchOthersBytes(it) + sketchBytes(was) > SKETCH_BOARD_MAX_BYTES) { msg.textContent = SKETCH_FULL_MSG.board; return; }   // the other drawings took the room meanwhile: nothing is overwritten
+        D.s = was; save(); sketchRedrawAll();
+      });
+    } });
+    function disarm() { clearTimeout(armed); armed = null; clr.textContent = 'Clear'; clr.classList.remove('armed'); }
+    tools.appendChild(clr);
+    var cv = h('canvas', { class: 'sketch-canvas', 'data-id': it.id, role: 'img', 'aria-label': 'Drawing board. Draw with a finger, a pen or the mouse.' });
+    var live = null, pid = null, capped = '';   // capped: set while a line stops growing because the drawing or the dashboard is full
+    function at(e) {
+      var r = cv.getBoundingClientRect(), m = cv._map || { sc: 1, ox: 0, oy: 0 };
+      return [Math.max(0, Math.min(SKETCH_W, Math.round((e.clientX - r.left - cv.clientLeft - m.ox) / m.sc))), Math.max(0, Math.min(SKETCH_H, Math.round((e.clientY - r.top - cv.clientTop - m.oy) / m.sc)))];
+    }
+    function finish() {
+      if (!live) return;
+      var full = sketchFull(D, live);
+      if (full) { live = null; msg.textContent = SKETCH_FULL_MSG[full]; sketchDraw(cv, D.s); return; }   // full: the new line is not kept, nothing drawn before is touched
+      D.s.push(live); live = null; msg.textContent = capped ? SKETCH_FULL_MSG[capped] : '';
+      save(); sketchDraw(cv, D.s);
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button > 0) return;
+      e.preventDefault(); if (live) finish();
+      capped = ''; var full = sketchFull(D); if (full) { msg.textContent = SKETCH_FULL_MSG[full]; return; }   // no room: do not start a line
+      pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { /* older browsers */ }
+      var c = sketchTool[it.id] || 0, pt = at(e); live = { c: c, w: c ? SKETCH_PEN : SKETCH_ERASER, p: pt }; sketchDraw(cv, D.s, live);
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!live || e.pointerId !== pid) return; e.preventDefault();
+      var evs = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
+      evs.forEach(function (ev) {
+        if (!live || capped) return;   // a full drawing stops growing the line (what fit is kept; nothing older is removed)
+        var pt = at(ev), p = live.p, lx = p[p.length - 2], ly = p[p.length - 1];
+        if (Math.abs(pt[0] - lx) + Math.abs(pt[1] - ly) < SKETCH_MIN_STEP) return;
+        p.push(pt[0], pt[1]);
+        var fl = sketchFull(D, live); if (fl) { p.length -= 2; capped = fl; msg.textContent = SKETCH_FULL_MSG[fl]; return; }
+        if (p.length >= SKETCH_MAX_PTS * 2) { var c = live.c, w = live.w; finish(); var f2 = sketchFull(D); if (f2) { capped = f2; msg.textContent = SKETCH_FULL_MSG[f2]; return; } live = { c: c, w: w, p: pt.slice() }; }   // a very long line is saved in parts
+      });
+      sketchDraw(cv, D.s, live);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { cv.addEventListener(ev, function (e) { if (e.pointerId === pid) { pid = null; finish(); } }); });
+    body.append(tools, h('div', { class: 'sketch-wrap' }, cv), msg);
+    pick(sketchTool[it.id]);
+    var sec = card(it, body);
+    setTimeout(function () { sketchDraw(cv, D.s); }, 0);
+    return sec;
+  };
+  window.addEventListener('resize', function () { setTimeout(sketchRedrawAll, 150); });
+  /* the switch list arrives after the first draw (or the console changes it): show or hide the card and the add-list row */
+  setInterval(function () { if (sketchOnNow !== null && sketchOn() !== sketchOnNow && grid && !held) { renderGrid(); if (lib && !lib.hidden) renderLibrary(); } }, 700);
+
   /* class jobs: every job (the default "Helper of the day" too) can be renamed, removed or re-added */
   BUILD.jobs = function (it) {
     var D = it.d, body = h('div', { class: 'body' }), ed = !!editing[it.id];
@@ -894,10 +1114,70 @@
   window.addEventListener('storage', function (e) { if (e.key === 'ma:settings:v1') onDistrictChange(); });
 
   /* weather (optional outside request) */
-  BUILD.weather = function (it) {
-    var body = h('div', { class: 'body weather' }, h('p', { class: 'hint wx-loading', text: 'Loading weather…' }));
-    var c = card(it, body); setTimeout(function () { loadWeather(false); }, 0); return c;
-  };
+  /* Today's weather: no card any more. It shows as a small item to the right of the "Good morning…" greeting in the Date & clock header,
+     or, on a board without that header (the homepage preview), in the slim row above the board (#dashTop). The layout keeps its weather
+     entry, so saved boards and named layouts that had the old weather card keep weather (now inline) and leave no empty hole; a board
+     without it shows no weather and makes no weather request. Same data source and settings (js/weather.js). */
+  var WX_SWITCH = 'widget-weather', wxAllowedNow = null;
+  /* console switch widget-weather: 'off' (Off or Coming soon: hidden), 'locked' (not in this account's plan: a small Premium button, no
+     weather request), or 'on'. Tiers come from the console, never from here. */
+  function wxAllowed() {
+    var S = window.MASwitches;
+    if (S && typeof S.isOff === 'function' && (S.isOff(WX_SWITCH) || (typeof S.isSoon === 'function' && S.isSoon(WX_SWITCH)))) return 'off';
+    if (window.MAFeatures && typeof MAFeatures.locked === 'function' && MAFeatures.locked(WX_SWITCH)) return 'locked';
+    return 'on';
+  }
+  function wxEntry() { return state.layout.filter(function (x) { return x && x.type === 'weather'; })[0] || null; }
+  function syncDashTop() {
+    var top = $('#dashTop'); if (!top) return;
+    top.hidden = !Array.prototype.some.call(top.children, function (c) { return !c.hidden && c.childNodes.length > 0; });
+  }
+  /* the slim row above the board (#dashTop): the page may not carry it (the real index.html does not), so make it just before the board */
+  function ensureDashTop() {
+    var top = $('#dashTop');
+    if (!top && grid && grid.parentNode) { top = h('div', { class: 'dash-top', id: 'dashTop' }); top.hidden = true; grid.parentNode.insertBefore(top, grid); }
+    return top;
+  }
+  function placeWeather() {
+    var old = $('#wxInline'); if (old) old.remove();
+    wxAllowedNow = wxAllowed();
+    var it = !held && wxEntry(), top = $('#dashTop');
+    if (it) top = ensureDashTop();   // the page may not carry the row (older index.html): make it
+    if (it && wxAllowedNow !== 'off') {
+      var row = $('.card-header .greet-row', grid), host = row;
+      if (!host && top) { host = $('#dashTopWx', top); if (!host) { host = h('div', { class: 'dash-top-wx', id: 'dashTopWx' }); top.insertBefore(host, top.firstChild); } }
+      if (host) {
+        var el = h('div', { class: 'wx-inline' + (row ? '' : ' wx-inline-top'), id: 'wxInline', role: 'group', 'aria-label': "Today's weather", 'data-id': it.id }, h('div', { class: 'wxi-body' }, h('span', { class: 'wxi-loading', text: 'Loading weather…' })));
+        if (wxAllowedNow === 'locked') { $('.wxi-body', el).textContent = ''; $('.wxi-body', el).appendChild(h('button', { type: 'button', class: 'btn small ghost wxi-locked', onclick: function () { blk(WX_SWITCH, true); } }, h('span', { 'aria-hidden': 'true', text: '⛅ ' }), 'Weather (Premium)')); }
+        if (layoutEdit) el.appendChild(h('button', { type: 'button', class: 'btn small ghost wxi-remove', 'aria-label': "Remove Today's weather", title: "Remove Today's weather", onclick: function () { removeInst(it.id); } }, h('span', { 'aria-hidden': 'true', text: '✕' }), ' Remove'));
+        host.appendChild(el);
+        if (wxAllowedNow === 'on') setTimeout(function () { loadWeather(false); }, 0);
+      }
+    }
+    syncDashTop();
+  }
+  /* Chalkboard's original weather icons (images/weather/, see its README) for the weather kinds js/weather.js reports (NWS or Open-Meteo) */
+  var WX_ART = { sun: 'sunny', moon: 'night-clear', partly: 'partly-cloudy', cloud: 'cloudy', fog: 'fog', drizzle: 'rain', rain: 'rain', snow: 'snow', storm: 'storm' };
+  function wxArt(d) { if (d && /wind|breez|gust/i.test(d.label || '')) return 'windy'; return (d && WX_ART[d.icon]) || ''; }
+  function paintInlineWeather(res) {   // the same class names as the old card (wx-icon, wx-temp, wx-label, wx-high, wx-meta), sized small in css/site.css
+    var el = $('#wxInline'), body = el && $('.wxi-body', el); if (!body || $('.wxi-locked', body)) return;
+    body.textContent = ''; el.classList.toggle('wxi-is-fail', !(res && res.ok)); el.removeAttribute('title');
+    if (!res || !res.ok) {
+      body.append(h('span', { class: 'wx-fail', role: 'status', text: 'Weather unavailable' }), h('button', { type: 'button', class: 'btn small wxi-retry', text: 'Try again', onclick: function () { loadWeather(true); } }));
+      return;
+    }
+    var d = W.describe(res.code, res.isDay), ico = h('span', { class: 'wx-icon', 'data-icon': d.icon, 'aria-hidden': 'true' }), art = wxArt(d);
+    if (art) { ico.setAttribute('data-art', art); ico.appendChild(h('img', { src: 'images/weather/weather-' + art + '.svg', alt: '', width: '64', height: '64', decoding: 'async' })); }
+    else ico.innerHTML = W.svg(d.icon);   // no matching icon (e.g. partly cloudy at night): the built-in one
+    var t = Math.round(res.temp), hi = Math.round(res.high), when = W.PLACE.name + ' · ' + (res.stale ? 'last updated ' : 'updated ') + wxTime(res.at);
+    el.title = when;
+    body.append(ico,
+      h('span', { class: 'wx-temp', 'aria-label': 'Now ' + t + ' degrees Fahrenheit', text: t + '°F' }),
+      h('span', { class: 'wx-label', text: d.label }),
+      h('span', { class: 'wx-high', text: (typeof W.highLabel === 'function' ? W.highLabel(res) : 'Today’s high') + ' ' + hi + '°F' }),
+      h('span', { class: 'wx-meta sr', text: when }),
+      h('button', { type: 'button', class: 'icon-btn wx-refresh', 'aria-label': 'Refresh weather', title: 'Refresh weather', text: '⟳', onclick: function () { loadWeather(true); } }));
+  }
   function wxTime(ms) { var d = new Date(ms), hr = d.getHours(), mi = d.getMinutes(); return (hr % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'AM' : 'PM'); }
   function paintWeather(res) {
     $$('.card-weather .body', grid).forEach(function (body) {
@@ -915,13 +1195,14 @@
   }
   var wxBusy = false;
   function loadWeather(force) {
-    if (!$('.card-weather', grid) || wxBusy) return; wxBusy = true;
-    W.get({ force: force }).then(function (r) { wxBusy = false; paintWeather(r); });
+    var wi = $('#wxInline'), wiOn = !!wi && !$('.wxi-locked', wi);
+    if ((!$('.card-weather', grid) && !wiOn) || wxBusy) return; wxBusy = true;
+    W.get({ force: force }).then(function (r) { wxBusy = false; paintWeather(r); paintInlineWeather(r); });
   }
-  function maybeRefreshWeather() { if ($('.card-weather', grid) && W.cachedAge() >= W.TTL) loadWeather(false); }
+  function maybeRefreshWeather() { if (($('.card-weather', grid) || (wxAllowedNow === 'on' && $('#wxInline'))) && W.cachedAge() >= W.TTL) loadWeather(false); }
 
   function build(it) { return BUILD[it.type](it); }
-  function afterRender() { tickClock(); updateTimers(); fitSoon(); if (layoutEdit) renderLayouts(); }
+  function afterRender() { tickClock(); updateTimers(); fitFocusAll(); fitSoon(); if (layoutEdit) renderLayouts(); else if (typeof renderSwitcher === 'function' && layoutsStore) renderSwitcher(); }
   /* Held placeholder: as tall as the teacher default board that replaces it, so the footer does not jump when the board appears. The heights are
      the measured board heights (weather loaded) at a few window widths AND heights (from 1000px wide the cards grow with the window height
      too), and the placeholder interpolates between them in both directions, so it changes smoothly (no step except the ones the real board
@@ -949,10 +1230,13 @@
     syncPreview();
     if (held) {   // calm placeholder while a remembered sign-in is checked: same height as the board, no cards, no layout jump
       grid.appendChild(h('div', { class: 'empty-board board-hold', role: 'status', 'aria-live': 'polite', style: 'min-height:' + holdMinHeight() + ';display:flex;align-items:center;justify-content:center' }, h('p', { text: 'Loading your dashboard…' })));
-      afterRender(); return;
+      placeWeather(); afterRender(); return;
     }
-    state.layout.forEach(function (it) { grid.appendChild(build(it)); });
-    if (!state.layout.length) grid.appendChild(h('div', { class: 'empty-board' }, h('p', { text: 'Your dashboard is empty.' }), h('button', { type: 'button', class: 'btn primary', text: 'Add widgets', onclick: function () { setLayoutEdit(true); $('#addBtn').click(); } })));
+    sketchOnNow = sketchOn();
+    var cards = state.layout.filter(function (it) { return it.type !== 'weather' && (it.type !== 'sketch' || sketchOnNow); });   // weather shows inline (placeWeather), never as a card; the Drawing board only while its switch is on
+    cards.forEach(function (it) { grid.appendChild(build(it)); });
+    placeWeather();
+    if (!cards.length) grid.appendChild(h('div', { class: 'empty-board' }, h('p', { text: 'Your dashboard is empty.' }), h('button', { type: 'button', class: 'btn primary', text: 'Add widgets', onclick: function () { setLayoutEdit(true); $('#addBtn').click(); } })));
     afterRender();
   }
 
@@ -980,6 +1264,7 @@
           h('button', { type: 'button', class: 'btn small lib-add primary', id: 'scOpen', 'aria-label': 'Add a shortcut', 'aria-haspopup': 'dialog', text: '+ Add', onclick: function () { openShortcutMenu(this); } })));
         return;
       }
+      if (type === 'sketch' && !sketchOn()) return;   // Drawing board switch Off (or Coming soon / locked): not in the add list
       var T = TYPES[type], count = state.layout.filter(function (x) { return x.type === type; }).length, blocked = T.single && count > 0;
       var add = h('button', { type: 'button', class: 'btn small lib-add' + (blocked ? '' : ' primary'), 'aria-label': blocked ? null : 'Add ' + T.title, disabled: blocked, text: blocked ? 'On dashboard ✓' : '+ Add', onclick: function () { addType(type); } });
       list.appendChild(h('li', { class: 'lib-item', 'data-type': type }, h('span', { class: 'lib-ic', 'aria-hidden': 'true', text: T.icon }), h('div', { class: 'lib-txt' }, h('strong', { text: T.title }), h('span', { text: T.desc })), add));
@@ -1111,6 +1396,7 @@
       if (it.type === 'jobs') d.jobs.forEach(function (j) { j.who = ''; });
       if (it.type === 'timer') { d.running = false; d.done = false; d.endAt = 0; d.rem = d.mins * 60000; }
       if (it.type === 'countdown') d.items = ['last', 'next'];
+      if (it.type === 'sketch') d.s = [];
     });
     state.used = []; state.last = '';
     var cu = C.loadUser(); cu.custom = []; C.saveUser(cu);
@@ -1169,7 +1455,11 @@
   }
   function saveLayoutsStore() {
     try { localStorage.setItem(LAYOUTS_KEY, JSON.stringify({ v: 1, layouts: layoutsStore.layouts, active: layoutsStore.active })); } catch (e) { /* storage blocked */ }
+    layoutsRaw = layoutsRawNow();
   }
+  /* the saved-layouts value as stored, to notice when sync (signed in) brings a new list without an event in this tab */
+  function layoutsRawNow() { try { return localStorage.getItem(LAYOUTS_KEY); } catch (e) { return null; } }
+  var layoutsRaw = layoutsRawNow();
   var layoutsStore = loadLayoutsStore();
   function activeSavedLayout() { return layoutsStore.layouts.filter(function (L) { return L.id === layoutsStore.active; })[0] || null; }
   function layoutsDirty() { var L = activeSavedLayout(); return !!(L && layoutSig(state.layout) !== layoutSig(L.items)); }
@@ -1248,6 +1538,7 @@
 
   function renderLayouts() {
     var list = $('#layoutsList'), empty = $('#layoutsEmpty'), form = $('#layoutsSaveForm'), cap = $('#layoutsCap'), dirtyBox = $('#layoutsDirty');
+    renderSwitcher();
     if (!list) return;
     list.textContent = '';
     var full = layoutsStore.layouts.length >= LAYOUTS_MAX;
@@ -1291,6 +1582,51 @@
     });
   }
 
+  /* ---------- one-tap layout switcher on the dashboard ----------
+     A row of chips in #dashTop (above the board, by the greeting): one per saved layout; tap one to switch to it. Same saved-layouts store
+     (ma:layouts:v1) and the same switch as the Layouts panel (applySavedLayout), so it works in the signed-out homepage preview (the switched
+     board is kept in ma:accounts:home-preview, which sync skips) and signed in (layouts follow the account). Hidden with no saved layouts, in
+     Present mode, and when the console switch dashboard-layouts is Off, Coming soon or locked for this account (tiers come from the console). */
+  var layoutsOkNow = null;
+  function layoutsAllowed() {
+    var S = window.MASwitches, k = 'dashboard-layouts';
+    if (S && typeof S.isOff === 'function' && (S.isOff(k) || (typeof S.isSoon === 'function' && S.isSoon(k)))) return false;
+    if (window.MAFeatures && typeof MAFeatures.locked === 'function' && MAFeatures.locked(k)) return false;
+    return true;
+  }
+  function renderSwitcher() {
+    var top = ensureDashTop(); if (!top) return;   // boards without weather never made the row before (Bug Guy P2)
+    var box = $('#layoutChips', top);
+    if (!box) { box = h('div', { class: 'layout-chips', id: 'layoutChips', role: 'group', 'aria-label': 'Switch layout' }); top.appendChild(box); }
+    layoutsOkNow = layoutsAllowed();
+    var show = !held && !present && layoutsOkNow && layoutsStore.layouts.length > 0;
+    box.textContent = ''; box.hidden = !show;
+    if (show) {
+      box.appendChild(h('span', { class: 'layout-chips-label', 'aria-hidden': 'true', text: 'Layouts' }));
+      layoutsStore.layouts.forEach(function (L) {
+        var on = L.id === layoutsStore.active && !layoutsDirty();
+        box.appendChild(h('button', { type: 'button', class: 'layout-chip' + (on ? ' on' : ''), 'data-id': L.id, 'aria-pressed': on ? 'true' : 'false', title: on ? L.name + ' (showing now)' : 'Switch to ' + L.name, text: L.name, onclick: function () {
+          if (L.id === layoutsStore.active && !layoutsDirty()) return;   // already showing
+          var before = clone(state.layout), beforeActive = layoutsStore.active;
+          applySavedLayout(L);
+          toast('Switched to “' + L.name + '.”', function () {   // one tap is easy to do by accident: Undo brings the board back as it was
+            state.layout = sanitizeLayout(before); layoutsStore.active = beforeActive; saveLayoutsStore(); saveNow();
+            editing = {}; renderGrid(); renderLibrary(); renderLayouts(); announce('Back to the board you had');
+          });
+          var again = $('#layoutChips .layout-chip[data-id="' + L.id + '"]'); if (again) again.focus();
+        } }));
+      });
+    }
+    top.hidden = !Array.prototype.some.call(top.children, function (c) { return !c.hidden && c.childNodes.length > 0; });
+  }
+  /* sync brought a new list, or the console switch list arrived: redraw the chips (and the open Layouts panel, unless a rename is being typed) */
+  function checkLayoutsStore() {
+    var raw = layoutsRawNow();
+    if (raw !== layoutsRaw) { layoutsRaw = raw; layoutsStore = loadLayoutsStore(); renderSwitcher(); if (layoutEdit && !layoutsRenaming) renderLayouts(); return; }
+    if (layoutsOkNow !== null && layoutsAllowed() !== layoutsOkNow) renderSwitcher();
+  }
+  setInterval(checkLayoutsStore, 500);
+
   if ($('#layoutsSaveForm')) {
     $('#layoutsSaveForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1309,7 +1645,7 @@
   function setPresent(on) {
     present = on; document.body.classList.toggle('present', on); winFs = on && winFsNow(); var pb = $('#presentBtn');
     pb.setAttribute('aria-pressed', on ? 'true' : 'false'); pb.textContent = on ? 'Exit present' : 'Present'; $('#exitPresent').hidden = !on;
-    if (on) { if (layoutEdit) setLayoutEdit(false); editing = {}; renderGrid(); }
+    if (on) { if (layoutEdit) setLayoutEdit(false); editing = {}; renderGrid(); } else renderSwitcher();
     fitSoon(); if (on) { setTimeout(fitSoon, 1800); setTimeout(fitSoon, 6000); }
     try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); if (!on && wake) { wake.release(); wake = null; } } catch (e) {}
   }
@@ -1331,6 +1667,12 @@
   function winFsNow() { return !!(dmq && dmq.matches); }
   function onDisplayMode() { if (winFsNow()) { if (present) winFs = true; return; } if (present && winFs && !inFs()) setPresent(false); }
   if (dmq) { if (dmq.addEventListener) dmq.addEventListener('change', onDisplayMode); else if (dmq.addListener) dmq.addListener(onDisplayMode); }
+  /* Full screen (Present's own, the browser's, or F11): html.ma-dash-fs hides the footer links completely, so they never float in the middle
+     of the screen under a short board (css/site.css). Present mode hides them too (body.present). */
+  function syncFsClass() { document.documentElement.classList.toggle('ma-dash-fs', inFs() || winFsNow()); }
+  document.addEventListener('fullscreenchange', syncFsClass); document.addEventListener('webkitfullscreenchange', syncFsClass);
+  if (dmq) { if (dmq.addEventListener) dmq.addEventListener('change', syncFsClass); else if (dmq.addListener) dmq.addListener(syncFsClass); }
+  syncFsClass();
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && present) exitPresent(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (present && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); tickClock(); maybeRefreshWeather(); } });
 
@@ -1356,10 +1698,10 @@
     scaleText(g.querySelector('.card-weather'), '.wx-text, .wx-high, .wx-meta, .wx-fail', 1.6, 1.18);
   }
   function fit() {
-    var r = document.documentElement; r.style.fontSize = ''; resetFill(); if (!present || window.innerWidth < 1000) return;
+    var r = document.documentElement; r.style.fontSize = ''; resetFill(); fitFocusAll(); if (!present || window.innerWidth < 1000) return;
     var fs = parseFloat(getComputedStyle(r).fontSize), doc = document.scrollingElement || document.documentElement;
-    while (doc.scrollHeight > window.innerHeight + 1 && fs > 16) { var next = fs * 0.96; if (next < 16) { r.style.fontSize = '16px'; break; } fs = next; r.style.fontSize = fs.toFixed(2) + 'px'; }
-    fillCards();
+    while (doc.scrollHeight > window.innerHeight + 1 && fs > 16) { var next = fs * 0.96; if (next < 16) { r.style.fontSize = '16px'; break; } fs = next; r.style.fontSize = fs.toFixed(2) + 'px'; fitFocusAll(); }
+    fillCards(); fitFocusAll(); sketchRedrawAll();
   }
   function fitSoon() { clearTimeout(fitT); fitT = setTimeout(fit, 120); }
   window.addEventListener('resize', fitSoon);
@@ -1399,6 +1741,7 @@
     heldSave = false;
   }
   function checkBoards() {
+    if (wxAllowedNow !== null && wxAllowed() !== wxAllowedNow) placeWeather();   // the console switch list arrived or changed: show or hide the inline weather
     var raw = storedRaw();
     if (raw && raw !== lastStoredRaw) {
       lastStoredRaw = raw;

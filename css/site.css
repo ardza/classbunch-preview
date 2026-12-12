@@ -121,6 +121,16 @@ textarea{resize:vertical;min-height:4.5rem}
 
 /* focus */
 .focus-text{font-size:clamp(1.4rem,2.6vw,2.2rem);font-weight:800;line-height:1.2;margin:.2rem 0;overflow-wrap:anywhere;white-space:pre-wrap}
+/* Today's focus always fits with no scrolling: the box has a set max height and js/dashboard.js (fitFocusEl) shrinks the text to fit it, never below 16px */
+.focus-box{max-height:11rem;overflow:hidden}
+.focus-box .focus-text{margin:0}
+.focus-text.focus-clamped{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.card-focus .focus-input{height:10rem;min-height:0;overflow:hidden;resize:none;line-height:1.25;font-weight:800}
+.focus-size{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.55rem 0 0}
+.focus-size-label{font-weight:800;font-size:max(16px,1rem);margin-right:.15rem}
+.focus-size-btn{min-height:44px;min-width:44px;padding:.3rem .8rem;border-radius:999px;border:.12rem solid var(--teal-d);background:var(--card);color:var(--teal-d);font:inherit;font-weight:800;font-size:max(16px,1rem);cursor:pointer}
+.focus-size-btn[aria-pressed=true]{background:var(--teal-d);color:#fff}
+.present .focus-box{max-height:min(36vh,18rem)}
 
 /* agenda */
 .agenda{list-style:none;margin:0 0 .6rem;padding:0;display:flex;flex-direction:column;gap:.35rem}
@@ -198,6 +208,8 @@ textarea{resize:vertical;min-height:4.5rem}
 .exit-present:hover,.exit-present:focus{opacity:1}
 .present .site-header,.present .site-footer,.present .panel,.present .card-actions,.present .hint.wide{display:none!important}
 .present main{max-width:none;padding:.6rem 1.4rem .8rem}
+/* Dashboard in Present mode or full screen: no footer or footer links at all (they floated in the middle of the screen) */
+body.present .site-footer,body.present .legal-links,html.ma-dash-fs .site-footer,html.ma-dash-fs .legal-links{display:none!important}
 .present .clock-hm{font-size:4.6rem}.present .clock-ampm{font-size:1.8rem}.present .clock-sec{font-size:1.3rem}.present .greeting{font-size:2.8rem}.present .date{font-size:1.6rem}.present .grid{gap:.8rem}
 .present .hero{padding:.2rem .4rem .8rem}
 .present .card .hint{display:none}
@@ -216,6 +228,50 @@ textarea{resize:vertical;min-height:4.5rem}
 .card-header{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
 .card-header .hero{padding:.4rem .4rem .6rem}
 .greeting{margin:0;font-size:clamp(1.8rem,4.2vw,3.1rem);line-height:1.05;color:var(--on-bg-accent);letter-spacing:-.01em;font-weight:900}
+.greet-row{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem 1rem}
+/* Today's weather, inline next to the greeting (or in the slim row above a board with no Date & clock header). Text 16px or larger, 44px tall. */
+.wx-inline{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.3rem .6rem;max-width:100%;min-height:44px;box-sizing:border-box;padding:.2rem .9rem .2rem .5rem;border-radius:1.4rem;background:var(--card);border:.12rem solid var(--line);box-shadow:var(--shadow);color:var(--ink);font-size:max(16px,1.05rem);font-weight:800;line-height:1.2}
+.wx-inline .wxi-body{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.2rem .55rem;min-width:0}
+.wx-inline .wx-icon{display:inline-flex;width:2.4rem;height:2.4rem;flex:none}
+.wx-inline .wx-icon img{width:100%;height:100%;display:block}
+.wx-inline .wx-temp{margin:0;font-size:max(16px,1.45rem);font-weight:900;line-height:1.1}
+.wx-inline .wx-label{margin:0;font-size:inherit;font-weight:700}
+.wx-inline .wx-high{margin:0;font-size:inherit;font-weight:800;white-space:nowrap}
+.wx-inline .wx-fail{margin:0;font-size:inherit;font-weight:900}
+.wxi-loading{color:var(--muted);font-weight:700}
+.wx-inline .wx-refresh{width:44px;height:44px;min-width:44px;font-size:1.2rem;margin:-.2rem -.5rem -.2rem -.1rem}
+.present .wx-inline .wx-refresh{display:none}
+.wx-inline .btn{min-height:44px;min-width:44px}
+.dash-top{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;margin:0 0 .8rem}
+.dash-top[hidden]{display:none}
+/* one-tap layout switcher: a chip per saved layout (44px tall, 16px+ text); on phones the row scrolls sideways inside itself */
+.layout-chips{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-left:auto;min-width:0;max-width:100%}
+.layout-chips[hidden]{display:none}
+.layout-chips-label{font-weight:800;font-size:max(16px,1rem);color:var(--on-bg);margin-right:.1rem}
+.layout-chip{min-height:44px;min-width:44px;padding:.35rem 1rem;border-radius:999px;border:.12rem solid var(--teal-d);background:var(--card);color:var(--teal-d);font:inherit;font-weight:800;font-size:max(16px,1rem);line-height:1.2;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow)}
+.layout-chip:hover{background:var(--teal-l)}
+.layout-chip.on{background:var(--teal-d);color:#fff}
+.layout-chip:focus-visible{outline:.2rem solid var(--teal);outline-offset:.15rem}
+@media (max-width:640px){.layout-chips{flex-wrap:nowrap;overflow-x:auto;margin-left:0;width:100%;padding:.15rem .1rem .35rem;-webkit-overflow-scrolling:touch}.layout-chip{flex:none}}
+.present .layout-chips{display:none}
+/* Mini whiteboard (widget-sketch): 44px tools with 16px text; the board keeps 16:10 (the drawing letterboxes inside the canvas if a max-height wins) */
+.card-sketch{border-top-color:var(--teal-d)}
+.sketch-body{display:flex;flex-direction:column;gap:.5rem}
+.sketch-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.sketch-tool,.sketch-act{min-width:44px;min-height:44px;border-radius:.7rem;border:.12rem solid var(--line);background:var(--card);color:var(--ink,#1d2433);font:inherit;font-size:max(16px,1rem);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;padding:0 .55rem;cursor:pointer}
+.sketch-tool.on{border-color:var(--teal-d);box-shadow:0 0 0 .15rem var(--teal-d) inset;background:var(--teal-l)}
+.sketch-tool:focus-visible,.sketch-act:focus-visible{outline:.2rem solid var(--teal);outline-offset:.12rem}
+.sketch-dot{width:1.35rem;height:1.35rem;border-radius:50%;display:block;border:.1rem solid rgba(0,0,0,.15)}
+.sketch-clear{margin-left:auto;border-style:dashed}
+.sketch-clear.armed{border-style:solid;border-color:var(--coral);color:var(--coral);background:#fff5f2}
+.sketch-wrap{display:flex;justify-content:center;line-height:0;min-width:0}
+.sketch-canvas{display:block;box-sizing:border-box;border:.12rem solid var(--line);border-radius:.6rem;background:#fff;width:min(100%,36rem);max-width:100%;aspect-ratio:16/10;height:auto;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
+.sketch-msg{margin:0;font-size:max(16px,.95rem);color:var(--muted,#4b5563);min-height:0}
+.sketch-msg:empty{display:none}
+@media (max-width:420px){.sketch-tool-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+.present .sketch-canvas{width:min(100%,66vh)}
+.present .wx-inline{font-size:1.35rem;padding:.25rem 1.1rem .25rem .6rem}.present .wx-inline .wx-icon{width:3.2rem;height:3.2rem}.present .wx-inline .wx-temp{font-size:2.1rem}
+@media (max-width:640px){.wx-inline{font-size:max(16px,1rem)}.wx-inline .wx-refresh{display:none}}   /* phones: it refreshes on its own every 30 minutes; keeps the item on one or two neat lines */
 .card-header.layout-on{border:.15rem dashed var(--teal);border-radius:var(--radius);padding:.5rem}
 .empty-board{grid-column:1/-1;text-align:center;padding:3rem 1rem;background:var(--card);border:.15rem dashed var(--line);border-radius:var(--radius);font-size:1.2rem}
 .empty-board .btn{min-height:44px;min-width:44px}
