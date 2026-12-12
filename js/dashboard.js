@@ -38,7 +38,6 @@
     weather: { title: "Today's weather", icon: '⛅', desc: 'Icon, temperature now and today’s high for El Cajon, in °F.', single: true, size: 's', editable: false, init: function () { return {}; } },
     lunch: { title: "Today's Lunch", icon: '🍽️', desc: 'Today’s elementary school lunch menu for the selected school district.', single: true, size: 's', editable: false, init: function () { return {}; } },
     notes: { title: 'Message board', icon: '📌', desc: 'A daily message plus colored sticky notes.', single: true, size: 'm', editable: true, init: function () { return { message: '', notes: [] }; }, item: { notes: { id: '', text: '', color: 'yellow' } } },
-    picker: { title: 'Student picker', icon: '🎲', desc: 'Pick a random student. When you are signed in, names are saved to your account so they follow you. When you are signed out, they stay on this device.', single: true, size: 's', editable: true, init: function () { return {}; } },
     jobs: { title: 'Class jobs', icon: '🧹', desc: 'Class jobs, like Helper of the day. Rename, remove or add your own; pick names from your class list.', single: true, size: 's', editable: true, init: function () { return { jobs: defaultJobs() }; }, item: { jobs: { id: '', name: '', who: '' } } },
     quiet: { title: 'Quiet Time', icon: '🤫', desc: 'Link card to the Quiet Time noise monitor.', single: true, size: 's', editable: false, init: function () { return {}; } },
     pages: { title: 'My pages', icon: '🔗', desc: 'Links to the pages on this site.', single: true, size: 's', editable: false, init: function () { return {}; } }
@@ -88,8 +87,12 @@
     if (window.MAFeatures && typeof MAFeatures.locked === 'function' && MAFeatures.locked(LINK_SWITCH)) return false;
     return true;
   }
-  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'lunch', 'notes', 'picker', 'jobs', 'quiet', 'pages', 'shortcut'];
-  var DEFAULT_LAYOUT = [['header'], ['focus', 'm'], ['agenda', 's'], ['weather', 's'], ['timer', 's'], ['countdown', 's']];
+  var LIB_ORDER = ['header', 'focus', 'agenda', 'timer', 'countdown', 'weather', 'lunch', 'notes', 'jobs', 'quiet', 'pages', 'shortcut'];
+  /* Fresh teacher dashboard (nothing saved on this device yet): Date & clock header, then Message board, Timer, Today's schedule, Today's weather. */
+  var DEFAULT_LAYOUT = [['header'], ['notes', 'm'], ['timer', 's'], ['agenda', 's'], ['weather', 's']];
+  /* Homepage preview: the same dashboard as a signed-out visitor sees it (the site's landing page sits on top until sign-in). Exactly these four, in this order,
+     no Date & clock header. Shown only while nothing is saved yet; a saved board is never changed by it. An untouched preview is not written to storage (see saveNow). */
+  var PREVIEW_LAYOUT = [['notes', 'm'], ['timer', 's'], ['agenda', 's'], ['weather', 's']];
   var MAXW = 4, MAXH = 8;   // widest card = 4 columns (the board has 1 to 4), tallest = 8 row units
   var SIZE_NAMES = { s: 'Small', m: 'Medium', l: 'Large' };
 
@@ -123,11 +126,13 @@
   /* Console switches (Premium / Off) for editing: a person who is locked out, or a switch that is Off, cannot change things.
      Without the accounts scripts nothing is blocked. */
   function blk(key, show) { return !!(window.MAFeatures && MAFeatures.blocked && MAFeatures.blocked(key, show)); }
-  var WIDGET_EDIT = { focus: 'edit-widget-focus', agenda: 'edit-widget-agenda', notes: 'edit-widget-notes', picker: 'edit-widget-picker', jobs: 'edit-widget-jobs', countdown: 'edit-widget-countdown' };
+  var WIDGET_EDIT = { focus: 'edit-widget-focus', agenda: 'edit-widget-agenda', notes: 'edit-widget-notes', jobs: 'edit-widget-jobs', countdown: 'edit-widget-countdown' };
   function mk(type, size) { return { id: uid(), type: type, size: size || TYPES[type].size, d: TYPES[type].init() }; }
   function sanitizeLayout(arr) {
     var seen = {}, singles = {}, out = [];
-    (Array.isArray(arr) ? arr : []).slice(0, 40).forEach(function (it) {
+    /* the Student picker was removed from the homepage: saved boards and named layouts load without it, and the other cards close up.
+       Pickers are dropped BEFORE the 40-card cap, so a picker never uses up a place and pushes a real card out. */
+    (Array.isArray(arr) ? arr : []).filter(function (it) { return !(it && it.type === 'picker'); }).slice(0, 40).forEach(function (it) {
       if (!it || !TYPES[it.type]) return;
       var T = TYPES[it.type]; if (T.single && singles[it.type]) return; singles[it.type] = true;
       var id = typeof it.id === 'string' && /^[a-z0-9]{3,24}$/i.test(it.id) && !seen[it.id] ? it.id : uid(); seen[id] = true;
@@ -181,16 +186,133 @@
     n.used = (Array.isArray(s.used) ? s.used : []).filter(function (x) { return n.roster.indexOf(x) >= 0; });
     return n;
   }
+  var savedBoard = false;   // true once this device has a saved dashboard (loaded from storage, or saved by this page)
   function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var s = JSON.parse(raw); if (s && s.v === 2 && Array.isArray(s.layout)) { savedBoard = true; s.layout = upgradeLegacy(s.layout); return normalize(s); } }
+      var old = localStorage.getItem(OLD_KEY);
+      if (old) { var o = JSON.parse(old); if (o && typeof o === 'object') { savedBoard = true; return migrateV1(o); } }
+    } catch (e) { /* blocked or corrupt storage: start fresh */ }
+    return defaultState();
+  }
+  var state = load();
+  /* Which board? Three things decide it:
+       - the device's saved teacher board: ma:dashboard:v2 (or the old v1). It syncs with the account.
+       - a remembered or current sign-in.
+       - the homepage preview: what a signed-out visitor sees when this device has no saved teacher board.
+     A signed-out visitor's edits to the preview are kept on this device in their own key, ma:accounts:home-preview. That key is one the
+     accounts sync never sends (its SKIP rule skips every ma:accounts: key), and it is never copied into ma:dashboard:v2, so a board that
+     started from the preview can never become, or be pushed to, a teacher's account board. Signing in with no saved teacher board shows
+     the fresh teacher default. A separate key (rather than a preview-origin mark inside ma:dashboard:v2) means no accounts-sync.js change. */
+  var PREVIEW_KEY = 'ma:accounts:home-preview', SESSION_KEY = 'ma:accounts:session';
+  function accountsOn() { return window.MA_ACCOUNTS_ON === 1 || !!window.MAAccounts; }
+  function rememberedSession() { try { var c = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return !!(c && c.id); } catch (e) { return false; } }
+  /* The accounts script adds html.ma-acc-in when signed in, but it starts on DOMContentLoaded, after this file has drawn the grid. The
+     remembered sign-in (ma:accounts:session) is there from the start, so a signed-in teacher never sees the preview flash. */
+  function signedIn() { return document.documentElement.classList.contains('ma-acc-in') || rememberedSession(); }
+  /* The accounts script has answered the sign-in check: MAAccounts.pending is false, or it has already marked <html> signed in. */
+  function signInSettled() { var A = window.MAAccounts; return !accountsOn() || document.documentElement.classList.contains('ma-acc-in') || !!(A && A.pending === false); }
+  function previewMode() { return !savedBoard && !signedIn(); }
+  /* Held board: a remembered sign-in (or the accounts script still checking) and no saved teacher board on this device. The account may
+     have a board that sync has not brought yet, so the grid waits (a calm placeholder, same height) instead of drawing the preview.
+     Released when a teacher board is in storage, when the visitor turns out to be signed out, or when the sign-in check and its pull are done. */
+  var held = false, heldSave = false, holdReleased = false, holdTimer = null, holdPoll = null, lastStoredRaw = null;
+  function readStoredTeacher() {
     try {
       var raw = localStorage.getItem(KEY);
       if (raw) { var s = JSON.parse(raw); if (s && s.v === 2 && Array.isArray(s.layout)) { s.layout = upgradeLegacy(s.layout); return normalize(s); } }
       var old = localStorage.getItem(OLD_KEY);
       if (old) { var o = JSON.parse(old); if (o && typeof o === 'object') return migrateV1(o); }
-    } catch (e) { /* blocked or corrupt storage: start fresh */ }
-    return defaultState();
+    } catch (e) { /* blocked or corrupt */ }
+    return null;
   }
-  var state = load();
+  function storedRaw() { try { return localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); } catch (e) { return null; } }
+  function readPreviewBoard() {
+    try {
+      var s = JSON.parse(localStorage.getItem(PREVIEW_KEY) || 'null');
+      if (s && s.v === 2 && Array.isArray(s.layout)) { var n = normalize(s); return n.layout.length ? n : null; }
+      if (s && s.v === 2 && s.empty === true) return { v: 2, layout: [], roster: [], used: [], last: '', noRepeat: true, empty: true };   // the visitor removed every preview card
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+  /* While the preview shows, state.layout IS the preview (so the timer, weather and edits all work on the cards on screen); previewState keeps
+     the rest of the preview's saved state (roster...). The teacher's board waits in teacherLayout / teacherState. Saving (saveNow):
+       - the preview (untouched or changed) is written only to the preview key, and only once the visitor changed it;
+       - starting, pausing or resetting the Timer, or its sound, in the preview is not a change: those are not kept across visits anyway;
+       - the held board is never written. */
+  var previewLayout = null, previewState = null, teacherLayout = null, teacherState = null, showingPreview = false, previewStartSig = null;
+  (function initBoards() {
+    teacherState = state; teacherLayout = state.layout;
+    var pb = readPreviewBoard();
+    if (pb && pb.layout.length) { previewState = pb; previewLayout = pb.layout; }
+    else { previewState = defaultState(); previewLayout = PREVIEW_LAYOUT.map(function (t) { return mk(t[0], t[1]); }); }
+    lastStoredRaw = storedRaw();
+    held = !savedBoard && !holdReleased && (rememberedSession() || (accountsOn() && !signInSettled()));
+  })();
+  var RUNTIME = ['running', 'done', 'endAt', 'rem', 'sound'];   // timer state that is not a layout change
+  function layoutForSig(layout) {
+    return (layout || []).map(function (it) {
+      if (!it || it.type !== 'timer' || !it.d) return it;
+      var d = {}; Object.keys(it.d).forEach(function (k) { if (RUNTIME.indexOf(k) < 0) d[k] = it.d[k]; });
+      return { id: it.id, type: it.type, size: it.size, w: it.w, h: it.h, d: d };
+    });
+  }
+  function layoutSigFull() { try { return JSON.stringify(layoutForSig(state.layout)); } catch (e) { return ''; } }
+  function previewUntouched() { return previewStartSig !== null && layoutSigFull() === previewStartSig; }
+  var teacherStartSig = null;
+  function teacherUntouched() { return teacherStartSig !== null && layoutSigFull() === teacherStartSig; }
+  /* The fallback teacher default: a signed-in teacher whose account board has not come yet (no saved teacher board on this device).
+     While it shows, nothing built on it is ever written to ma:dashboard:v2: sync would stamp that write as newer than the account's board and
+     push it, and the account's board (and its text) would be lost on the server. Edits stay on screen. What happens next:
+       - the account's board arrives: it is adopted and shown (the edits made on the fallback are not carried over: the account's content wins);
+       - the account has no board: once accounts sync has finished a pull for this sign-in (MAAccounts.pulled, event 'ma:sync-pulled'),
+         a changed default is saved as before (right away, or on pagehide). No pull done yet (slow, offline): nothing is written.
+     Timer start/pause/reset and sound, and Class jobs picks, are not layout edits: they never save the default at all. */
+  var fallbackDirty = false, lateArrived = false, lateSig = null, teacherLayoutApplied = false;
+  function pullDone() {
+    if (!accountsOn()) return true;   // no accounts script on this page: nothing can bring a board
+    var A = window.MAAccounts;
+    return !!(A && A.pulled === true);
+  }
+  function onFallback() { return accountsOn() && signedIn() && !showingPreview && !savedBoard && !lateArrived; }
+  function layoutEdited() { return teacherLayoutApplied || !teacherUntouched(); }
+  /* Timer on screen -> the account board's Timer, on screen only (not written: a carried Timer must not be pushed inside the account board). */
+  function carryTimerState(from, to) {
+    var src = (from || []).filter(function (it) { return it && it.type === 'timer' && it.d; });
+    var dst = (to || []).filter(function (it) { return it && it.type === 'timer' && it.d; });
+    var moved = false;
+    for (var i = 0; i < src.length && i < dst.length; i++) RUNTIME.forEach(function (k) {
+      if (k in src[i].d) { if (dst[i].d[k] !== src[i].d[k]) moved = true; dst[i].d[k] = src[i].d[k]; } else if (k in dst[i].d) { delete dst[i].d[k]; moved = true; }
+    });
+    return moved;
+  }
+  /* pagehide / save: storage holds a board this page has not shown (sync wrote it between two polls): take it before anything is written. */
+  function adoptLateOnLeave() {
+    if (!onFallback()) return;
+    var raw = storedRaw();
+    if (raw && raw !== lastStoredRaw) { lastStoredRaw = raw; adoptStoredTeacher(true); }
+  }
+  function usePreviewState() { if (state !== previewState) { previewState.layout = previewLayout; state = previewState; } state.layout = previewLayout; }
+  function useTeacherState() { if (state !== teacherState) { teacherState.layout = teacherLayout; state = teacherState; } state.layout = teacherLayout; }
+  function syncPreview() {
+    var want = !held && previewMode();
+    if (want && !showingPreview) {
+      if (state !== previewState && state !== teacherState) teacherState = state;
+      if (state === teacherState) teacherLayout = state.layout;
+      usePreviewState(); showingPreview = true;
+      if (previewStartSig === null) previewStartSig = layoutSigFull();
+    } else if (!want && showingPreview) {
+      previewLayout = state.layout; previewState = state;
+      if (!previewUntouched()) { try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }   // keep the visitor's preview edits on this device
+      useTeacherState();   // signed in (or a saved teacher board): the teacher's board, the fresh teacher default if nothing is saved
+      showingPreview = false;
+    }
+    pullRoster();   // the class list lives in its own key: whichever board is on screen uses the current class (Class jobs)
+    if (grid) grid.classList.toggle('home-preview', showingPreview);
+    if (grid) { if (showingPreview) grid.setAttribute('data-home-preview', '1'); else grid.removeAttribute('data-home-preview'); }
+    if (grid) { if (held) grid.setAttribute('data-board-hold', '1'); else grid.removeAttribute('data-board-hold'); }
+  }
   function pullRoster() { if (window.MAClasses) state.roster = MAClasses.students(); }
   function pushRoster() { if (window.MAClasses) MAClasses.setStudents(state.roster); }
   pullRoster();
@@ -199,11 +321,42 @@
     pullRoster();
     if (JSON.stringify(prev) !== JSON.stringify(state.roster) && grid) renderGrid();
   });
-  if (upgraded) { upgraded = false; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
+  if (upgraded) { upgraded = false; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } lastStoredRaw = storedRaw(); }
   var saveT;
   function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); }
-  function saveNow() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ } }
-  window.addEventListener('pagehide', saveNow);
+  function saveNow() {
+    if (held) { heldSave = true; return; }   // held board: nothing written yet; tried again when the hold ends
+    if (showingPreview && previewMode()) {
+      if (previewUntouched()) return;   // an untouched homepage preview is never saved
+      previewState = state; previewLayout = state.layout;
+      try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+      return;   // a visitor's preview edits stay on this device only, in the preview key (never ma:dashboard:v2, never the account)
+    }
+    adoptLateOnLeave();   // a late account board in storage that was not shown yet: take it before writing, so it is never written over
+    if (onFallback() && !pullDone()) {   // fallback default, no pull finished yet (the account board may be on its way): keep the edit on screen, write nothing
+      if (layoutEdited()) fallbackDirty = true;
+      return;
+    }
+    if (signedIn() && !showingPreview && !savedBoard && !lateArrived && !layoutEdited()) return;   // Timer / Class jobs picks, or leaving the page, on the untouched default never save it
+    if (lateSig !== null) { if (layoutSigFull() === lateSig) return; lateSig = null; }   // a late account board is stored as sync wrote it: neither a carried Timer nor leaving the page re-writes it
+    fallbackDirty = false;
+    savedBoard = true;
+    teacherState = state; teacherLayout = state.layout;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+    lastStoredRaw = storedRaw();   // our own write is not a board that sync brought in
+  }
+  var leavingPage = false;
+  /* Reset my account (accounts-sync.js, 42da5e6): the reset time is in ma:accounts:meta (resetAt) and ma:accounts:reset. A page that was already open
+     (another tab, or kept for the Back button) when the account was reset elsewhere must not save its old board back when it is left. Read defensively:
+     no accounts script or no stamp means 0, and the guard does nothing. */
+  function resetStamp() {
+    var m = 0, r = 0;
+    try { m = +(JSON.parse(localStorage.getItem('ma:accounts:meta') || 'null') || {}).resetAt || 0; } catch (e) { m = 0; }
+    try { r = parseInt(localStorage.getItem('ma:accounts:reset') || '0', 10) || 0; } catch (e) { r = 0; }
+    return Math.max(m, r);
+  }
+  var resetAtLoad = resetStamp();
+  window.addEventListener('pagehide', function () { if (resetStamp() > resetAtLoad) return; leavingPage = true; try { saveNow(); } finally { leavingPage = false; } });
 
   var editing = {};          // widget id -> content edit (pencil) on
   var layoutEdit = false;    // "Edit dashboard" mode
@@ -613,45 +766,6 @@
     return card(it, body);
   };
 
-  /* student picker (the class list is shared with Class jobs) */
-  var spinning = false;
-  BUILD.picker = function (it) {
-    var body = h('div', { class: 'body' }), privacy = h('p', { class: 'privacy', text: 'When you are signed in, names are saved to your account so they follow you. When you are signed out, they stay on this device.' });
-    if (editing[it.id]) {
-      var t = h('textarea', { class: 'edit-first roster-in', rows: '6', 'aria-label': 'Student names, one per line', placeholder: 'One name per line', maxlength: '4000' }); t.value = state.roster.join('\n');
-      t.addEventListener('input', function () { state.roster = cleanRoster(t.value.split('\n')); state.used = state.used.filter(function (n) { return state.roster.indexOf(n) >= 0; }); pushRoster(); save(); });
-      var nr = h('input', { type: 'checkbox' }); nr.checked = !!state.noRepeat; nr.addEventListener('change', function () { state.noRepeat = nr.checked; if (!nr.checked) state.used = []; save(); });
-      if (window.MAClasses && MAClasses.classes().length > 1) {
-        var sel = h('select', { 'aria-label': 'Which class', id: 'pickerClass' });
-        MAClasses.classes().forEach(function (c) { var o = h('option', { value: c.id, text: c.name }); if (c.id === MAClasses.currentId()) o.selected = true; sel.appendChild(o); });
-        sel.addEventListener('change', function () { MAClasses.setCurrent(sel.value); pullRoster(); t.value = state.roster.join('\n'); state.used = state.used.filter(function (n) { return state.roster.indexOf(n) >= 0; }); save(); });
-        body.append(h('label', { class: 'field' }, h('span', { text: 'Class' }), sel));
-      }
-      body.append(h('label', { class: 'field' }, h('span', { text: 'Student names (one per line)' }), t), h('label', { class: 'check' }, nr, h('span', { text: 'Everyone gets a turn before names repeat' })), h('p', { class: 'hint' }, h('a', { href: 'settings/#classListSettings', text: 'Open the class list in Settings' })), privacy);
-    } else {
-      body.append(h('div', { class: 'picked', id: 'pickedBox', 'aria-hidden': 'true', text: state.last || '?' }), h('p', { class: 'sr', id: 'pickedLive', role: 'status' }),
-        h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn primary big', id: 'pickBtn', onclick: pickStudent, text: 'Pick a student' })),
-        h('p', { class: 'hint', id: 'pickInfo', text: pickInfoText('') }), privacy);
-    }
-    return card(it, body);
-  };
-  function pickInfoText(note) { return note + (state.roster.length ? (state.noRepeat ? (state.roster.length - state.used.length) + ' of ' + state.roster.length + ' still waiting for a turn' : state.roster.length + ' students') : 'Add your class list in Settings, or press ✎ here.'); }
-  function pickStudent() {
-    if (spinning) return;
-    if (!state.roster.length) { var i = $('#pickInfo'); if (i) i.textContent = 'Add your class list in Settings, or press ✎ on the Student picker first.'; return; }
-    var pool = state.roster.filter(function (n) { return !state.noRepeat || state.used.indexOf(n) < 0; }), note = '';
-    if (!pool.length) { state.used = []; pool = state.roster.slice(); note = 'Everyone has had a turn. Starting a new round. '; }
-    var choice = pool[rnd(pool.length)], box = $('#pickedBox'), live = $('#pickedLive'), btn = $('#pickBtn');
-    function finish() {
-      spinning = false; if (btn) btn.disabled = false; state.last = choice; if (state.noRepeat) state.used.push(choice); save();
-      if (box) { box.textContent = choice; box.classList.add('pop'); setTimeout(function () { box.classList.remove('pop'); }, 700); }
-      if (live) live.textContent = 'Picked: ' + choice; var info = $('#pickInfo'); if (info) info.textContent = pickInfoText(note);
-    }
-    if (reduceMotion || state.roster.length < 2) { finish(); return; }
-    spinning = true; if (btn) btn.disabled = true; var steps = 0;
-    (function step() { if (!box || !box.isConnected) { spinning = false; return; } steps++; if (steps >= 14) { finish(); return; } box.textContent = state.roster[rnd(state.roster.length)]; setTimeout(step, 60 + steps * 12); })();
-  }
-
   /* class jobs: every job (the default "Helper of the day" too) can be renamed, removed or re-added */
   BUILD.jobs = function (it) {
     var D = it.d, body = h('div', { class: 'body' }), ed = !!editing[it.id];
@@ -663,14 +777,14 @@
         var w = h('input', { type: 'text', class: 'who-in', 'aria-label': 'Who has job ' + (idx + 1), placeholder: 'Who?', maxlength: '40', value: j.who || '' }); w.addEventListener('input', function () { j.who = w.value; save(); });
         li.append(n, w, iconBtn('', 'Remove job ' + (idx + 1), '✕', function () { D.jobs.splice(idx, 1); save(); rerender(it.id); }));
       } else li.append(h('span', { class: 'job-name', text: j.name || '(untitled)' }), h('span', { class: 'job-who', text: j.who || '–' }),
-        h('button', { type: 'button', class: 'btn small job-pick', 'aria-label': 'Pick a student for ' + (j.name || 'this job'), text: 'Pick', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in Settings, or press ✎ on the Student picker first.'); return; } j.who = state.roster[rnd(state.roster.length)]; save(); rerender(it.id, '.card-jobs li:nth-child(' + (idx + 1) + ') .job-pick'); } }));
+        h('button', { type: 'button', class: 'btn small job-pick', 'aria-label': 'Pick a student for ' + (j.name || 'this job'), text: 'Pick', onclick: function () { if (!state.roster.length) { say(it, 'Add names to your class list in Settings first.'); return; } j.who = state.roster[rnd(state.roster.length)]; save(); rerender(it.id, '.card-jobs li:nth-child(' + (idx + 1) + ') .job-pick'); } }));
       list.appendChild(li);
     });
     body.appendChild(D.jobs.length ? list : empty(ed ? 'No jobs. Add one below, or reset to the default.' : 'No class jobs yet. Press ✎ to add one.'));
     if (ed) {
       var armed = false, rb = h('button', { type: 'button', class: 'btn small ghost', text: 'Reset to default jobs', onclick: function () { if (!armed) { armed = true; rb.textContent = 'Click again to replace all jobs'; return; } D.jobs = defaultJobs(); save(); rerender(it.id); } });
       body.append(h('div', { class: 'job-tools' }, h('button', { type: 'button', class: 'btn small', text: '+ Add job', onclick: function () { D.jobs.push({ id: uid(), name: '', who: '' }); save(); rerender(it.id); var ins = $$('.card[data-id="' + it.id + '"] .job-in'); if (ins.length) ins[ins.length - 1].focus(); } }), rb));
-    } else if (D.jobs.length) body.append(h('button', { type: 'button', class: 'btn small ghost', text: 'Shuffle helpers', onclick: function () { if (!state.roster.length) { say(it, 'Add your class list in Settings, or press ✎ on the Student picker first.'); return; } var names = shuffle(state.roster); D.jobs.forEach(function (j, i) { j.who = names[i % names.length]; }); save(); rerender(it.id, '.card-jobs .btn.ghost'); say(it, D.jobs.length > names.length ? 'More jobs than students, so some names repeat.' : 'Helpers shuffled.'); } }), h('p', { class: 'hint jobs-msg', role: 'status' }));
+    } else if (D.jobs.length) body.append(h('button', { type: 'button', class: 'btn small ghost', text: 'Shuffle helpers', onclick: function () { if (!state.roster.length) { say(it, 'Add names to your class list in Settings first.'); return; } var names = shuffle(state.roster); D.jobs.forEach(function (j, i) { j.who = names[i % names.length]; }); save(); rerender(it.id, '.card-jobs .btn.ghost'); say(it, D.jobs.length > names.length ? 'More jobs than students, so some names repeat.' : 'Helpers shuffled.'); } }), h('p', { class: 'hint jobs-msg', role: 'status' }));
     return card(it, body);
   };
   function say(it, m) { var c = $('.card[data-id="' + it.id + '"]', grid), e = c && $('.jobs-msg', c); if (!e && c) { e = h('p', { class: 'hint jobs-msg', role: 'status' }); $('.body', c).appendChild(e); } if (e) e.textContent = m; }
@@ -808,8 +922,35 @@
 
   function build(it) { return BUILD[it.type](it); }
   function afterRender() { tickClock(); updateTimers(); fitSoon(); if (layoutEdit) renderLayouts(); }
+  /* Held placeholder: as tall as the teacher default board that replaces it, so the footer does not jump when the board appears. The heights are
+     the measured board heights (weather loaded) at a few window widths AND heights (from 1000px wide the cards grow with the window height
+     too), and the placeholder interpolates between them in both directions, so it changes smoothly (no step except the ones the real board
+     has where its columns change, at 640 and 1000). In px on purpose: the root font size grows with the window (clamp on html), and so do the cards. */
+  var HOLD_VH = [700, 800, 900, 1080];
+  var HOLD_H = [[320, [1106, 1106, 1106, 1106]], [390, [1066, 1066, 1066, 1066]], [480, [1061, 1061, 1061, 1061]], [639, [1040, 1040, 1040, 1040]],
+    [640, [936, 936, 936, 936]], [768, [826, 826, 826, 855]], [999, [874, 874, 874, 874]], [1000, [762, 772, 795, 812]], [1280, [792, 812, 830, 911]],
+    [1600, [897, 952, 978, 1021]], [1920, [944, 965, 1042, 1085]], [2560, [1131, 1154, 1178, 1197]]];
+  function lerpRow(vals, H) {
+    var t = HOLD_VH;
+    if (H <= t[0]) return vals[0];
+    for (var i = 1; i < t.length; i++) if (H <= t[i]) return vals[i - 1] + (vals[i] - vals[i - 1]) * (H - t[i - 1]) / (t[i] - t[i - 1]);
+    return vals[vals.length - 1];
+  }
+  function holdMinHeight() {
+    var w = window.innerWidth || 1280, H = window.innerHeight || 800, t = HOLD_H;
+    if (w <= t[0][0]) return Math.round(lerpRow(t[0][1], H)) + 'px';
+    for (var i = 1; i < t.length; i++) {
+      if (w <= t[i][0]) { var a = t[i - 1], b = t[i], ha = lerpRow(a[1], H), hb = lerpRow(b[1], H); return Math.round(ha + (hb - ha) * (w - a[0]) / (b[0] - a[0])) + 'px'; }
+    }
+    return Math.round(lerpRow(t[t.length - 1][1], H)) + 'px';
+  }
   function renderGrid() {
     grid.textContent = ''; grid.classList.toggle('layout-edit', layoutEdit);
+    syncPreview();
+    if (held) {   // calm placeholder while a remembered sign-in is checked: same height as the board, no cards, no layout jump
+      grid.appendChild(h('div', { class: 'empty-board board-hold', role: 'status', 'aria-live': 'polite', style: 'min-height:' + holdMinHeight() + ';display:flex;align-items:center;justify-content:center' }, h('p', { text: 'Loading your dashboard…' })));
+      afterRender(); return;
+    }
     state.layout.forEach(function (it) { grid.appendChild(build(it)); });
     if (!state.layout.length) grid.appendChild(h('div', { class: 'empty-board' }, h('p', { text: 'Your dashboard is empty.' }), h('button', { type: 'button', class: 'btn primary', text: 'Add widgets', onclick: function () { setLayoutEdit(true); $('#addBtn').click(); } })));
     afterRender();
@@ -998,7 +1139,7 @@
       if (it.type === 'notes' && !d.message && !d.notes.length) { d.message = 'Sample message: Remember your water bottle today!'; d.notes = [{ id: uid(), text: 'Sample note: library books are due Friday.', color: 'yellow' }]; n++; }
       if (it.type === 'jobs' && !d.jobs.length) { d.jobs = ['Line leader', 'Door holder', 'Paper passer'].map(function (x) { return { id: uid(), name: x, who: '' }; }); n++; }
     });
-    if (!state.roster.length && state.layout.some(function (x) { return x.type === 'picker' || x.type === 'jobs'; })) { state.roster = 'Student A,Student B,Student C,Student D,Student E,Student F'.split(','); pushRoster(); n++; }
+    if (!state.roster.length && state.layout.some(function (x) { return x.type === 'jobs'; })) { state.roster = 'Student A,Student B,Student C,Student D,Student E,Student F'.split(','); pushRoster(); n++; }
     saveNow(); renderGrid(); note(n ? 'Sample content added to empty widgets.' : 'Nothing to fill: every widget already has content.');
     if (n) toast('Added sample content.', function () { state = normalize(snap); saveNow(); renderGrid(); });
   });
@@ -1063,6 +1204,7 @@
     layoutsStore.active = L.id;
     layoutsRenaming = '';
     saveLayoutsStore();
+    teacherLayoutApplied = true;
     saveNow();
     editing = {};
     renderGrid();
@@ -1224,7 +1366,68 @@
   ['input', 'change', 'click'].forEach(function (ev) { document.addEventListener(ev, function () { if (present) fitSoon(); }); });
 
   /* ---------- go ---------- */
+  /* Hold / release and adopting the account board.
+     - While held, poll storage: sync writes the account's board into ma:dashboard:v2 (without an event in this tab).
+     - Once the sign-in check has answered (MAAccounts.pending false) and the visitor is signed in, give the pull a moment (HOLD_AFTER_CHECK_MS),
+       then show the teacher board: the account's board if it arrived, else the fresh teacher default.
+     - Signed out (check answered, no sign-in): the preview.
+     - A signed-in teacher with no saved teacher board who has not changed anything on screen adopts a board that sync brings later. */
+  var HOLD_AFTER_CHECK_MS = 1500;
+  /* late: the fallback default was on screen and the account's board came after it. The account board replaces it, as stored: nothing is
+     written back. Edits made on the fallback are dropped (the account's content wins). A Timer that is running on the fallback is carried to the
+     account board's Timer on screen only; it is not saved into the board until the board is really edited. */
+  function adoptStoredTeacher(late) {
+    var st = readStoredTeacher(); if (!st) return false;
+    var dropped = false, carried = false;
+    if (late && !showingPreview) {
+      dropped = fallbackDirty || layoutEdited();
+      lateArrived = true; fallbackDirty = false;
+      try { lateSig = JSON.stringify(layoutForSig(st.layout)); } catch (e) { lateSig = null; }
+      carried = carryTimerState(state.layout, st.layout);
+    }
+    teacherState = st; teacherLayout = st.layout; savedBoard = true; lastStoredRaw = storedRaw();
+    if (!showingPreview) { state = st; }
+    if (dropped) { try { toast('Your saved board is back. Changes made while it loaded weren’t kept.'); } catch (e) { /* ignore */ } }
+    return true;
+  }
+  function releaseHold() {
+    if (!held) return;
+    held = false; holdReleased = true;
+    clearTimeout(holdTimer);   // keep polling: a board that sync brings later is still adopted
+    editing = {}; renderGrid();
+    if (heldSave && !savedBoard) { heldSave = false; saveNow(); }   // a save asked for while held (not the account's board): now it goes through the usual checks
+    heldSave = false;
+  }
+  function checkBoards() {
+    var raw = storedRaw();
+    if (raw && raw !== lastStoredRaw) {
+      lastStoredRaw = raw;
+      if (signedIn() && !showingPreview && (held || onFallback())) {
+        adoptStoredTeacher(!held); releaseHold(); editing = {}; renderGrid(); return;
+      }
+    }
+    if (fallbackDirty && onFallback() && pullDone()) { fallbackDirty = false; saveNow(); }   // no account board came: the edited default is saved now
+    if (!held) return;
+    if (savedBoard) { releaseHold(); return; }
+    if (!signedIn() && signInSettled()) { releaseHold(); return; }   // the check says signed out: the preview
+    if (signedIn() && signInSettled() && accountsOn() && pullDone()) { clearTimeout(holdTimer); holdTimer = null; adoptStoredTeacher(); releaseHold(); return; }   // the pull is done: its board (if any) is in storage now, no need to wait
+    if (signedIn() && signInSettled() && !holdTimer) holdTimer = setTimeout(function () { holdTimer = null; if (held) { adoptStoredTeacher(); releaseHold(); } }, HOLD_AFTER_CHECK_MS);
+  }
+  /* sign-in / sign-out without a reload: swap between the homepage preview and the teacher's board */
+  function previewChanged() {
+    var wasPreview = showingPreview, wasHeld = held;
+    if (!held && !holdReleased && !savedBoard && signedIn() && !signInSettled() && accountsOn()) held = true;   // signed in from the landing while the check runs
+    checkBoards();
+    syncPreview();
+    if (wasPreview !== showingPreview || wasHeld !== held) { editing = {}; renderGrid(); }
+  }
+  window.addEventListener('ma-acc-state', previewChanged);
+  window.addEventListener('ma:sync-pulled', previewChanged);   // a pull finished: adopt the account board it brought, or save an edited default (no board came)
+  new MutationObserver(previewChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  holdPoll = setInterval(checkBoards, 250);
+  if (held) checkBoards();
   renderGrid(); setInterval(tickClock, 250);
+  try { teacherStartSig = JSON.stringify(layoutForSig(teacherLayout)); } catch (e) { teacherStartSig = null; }
   if (location.search.indexOf('present=1') >= 0) setPresent(true);
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
   window.MA = { get state() { return state; }, save: saveNow, erase: eraseContent, checkUrl: checkUrl, customLinksOn: customOn };

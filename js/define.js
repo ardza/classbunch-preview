@@ -56,6 +56,143 @@
     }
     return s;
   }
+  /* KID_SAFE_BLOCK: words and phrases that must never appear in an auto-filled meaning (whole words, any capitals).
+     Covers sexual and adult topics, drugs and alcohol, violence and gore, weapons, slurs, profanity, and dictionary
+     labels such as vulgar, offensive, slang or derogatory. When in doubt a sense is skipped: if no clean sense is left,
+     the meaning stays empty for the teacher to type. This list is only read by code; it is never shown on a page. */
+  var KID_SAFE_BLOCK = {
+    sexual: ['sex', 'sexual', 'sexually', 'sexy', 'sexuality', 'intercourse', 'prostitut*', 'hooker', 'hookers', 'brothel', 'nude', 'nudes', 'nudity',
+      'naked', 'nakedness', 'undress*', 'stripper', 'erotic', 'erotica', 'porn', 'pornograph*', 'obscen*', 'lewd', 'lust', 'lustful', 'orgasm',
+      'masturbat*', 'condom', 'condoms', 'penis', 'vagina', 'vulva', 'genital', 'genitals', 'genitalia', 'breast', 'breasts', 'nipple', 'nipples',
+      'buttock', 'buttocks', 'butt', 'butts', 'anus', 'rectum', 'semen', 'sperm', 'testicle', 'testicles', 'scrotum', 'pubic', 'phallus',
+      'copulat*', 'erection', 'rape', 'raped', 'raping', 'rapist', 'incest', 'molest*', 'pedophil*', 'paedophil*', 'fetish', 'brothels',
+      'whore', 'whores', 'slut', 'sluts', 'harlot', 'concubine', 'virginity', 'seduc*', 'arous*'],
+    drugs: ['drug', 'drugs', 'cocaine', 'heroin', 'methamphetamine', 'meth', 'marijuana', 'marihuana', 'cannabis', 'narcotic', 'narcotics', 'opium',
+      'opioid', 'opioids', 'lsd', 'ecstasy', 'crack cocaine', 'hallucinogen*', 'intoxicat*', 'drunk', 'drunken', 'drunkenness', 'alcohol', 'alcoholic',
+      'alcoholism', 'beer', 'wine', 'liquor', 'whisky', 'whiskey', 'vodka', 'tobacco', 'cigarette', 'cigarettes', 'cigar', 'cigars', 'nicotine',
+      'vape', 'vaping', 'overdose'],
+    violence: ['kill', 'kills', 'killed', 'killing', 'killer', 'killers', 'murder', 'murders', 'murdered', 'murdering', 'murderer', 'murderers',
+      'death', 'deaths', 'dead', 'deadly', 'die', 'dies', 'died', 'dying', 'slay', 'slain', 'slaughter', 'slaughtered', 'massacre', 'suicide',
+      'wound', 'wounds', 'wounded', 'injure', 'injured', 'injury', 'injuries', 'blood', 'bloody', 'bleed', 'bleeding', 'gore', 'gory', 'corpse',
+      'corpses', 'shoot', 'shoots', 'shooting', 'shot', 'stab', 'stabbed', 'stabbing', 'torture', 'tortured', 'beat up', 'strangle', 'strangled',
+      'choke', 'choked', 'violent', 'violence', 'assault', 'assaulted', 'attack', 'attacked', 'abuse', 'abused', 'war', 'wars', 'warfare',
+      'execute', 'executed', 'execution', 'hang', 'hanged', 'hanging', 'lynch*', 'terroris*', 'kidnap*', 'fight', 'fights', 'fighting', 'fought',
+      'punch', 'punched', 'hit', 'hits', 'hitting', 'destroy', 'destroyed'],
+    weapons: ['gun', 'guns', 'rifle', 'rifles', 'pistol', 'pistols', 'bullet', 'bullets', 'bomb', 'bombs', 'bombing', 'explos*', 'grenade', 'missile',
+      'weapon', 'weapons', 'sword', 'swords', 'dagger', 'knife', 'knives', 'ammunition', 'ammo'],
+    slurs: ['nigger', 'nigga', 'fag', 'fags', 'faggot', 'fagots', 'queer', 'retard', 'retarded', 'spic', 'chink', 'kike', 'coon', 'wetback', 'gook',
+      'tranny', 'cripple', 'gypsy', 'negro', 'negroes', 'negro woman', 'squaw', 'redskin'],
+    profanity: ['damn', 'damned', 'dammit', 'hell', 'crap', 'shit', 'shitty', 'fuck', 'fucked', 'fucking', 'fucker', 'bitch', 'bitches', 'bastard',
+      'ass', 'asses', 'asshole', 'arse', 'piss', 'pissed', 'dick', 'dicks', 'cock', 'cocks', 'tit', 'tits', 'bollocks', 'bugger', 'goddamn',
+      'excrement', 'feces', 'faeces', 'urine', 'urinate', 'poop', 'fart', 'farts'],
+    labels: ['vulgar', 'vulgarity', 'offensive', 'offensively', 'slang', 'derogatory', 'obscene', 'pejorative', 'slur', 'taboo', 'coarse', 'informal insult',
+      'obsolete', 'archaic', 'informal', 'colloquial', 'euphemism', 'euphemistic', 'humorous', 'jocular', 'dialect', 'chiefly british informal',
+      'disparaging', 'contemptuous', 'insult', 'insulting', 'profane', 'profanity', 'ethnic slur', 'racial']
+  };
+  /* Missing roots named in review: porn, sext, drug (and a few close forms). */
+  ['porn', 'porno', 'sext', 'sexting'].forEach(function (w) { if (KID_SAFE_BLOCK.sexual.indexOf(w) < 0) KID_SAFE_BLOCK.sexual.push(w); });
+  ['drug', 'drugged', 'stoned'].forEach(function (w) { if (KID_SAFE_BLOCK.drugs.indexOf(w) < 0) KID_SAFE_BLOCK.drugs.push(w); });
+
+  /* ---- normalizer used for every typed word and every sense ----
+     1. NFKC (fullwidth and other compatibility letters become plain letters)
+     2. drop zero-width and other format characters, and accents
+     3. lower case
+     4. common digit / symbol swaps: 1 -> i or l, 3 -> e, 0 -> o, 4 -> a, 5 -> s, 7 -> t, @ -> a, $ -> s */
+  var LEET = { '1': 'il', '3': 'e', '0': 'o', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's' };
+  function baseNormalize(text) {
+    var d = String(text == null ? '' : text);
+    try { d = d.normalize('NFKC'); } catch (e) {}
+    d = d.replace(/[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]/g, '');
+    try { d = d.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+    return d.toLowerCase().replace(/[\u2019']/g, '');
+  }
+  /* Every leet reading of the text (capped so a long text cannot blow up). */
+  function leetVariants(d) {
+    var outs = [''], i, j, k, ch, opts, next;
+    for (i = 0; i < d.length; i++) {
+      ch = d[i];
+      opts = Object.prototype.hasOwnProperty.call(LEET, ch) ? LEET[ch] : ch;
+      next = [];
+      for (j = 0; j < outs.length; j++) for (k = 0; k < opts.length; k++) next.push(outs[j] + opts[k]);
+      outs = next.length > 32 ? next.slice(0, 32) : next;
+    }
+    return outs;
+  }
+  /* Roots and phrases, split into single roots and multi-word phrases. A trailing * means "this start". */
+  var ROOTS = {}, PREFIX_ROOTS = [], PHRASES = [], COMPOUND_TAILS = ['man', 'men', 'woman', 'women', 'shed', 'bath', 'lust', 'hound', 'person', 'people'];
+  (function buildRoots() {
+    var k, i, w, star;
+    for (k in KID_SAFE_BLOCK) if (Object.prototype.hasOwnProperty.call(KID_SAFE_BLOCK, k)) {
+      for (i = 0; i < KID_SAFE_BLOCK[k].length; i++) {
+        w = KID_SAFE_BLOCK[k][i].toLowerCase();
+        star = /\*$/.test(w);
+        w = w.replace(/\*$/, '');
+        if (w.indexOf(' ') >= 0) { PHRASES.push(w); continue; }
+        if (star) PREFIX_ROOTS.push(w); else ROOTS[w] = 1;
+      }
+    }
+  })();
+  function rootHit(tok) {
+    var i;
+    if (Object.prototype.hasOwnProperty.call(ROOTS, tok)) return true;
+    for (i = 0; i < PREFIX_ROOTS.length; i++) if (tok.indexOf(PREFIX_ROOTS[i]) === 0) return true;
+    return false;
+  }
+  /* Stems of one token: the token, minus -s/-es/-ed/-ing/-er/-ers/-ings (up to twice), with doubled
+     consonants undone (stabbing -> stabb -> stab), plus y -> i changes (bodies). */
+  function stemsOf(tok) {
+    var out = {}, queue = [tok], n = 0, cur, sufs = ['ings', 'ers', 'ing', 'ed', 'es', 'er', 's'], i, st, dd;
+    while (queue.length && n < 40) {
+      cur = queue.shift(); n++;
+      if (out[cur]) continue;
+      out[cur] = 1;
+      for (i = 0; i < sufs.length; i++) {
+        if (cur.length - sufs[i].length >= 3 && cur.slice(-sufs[i].length) === sufs[i]) {
+          st = cur.slice(0, -sufs[i].length);
+          queue.push(st);
+          dd = /(bb|dd|gg|ll|mm|nn|pp|rr|tt|zz)$/.exec(st);
+          if (dd) queue.push(st.slice(0, -1));
+          if (/i$/.test(st) && /^(es|ed)$/.test(sufs[i])) queue.push(st.slice(0, -1) + 'y');
+        }
+      }
+      if (/ied$/.test(cur) && cur.length >= 5) queue.push(cur.slice(0, -3) + 'y');
+    }
+    return Object.keys(out);
+  }
+  /* Innocent words that happen to contain a blocked root once endings are stripped. */
+  var SAFE_WORDS = { butter: 1, butterfly: 1, butterflies: 1, buttermilk: 1, buttercup: 1, assess: 1, assessed: 1, assesses: 1, assessing: 1, assessment: 1, assessments: 1, asset: 1, assets: 1 };
+  function tokenBlocked(tok) {
+    if (Object.prototype.hasOwnProperty.call(SAFE_WORDS, tok)) return false;
+    var stems = stemsOf(tok), i, j, st, root;
+    for (i = 0; i < stems.length; i++) {
+      st = stems[i];
+      if (rootHit(st)) return true;
+      /* compounds: a blocked root at the start or end of the token, next to a known joining word */
+      for (j = 0; j < COMPOUND_TAILS.length; j++) {
+        var tail = COMPOUND_TAILS[j];
+        if (st.length > tail.length + 2 && st.slice(-tail.length) === tail && rootHit(st.slice(0, -tail.length))) return true;
+        if (st.length > tail.length + 2 && st.indexOf(tail) === 0 && rootHit(st.slice(tail.length))) return true;
+      }
+    }
+    return false;
+  }
+  function variantBlocked(v) {
+    var tokens = v.split(/[^a-z0-9@$]+/).filter(Boolean), i, j;
+    for (i = 0; i < tokens.length; i++) if (tokenBlocked(tokens[i])) return true;
+    /* phrases such as "beat up" */
+    var joined = ' ' + tokens.join(' ') + ' ';
+    for (j = 0; j < PHRASES.length; j++) if (joined.indexOf(' ' + PHRASES[j] + ' ') >= 0) return true;
+    return false;
+  }
+  /* True when text holds a blocked word or phrase (or is empty). Same normalizer for typed words and senses. */
+  function isBlockedText(text) {
+    var d = baseNormalize(text);
+    if (!d.trim()) return true;
+    var vs = leetVariants(d), i;
+    for (i = 0; i < vs.length; i++) if (variantBlocked(vs[i])) return true;
+    return false;
+  }
+
   var LABEL_RE = /\(\s*(?:[^)]*\b)?(?:vulgar|slang|offensive|derogatory|obsolete|archaic|pejorative|slur)\b[^)]*\)/i;
   var LABEL_START = /^(?:an? )?(?:vulgar|slang|offensive|derogatory|obsolete|archaic|pejorative|slur)\b/i;
   var ADULT_RE = /\b(vulgar|offensive|obscene|sexual|vulgarity|penis|vagina|vulva|rectum|anus|semen|erotic|pornograph(?:y|ic)?|copulat(?:e|ion)|erection|genitals?)\b/i;
@@ -66,12 +203,14 @@
     if (!d.trim()) return true;
     if (ADULT_RE.test(d) || DRUG_RE.test(d) || PRISON_CRUDE.test(d)) return true;
     if (LABEL_RE.test(d) || LABEL_START.test(d.trim())) return true;
+    if (isBlockedText(d)) return true;
     return false;
   }
   /* First clean noun across every API entry; otherwise the first clean sense
      of any part of speech. Returns null if nothing is suitable for a classroom. */
-  function pickDef(data) {
-    if (!Array.isArray(data) || !data.length) return null;
+  /* Every clean sense, nouns first, then the rest, each in dictionary order. */
+  function cleanSenses(data) {
+    if (!Array.isArray(data) || !data.length) return [];
     var nouns = [], others = [];
     var e, i, j, meanings, defs, d, text, pos, rec;
     for (e = 0; e < data.length; e++) {
@@ -91,20 +230,29 @@
         }
       }
     }
-    return nouns[0] || others[0] || null;
+    return nouns.concat(others);
+  }
+  function pickDef(data) {
+    var all = cleanSenses(data);
+    return all[0] || null;
   }
 
   function lookup(word) {
+    var raw = word;
     word = norm(word);
+    /* Hand-checked kid-friendly overrides come first (some of these words are on the block list, but their override is fine for kids). */
+    var kid = isWord(word) ? kidDef(word) : null;
+    if (kid) return Promise.resolve({ ok: true, word: word, def: kid.def, pos: kid.pos, override: true, cands: [{ def: kid.def, pos: kid.pos }] });
+    /* A word on the kid-safe list is never looked up and never filled (checked on the normalized text, so disguised spellings count too). */
+    if (String(raw == null ? '' : raw).trim() && isBlockedText(raw)) return Promise.resolve({ ok: false, word: word, error: 'blocked', blocked: true });
     if (!isWord(word)) {
       return Promise.resolve({ ok: false, word: word, error: 'invalid' });
     }
-    var kid = kidDef(word);
-    if (kid) return Promise.resolve({ ok: true, word: word, def: kid.def, pos: kid.pos, override: true });
     var hit = fromCache(word);
     if (hit) {
       if (hit.miss) return Promise.resolve({ ok: false, word: word, error: 'not-found', cached: true });
-      if (hit.def) return Promise.resolve({ ok: true, word: word, def: hit.def, pos: hit.pos || '', cached: true });
+      var cachedCands = (Array.isArray(hit.cands) ? hit.cands : (hit.def ? [{ def: hit.def, pos: hit.pos || '' }] : [])).filter(function (c) { return c && c.def && !isBlockedText(c.def); });
+      if (cachedCands.length) return Promise.resolve({ ok: true, word: word, def: cachedCands[0].def, pos: cachedCands[0].pos || '', cached: true, cands: cachedCands });
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return Promise.resolve({ ok: false, word: word, error: 'offline' });
@@ -122,13 +270,14 @@
       }
       if (!res.ok) return { ok: false, word: word, error: 'http' };
       return res.json().then(function (data) {
-        var picked = pickDef(data);
+        var cands = cleanSenses(data).slice(0, 12);
+        var picked = cands[0];
         if (!picked) {
           putCache(word, { miss: true, t: Date.now() });
           return { ok: false, word: word, error: 'not-found' };
         }
-        putCache(word, { def: picked.def, pos: picked.pos, t: Date.now() });
-        return { ok: true, word: word, def: picked.def, pos: picked.pos };
+        putCache(word, { def: picked.def, pos: picked.pos, cands: cands, t: Date.now() });
+        return { ok: true, word: word, def: picked.def, pos: picked.pos, cands: cands };
       });
     }).catch(function () {
       return { ok: false, word: word, error: 'network' };
@@ -167,7 +316,14 @@
     'wetland': 'Land that is soaked or covered with water for much of the year, like a marsh or a swamp.',
     'rainfall': 'Drops of liquid water that fall from clouds. Rainfall is measured in inches or centimeters.',
     'water vapor': 'Water in the form of a gas. You cannot see it, but it is in the air all around us.',
-    'water treatment': 'A place where dirty water is cleaned with filters so it is safe to drink.'
+    'water treatment': 'A place where dirty water is cleaned with filters so it is safe to drink.',
+    'kid': 'A child; a young person.',
+    'kids': 'Children; young people.',
+    'extinct': 'No longer living anywhere on Earth, like the dinosaurs.',
+    'war': 'When countries or large groups of people use armies against each other.',
+    'battle': 'When two armies or sides meet to try to win.',
+    'predator': 'An animal that hunts other animals for food.',
+    'prey': 'An animal that is hunted by another animal for food.'
   };
   function kidDef(word) {
     return Object.prototype.hasOwnProperty.call(KID_DEFS, word) ? { def: KID_DEFS[word], pos: 'noun' } : null;
@@ -179,11 +335,65 @@
     return r.def;
   }
 
+  /* Keep an auto-filled meaning inside a field's character limit (the Quiet Time unit maker keeps 140),
+     cutting at a word break so it never ends mid-word. */
+  function fitTo(text, max) {
+    text = String(text || '');
+    max = +max;
+    if (!max || text.length <= max) return text;
+    var m = /^([a-z]+ \u2014 )([\s\S]*)$/i.exec(text);
+    var prefix = m ? m[1] : '', body = m ? m[2] : text;
+    var room = max - prefix.length - 1;           /* room for the meaning itself, leaving space for the ellipsis */
+    if (room < MIN_BODY) return '';               /* only the part of speech would fit: give up on this sense */
+    var cut = body.slice(0, room).replace(/\s+\S*$/, '').replace(/[\s,;:\u2014-]+$/, '');
+    /* A hard cut is only used when it still shows most of the room; if the word-break cut left almost nothing, give up on this sense. */
+    if (cut.length < Math.max(MIN_BODY, Math.floor(room * 0.5))) {
+      var hard = body.slice(0, room).replace(/[\s,;:\u2014-]+$/, '');
+      if (cut.length < MIN_BODY && !/\s/.test(body.slice(0, room + 1).trim()) && hard.length >= MIN_BODY) cut = hard;   /* one very long word */
+      else return '';
+    }
+    return prefix + cut + '\u2026';
+  }
+  var MIN_BODY = 12;
+
+  /* The first clean sense whose fitted text is a real meaning (never just "noun\u2026"). '' if none fits. */
+  function fitResult(r, max) {
+    var cands = (r && Array.isArray(r.cands) && r.cands.length) ? r.cands : (r && r.def ? [{ def: r.def, pos: r.pos || '' }] : []);
+    var clean = [], i, c, full;
+    for (i = 0; i < cands.length; i++) {
+      c = cands[i];
+      if (c && c.def && !isBlockedText(c.def)) clean.push(formatDef({ ok: true, def: c.def, pos: c.pos }));
+    }
+    /* 1) the first clean sense that fits whole */
+    for (i = 0; i < clean.length; i++) if (!max || clean[i].length <= max) return clean[i];
+    /* 2) otherwise the first clean sense that can be shortened to a real meaning */
+    for (i = 0; i < clean.length; i++) { full = fitTo(clean[i], max); if (full) return full; }
+    return '';
+  }
+
+  var BLOCKED_MSG = 'I can\u2019t suggest a meaning for this word. Please type your own.';
+
   function setStatus(el, kind, text) {
     if (!el) return;
     el.hidden = !text;
     el.textContent = text || '';
     el.setAttribute('data-define', kind || '');
+    /* Inside a scrolling pop-up, keep a message that is just out of sight in view (no smooth scrolling). */
+    if (text && el.classList && el.classList.contains('ue-row-status')) {
+      keepInView(el);
+      /* Layout can still settle (fonts, keyboard, focus moving to the next field), so check again a few times. */
+      [60, 250, 600].forEach(function (ms) { setTimeout(function () { if (!el.hidden) keepInView(el); }, ms); });
+    }
+  }
+  function keepInView(el) {
+      try {
+        var box = el.closest('.mb');
+        if (box && box.scrollHeight > box.clientHeight) {
+          var r = el.getBoundingClientRect(), br = box.getBoundingClientRect();
+          if (r.bottom > br.bottom) box.scrollTop += r.bottom - br.bottom + 8;
+          else if (r.top < br.top) box.scrollTop -= br.top - r.top + 8;
+        }
+      } catch (e) {}
   }
 
   function bindFields(termEl, defEl, statusEl, opts) {
@@ -193,57 +403,92 @@
     var lastAutoWord = '';
     var lastAutoDef = '';
     var userEdited = false;
+    /* A saved meaning that auto define filled earlier (the row remembers it) counts as auto, so changing the word
+       clears it and looks the new word up. A meaning the teacher typed is never replaced. */
+    var savedAuto = opts.autoWord ? norm(opts.autoWord) : '';
+    function isAuto() {
+      var d = currentDef();
+      if (!d) return false;
+      if (d === lastAutoDef) return true;
+      return !!savedAuto && !userEdited && d === String(opts.autoDef || '').trim();
+    }
+    function autoOwner() { return lastAutoDef && currentDef() === lastAutoDef ? lastAutoWord : savedAuto; }
 
     function currentWord() { return norm(termEl.value); }
     function currentDef() { return String(defEl.value || '').trim(); }
+    function markAuto(on) {
+      if (typeof opts.onAutoChange === 'function') opts.onAutoChange(on, on ? lastAutoWord : '');
+    }
     function mayFill() {
       var d = currentDef();
       if (!d) return true;
       if (userEdited) return false;
-      return d === lastAutoDef && lastAutoWord !== currentWord();
+      if (isAuto()) return autoOwner() !== currentWord();
+      return false;
     }
 
-    defEl.addEventListener('input', function () {
+    defEl.addEventListener('input', function (e) {
       var d = currentDef();
-      if (d && d !== lastAutoDef) userEdited = true;
+      if (d && d !== lastAutoDef && !(savedAuto && d === String(opts.autoDef || '').trim())) { userEdited = true; savedAuto = ''; markAuto(false); }
       if (!d) userEdited = false;
+      /* The teacher is typing a meaning: an old "type your own" note is no longer needed. */
+      if (e && e.isTrusted !== false && statusEl && !statusEl.hidden && statusEl.getAttribute('data-define') !== 'busy') setStatus(statusEl, '', '');
     });
+
+    /* The word changed and the meaning on screen is an old auto meaning for another word: clear it now. */
+    function clearStale() {
+      if (!currentDef() || userEdited) return;
+      if (isAuto() && autoOwner() !== currentWord()) {
+        defEl.value = '';
+        lastAutoDef = '';
+        savedAuto = '';
+        markAuto(false);
+        try { defEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      }
+    }
 
     function run(force) {
       var word = currentWord();
+      clearStale();
       if (!isWord(word)) {
         if (!currentDef()) setStatus(statusEl, '', '');
         return;
       }
       if (!mayFill()) return;
       var my = ++seq;
-      setStatus(statusEl, 'busy', 'Looking up…');
+      setStatus(statusEl, 'busy', 'Looking up\u2026');
       lookup(word).then(function (r) {
         if (my !== seq) return;
-        if (!mayFill() && currentDef() && currentDef() !== lastAutoDef) {
+        clearStale();
+        if (!mayFill()) {
           setStatus(statusEl, '', '');
           return;
         }
-        if (r.ok) {
-          var text = formatDef(r);
+        var text = r.ok ? fitResult(r, opts.maxLen) : '';
+        if (r.ok && text) {
           defEl.value = text;
           lastAutoWord = word;
           lastAutoDef = text;
           userEdited = false;
+          savedAuto = '';
           setStatus(statusEl, 'ok', '');
+          markAuto(true);
           if (typeof opts.onFilled === 'function') opts.onFilled(text, r);
           try { defEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
-        } else if (r.error === 'not-found' || r.error === 'invalid') {
+        } else if (r.blocked || r.error === 'blocked') {
+          setStatus(statusEl, 'blocked', BLOCKED_MSG);
+        } else if (r.ok || r.error === 'not-found' || r.error === 'invalid') {
           setStatus(statusEl, 'miss', 'No definition found, type your own');
         } else if (r.error === 'offline') {
-          setStatus(statusEl, 'err', 'Offline — type your own definition');
+          setStatus(statusEl, 'err', 'Offline \u2014 type your own definition');
         } else {
-          setStatus(statusEl, 'err', 'Couldn’t look that up, type your own');
+          setStatus(statusEl, 'err', 'Couldn\u2019t look that up, type your own');
         }
       });
     }
 
     function schedule() {
+      clearStale();
       clearTimeout(t);
       t = setTimeout(function () { run(false); }, 550);
     }
@@ -252,7 +497,7 @@
       clearTimeout(t);
       run(false);
     });
-    return { lookup: function () { run(true); }, schedule: schedule };
+    return { lookup: function () { run(true); }, schedule: schedule, isAuto: isAuto };
   }
 
   function splitPair(line) {
@@ -280,21 +525,44 @@
 
     function linesOf() { return String(ta.value || '').split(/\r?\n/); }
 
+    /* The line the teacher is typing on right now (null when the box is not focused). A word is only looked up
+       once they move off that line, or press Look up, so "sun" is never filled in while "sunflower" is being typed. */
+    function caretLine() {
+      var focused = false;
+      try { focused = document.activeElement === ta; } catch (e) {}
+      if (!focused) return -1;
+      var pos = ta.selectionStart || 0;
+      return String(ta.value || '').slice(0, pos).split(/\r?\n/).length - 1;
+    }
+
     function apply(word, text) {
       var lines = linesOf();
       var i, p, next = lines.slice();
       var changed = false;
+      var here = caretLine();
+      var start = ta.selectionStart, end = ta.selectionEnd;
+      var shiftStart = 0, shiftEnd = 0, offs = [], run = 0, delta;
+      for (i = 0; i < lines.length; i++) { offs.push(run); run += lines[i].length + 1; }
+      function lineAt(pos) {
+        var k = 0;
+        for (i = 0; i < offs.length; i++) { if (offs[i] <= pos) k = i; }
+        return k;
+      }
+      var startLine = lineAt(start), endLine = lineAt(end);
       for (i = 0; i < lines.length; i++) {
+        if (i === here) continue;
         p = splitPair(lines[i]);
         if (!p || norm(p.word) !== word) continue;
         if (p.def) continue; /* never overwrite a meaning already in the line */
         next[i] = p.word + ' | ' + text;
+        delta = next[i].length - lines[i].length;
+        if (i < startLine) shiftStart += delta;
+        if (i < endLine) shiftEnd += delta;
         changed = true;
       }
       if (changed) {
-        var start = ta.selectionStart, end = ta.selectionEnd;
         ta.value = next.join('\n');
-        try { ta.setSelectionRange(start, end); } catch (e) {}
+        try { ta.setSelectionRange(start + shiftStart, end + shiftEnd); } catch (e) {}
         try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
         if (typeof opts.onFilled === 'function') opts.onFilled(word, text);
       }
@@ -303,7 +571,9 @@
     function pending() {
       var out = [];
       var seen = Object.create(null);
-      linesOf().forEach(function (line) {
+      var here = caretLine();
+      linesOf().forEach(function (line, idx) {
+        if (idx === here) return;
         var p = splitPair(line);
         if (!p || !isWord(p.word) || p.def) return;
         var w = norm(p.word);
@@ -319,11 +589,12 @@
       if (!words.length) return;
       var my = ++seq;
       setStatus(statusEl, 'busy', 'Looking up…');
-      var i = 0, filled = 0, missed = 0, failed = 0;
+      var i = 0, filled = 0, missed = 0, failed = 0, blockedN = 0;
       function next() {
         if (my !== seq) return;
         if (i >= words.length) {
           if (filled && !missed && !failed) setStatus(statusEl, 'ok', '');
+          else if (blockedN && !filled && !missed && !failed) setStatus(statusEl, 'blocked', BLOCKED_MSG);
           else if (missed && !filled && !failed) setStatus(statusEl, 'miss', 'No definition found, type your own');
           else if (failed && !filled) setStatus(statusEl, 'err', 'Couldn’t look that up, type your own');
           else if (filled) setStatus(statusEl, 'ok', '');
@@ -333,7 +604,8 @@
         var word = words[i++];
         lookup(word).then(function (r) {
           if (my !== seq) return;
-          if (r.ok) { apply(word, formatDef(r)); filled++; }
+          if (r.ok) { var ft = fitResult(r, opts.maxLen); if (ft) { apply(word, ft); filled++; } else missed++; }
+          else if (r.blocked || r.error === 'blocked') blockedN++;
           else if (r.error === 'not-found' || r.error === 'invalid') missed++;
           else failed++;
           next();
@@ -390,6 +662,48 @@
     return api;
   }
 
+
+  /* Save check for EVERY meaning (auto-filled, typed or pasted). A meaning that is one of the site's own starter meanings is kept,
+     because a few starter meanings use ordinary words such as "hit" or "dead" in a harmless way. */
+  var STARTER_OK = null;
+  function starterKey(t) { return baseNormalize(t).replace(/\s+/g, ' ').trim(); }
+  function starterMeanings() {
+    if (STARTER_OK) return STARTER_OK;
+    STARTER_OK = {};
+    function add(t) { if (typeof t === 'string' && t) STARTER_OK[starterKey(t)] = 1; }
+    function walk(o, depth) {
+      if (!o || typeof o !== 'object' || depth > 6) return;
+      if (Array.isArray(o)) {
+        if (o.length === 2 && typeof o[0] === 'string' && typeof o[1] === 'string') { add(o[0]); add(o[1]); return; }
+        o.forEach(function (x) { walk(x, depth + 1); });
+        return;
+      }
+      Object.keys(o).forEach(function (k) {
+        var v = o[k];
+        if (typeof v === 'string') { if (/^(def|definition|meaning)$/.test(k)) add(v); }
+        else walk(v, depth + 1);
+      });
+    }
+    try { walk(root.MAGamesData, 0); walk(root.WATER_DEFAULT, 0); walk(root.WATER_PART2_DEFAULT, 0); walk(root.Chapters, 0); walk(root.UNIT_LIBRARY, 0); } catch (e) {}
+    Object.keys(KID_DEFS).forEach(function (k) { add(KID_DEFS[k]); });
+    return STARTER_OK;
+  }
+  function isStarterMeaning(text) {
+    var k = starterKey(text);
+    if (!k) return false;
+    var m = starterMeanings();
+    if (m[k]) return true;
+    /* auto fill writes "noun — meaning" */
+    var cut = k.replace(/^[a-z]+ \u2014 /, '');
+    return cut !== k && !!m[cut];
+  }
+  /* True when a meaning must not be saved. */
+  function meaningBlocked(text) {
+    if (!String(text == null ? '' : text).trim()) return false;
+    if (!isBlockedText(text)) return false;
+    return !isStarterMeaning(text);
+  }
+
   root.MADefine = {
     lookup: lookup,
     pickDef: pickDef,
@@ -399,6 +713,10 @@
     bindFields: bindFields,
     bindPairTextarea: bindPairTextarea,
     wirePairEditor: wirePairEditor,
-    KEY: KEY
+    KEY: KEY,
+    isBlockedText: isBlockedText,
+    fitTo: fitTo,
+    fitResult: fitResult,
+    meaningBlocked: meaningBlocked
   };
 })(window);

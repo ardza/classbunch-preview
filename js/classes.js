@@ -1,5 +1,5 @@
-/* Class list: one or more classes of student names, used by the Student picker
-   and Class jobs. Saved in this browser as "ma:classes:v1" (a ma:* key, so on
+/* Class list: one or more classes of student names, used by Class jobs and the Games
+   'No teams' picker. Saved in this browser as "ma:classes:v1" (a ma:* key, so on
    the test site it follows the signed-in account). An older list stored inside
    the dashboard (ma:dashboard:v2 roster) is copied in the first time. */
 (function (root) {

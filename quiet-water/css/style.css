@@ -476,6 +476,8 @@ button{cursor:pointer}
 .ue-head,.ue-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(180px,2.6fr) 44px;gap:8px;align-items:center}
 .ue-head{font-weight:800;font-size:16px;color:var(--navy);margin-top:6px}
 .ue-rows{display:flex;flex-direction:column;gap:8px}
+.ue-row-status{grid-column:1 / -1;margin:0}
+.ue-row-status[hidden]{display:none}
 .ue-x{border:2px solid #a33;background:#fff;color:#a33;border-radius:10px;width:44px;height:44px;font-size:24px;line-height:1;cursor:pointer}
 .ue-x:hover{background:#fbe9e9}
 .ue-addrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}

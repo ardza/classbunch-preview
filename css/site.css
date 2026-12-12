@@ -95,7 +95,7 @@ main{max-width:110rem;margin:0 auto;padding:1rem 1.2rem 2rem}
 
 /* grid + cards */
 .card{background:var(--card);border:.12rem solid var(--line);border-top:.45rem solid var(--teal);border-radius:var(--radius);box-shadow:var(--shadow);padding:.8rem 1rem 1rem;min-width:0;overflow:hidden}
-.card-focus{border-top-color:var(--coral)}.card-agenda{border-top-color:var(--teal)}.card-timer{border-top-color:var(--sun)}.card-countdown{border-top-color:var(--count-b)}.card-weather{border-top-color:var(--wx)}.card-notes{border-top-color:#2E7D4F}.card-picker{border-top-color:var(--coral)}.card-jobs{border-top-color:#2F63C9}.card-quiet{border-top-color:var(--wx);background:linear-gradient(#E6F6FC,#fff 70%)}.card-pages{border-top-color:var(--muted)}
+.card-focus{border-top-color:var(--coral)}.card-agenda{border-top-color:var(--teal)}.card-timer{border-top-color:var(--sun)}.card-countdown{border-top-color:var(--count-b)}.card-weather{border-top-color:var(--wx)}.card-notes{border-top-color:#2E7D4F}.card-jobs{border-top-color:#2F63C9}.card-quiet{border-top-color:var(--wx);background:linear-gradient(#E6F6FC,#fff 70%)}.card-pages{border-top-color:var(--muted)}
 .card[data-type^=tool-]{border-top-color:var(--teal)}
 .tool-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;text-decoration:none;color:var(--ink);text-align:center;min-height:9rem;padding:.4rem;border-radius:.8rem}
 .tool-tile:hover{background:var(--teal-l)}
@@ -164,11 +164,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .note-in{background:var(--card)fffaa!important;min-height:3.2rem}
 .note-tools{display:flex;justify-content:flex-end;gap:.2rem;margin-top:.2rem}
 
-/* picker */
 .picked{min-height:5.2rem;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(1.8rem,3vw,2.6rem);font-weight:900;color:var(--coral);background:var(--coral-l);border-radius:1rem;padding:.4rem .8rem;margin-bottom:.7rem;overflow-wrap:anywhere}
-.picked.pop{animation:pop .6s cubic-bezier(.2,1.5,.4,1)}
-@keyframes pop{from{transform:scale(.8)}to{transform:scale(1)}}
-.roster-in{min-height:9rem}
 
 /* jobs */
 .job-tools{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem}
@@ -205,7 +201,7 @@ textarea{resize:vertical;min-height:4.5rem}
 .present .clock-hm{font-size:4.6rem}.present .clock-ampm{font-size:1.8rem}.present .clock-sec{font-size:1.3rem}.present .greeting{font-size:2.8rem}.present .date{font-size:1.6rem}.present .grid{gap:.8rem}
 .present .hero{padding:.2rem .4rem .8rem}
 .present .card .hint{display:none}
-.present .card-agenda .hint,.present .card-picker #pickInfo{display:block}
+.present .card-agenda .hint{display:block}
 
 @media (max-width:640px){.nav-links .soon{flex-basis:100%}.nav{padding:.5rem .8rem}.clock{width:100%;justify-content:center}.hero{padding-bottom:.6rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -276,6 +272,7 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .lib-ic{font-size:1.8rem;width:2.4rem;text-align:center}
 .lib-txt{flex:1;display:flex;flex-direction:column;min-width:0}.lib-txt span{color:var(--muted);font-size:1rem}
 .toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:80;display:flex;gap:.8rem;align-items:center;background:var(--ink);color:#fff;padding:.5rem .6rem .5rem 1.1rem;border-radius:999px;box-shadow:0 .5rem 1.4rem #0006;font-weight:700;max-width:92vw}
+@media (max-width:640px){.toast{left:.75rem;right:.75rem;transform:none;max-width:none;border-radius:1rem;padding:.6rem .7rem .6rem 1rem;line-height:1.3}}
 .toast .btn{background:var(--card)}
 .present .editbar,.present .library,.present .toast{display:none!important}
 .present .grid{gap:.8rem}
@@ -765,7 +762,6 @@ body.present #tumbleweedFx{z-index:45}
 .settings .class-list-item input{flex:1 1 12rem}
 .settings .class-list-empty{font-size:16px;color:var(--ink);padding:.3rem 0}
 .settings #classListNote,.settings #classCount{font-size:16px}
-.roster-in{font-size:16px;min-height:8rem}
 
 .settings #classListSettings,
 .settings #classListSettings .hint,

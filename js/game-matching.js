@@ -271,9 +271,22 @@
     $('#edCount').textContent = msg;
     var w = $('#edWarn'); w.textContent = r.bad.length ? 'Line' + (r.bad.length > 1 ? 's ' : ' ') + r.bad.slice(0, 8).join(', ') + (r.bad.length > 1 ? ' need' : ' needs') + ' a “|” between the word and its meaning, so ' + (r.bad.length > 1 ? 'they are' : 'it is') + ' not saved.' : (r.over ? 'Only the first ' + MAXP + ' pairs are kept.' : ''); w.hidden = !w.textContent;
   }
+  /* Kid-safe save check: every meaning (auto-filled, typed or pasted) is checked with the list in js/define.js.
+     A line whose meaning is not classroom-friendly is left out of the saved unit, and a note says which lines. */
+  function kidSafeSplit(r) {
+    var keep = [], bad = [];
+    var can = window.MADefine && typeof MADefine.meaningBlocked === 'function';
+    (r.pairs || []).forEach(function (p) {
+      if (can && MADefine.meaningBlocked(p[1])) bad.push(p[0]); else keep.push(p);
+    });
+    return { keep: keep, bad: bad };
+  }
+  function kidSafeNote(bad) {
+    return (bad.length ? ' ' : '') + 'Not saved: ' + (bad.length > 1 ? 'the meanings for ' : 'the meaning for ') + bad.slice(0, 6).map(function (w) { return '“' + w + '”'; }).join(', ') + (bad.length > 6 ? ' and more' : '') + ' ' + (bad.length > 1 ? 'need' : 'needs') + ' classroom-friendly words. Please change ' + (bad.length > 1 ? 'them' : 'it') + '.';
+  }
   function doSave() {
     saveT = 0; var u = unitById(editId); if (!u) return; var r = parseLines($('#edText').value);
-    if (editBlocked(true)) return; u.name = $('#edName').value.trim().slice(0, 60) || 'My unit'; u.pairs = r.pairs; saveUnits(); showStats(r, true); $('#edPlay').disabled = u.pairs.length < 2;
+    if (editBlocked(true)) return; u.name = $('#edName').value.trim().slice(0, 60) || 'My unit'; var ks = kidSafeSplit(r); u.pairs = ks.keep; saveUnits(); showStats(r, true); if (ks.bad.length) { var wn = $('#edWarn'); wn.textContent = (wn.textContent || '') + kidSafeNote(ks.bad); wn.hidden = false; } $('#edPlay').disabled = u.pairs.length < 2;
     var btn = $('.mt-edit-unit[data-unit="' + u.id + '"]'); if (btn) { btn.textContent = ''; btn.append(h('span', { 'aria-hidden': 'true', text: (u.icon || '📚') + ' ' }), u.name, h('small', { text: ' · ' + u.pairs.length })); }
   }
   function flushSave() { if (saveT) { clearTimeout(saveT); doSave(); } }

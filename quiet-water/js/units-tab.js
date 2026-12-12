@@ -452,6 +452,8 @@
       if (!def) return { field: 'def', row: i, msg: t('errNeedDef', { n }) };
       if (blocked(term)) return { field: 'term', row: i, msg: t('errBlocked') };
       if (blocked(def)) return { field: 'def', row: i, msg: t('errBlocked') };
+      /* Every meaning (auto-filled, typed or pasted) is checked with the kid-safe list from js/define.js before it is saved. */
+      if (window.MADefine && (MADefine.meaningBlocked ? MADefine.meaningBlocked(def) : (MADefine.isBlockedText && MADefine.isBlockedText(def)))) return { field: 'def', row: i, msg: t('errBlocked') };
       if (seen.has(term.toLowerCase())) return { field: 'term', row: i, msg: t('errDup', { n }) };
       seen.add(term.toLowerCase());
       words.push({ term, def, ext: draft.words[i].ext });
@@ -500,7 +502,7 @@
   function openEditor(id) {
     if (locked()) return null;
     const rec = id ? listCustom().find(u => u.id === id) : null;
-    const draft = { name: rec ? rec.name : '', ext: rec && rec.ext ? JSON.parse(JSON.stringify(rec.ext)) : {}, words: rec ? rec.words.map(w => ({ term: w.term, def: w.def, ext: w.ext })) : [] };
+    const draft = { name: rec ? rec.name : '', ext: rec && rec.ext ? JSON.parse(JSON.stringify(rec.ext)) : {}, words: rec ? rec.words.map(w => ({ term: w.term, def: w.def, ext: w.ext && typeof w.ext === 'object' ? JSON.parse(JSON.stringify(w.ext)) : w.ext })) : [] };
     while (draft.words.length < 5) draft.words.push({ term: '', def: '' });
     const err = el('p', { class: 'ue-err', id: 'ueErr', role: 'alert' });
     const count = el('p', { class: 'hint', id: 'ueCount', 'aria-live': 'polite' });
@@ -525,6 +527,26 @@
       term.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); def.focus(); } });
       def.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const nx = row.nextElementSibling; if (nx) nx.querySelector('.ue-term').focus(); else if (term.value.trim() && def.value.trim()) addRow({ term: '', def: '' }, true); });
       [term, def].forEach(i => i.addEventListener('input', sync));
+      /* Auto define: fills an empty meaning from the free dictionary once the word is typed (never over a meaning the teacher typed or saved). */
+      /* One small status line under each row, so on a phone it sits right under the row being typed. */
+      const rowStatus = el('p', { class: 'define-status ue-row-status', 'aria-live': 'polite' }); rowStatus.hidden = true;
+      row.append(rowStatus);
+      const ext0 = (w.ext && typeof w.ext === 'object') ? w.ext : null;
+      if (window.MADefine) {
+        const api = MADefine.bindFields(term, def, rowStatus, {
+          maxLen: LIMITS.def,
+          autoWord: ext0 && ext0.auto ? ext0.autoWord : '',
+          autoDef: ext0 && ext0.auto ? ext0.autoDef : '',
+          onAutoChange: function (on, autoWord) {
+            if (!row._w) return;
+            const e = (row._w.ext && typeof row._w.ext === 'object') ? row._w.ext : {};
+            if (on) { e.auto = 1; e.autoWord = autoWord; e.autoDef = def.value.trim(); }
+            else { delete e.auto; delete e.autoWord; delete e.autoDef; }
+            if (row._w) row._w.ext = Object.keys(e).length ? e : undefined;
+          }
+        });
+        row._define = api;
+      }
       rows.append(row); sync(); if (focus) term.focus();
     }
     draft.words.forEach(w => addRow(w, false));
