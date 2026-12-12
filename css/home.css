@@ -176,6 +176,17 @@ body.home{margin:0;background:var(--ivory);color:var(--navy);font:400 18px/1.6 v
   .hero{padding-bottom:112px}
 }
 
+/* Hero Quiet Time card (home visual fixes, Dec 8): raised so it peeks over the dashboard picture's bottom-left corner, overlapping the corner
+   by about 4px on desktop and 3px on phones. It stays below the "Shuffle helpers" button drawn in that corner of the dashboard picture.
+   Stacked tablet layout (561-980px): the card used to hang 48px off the left edge of the screen, so it now lines up with the dashboard picture's left edge. */
+.float-card{bottom:-152px}
+@media (max-width:980px) and (min-width:561px){
+  .float-card{left:0}
+}
+@media (max-width:560px){
+  .float-card{bottom:-84px}
+}
+
 /* Hero yellow backdrop (ClassBunch tidy, Dec 7): trimmed at the bottom so it stops above the Quiet Time card instead of running behind it. */
 .hero-shot::before{bottom:-4px}
 @media (max-width:560px){

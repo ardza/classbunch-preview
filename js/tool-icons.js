@@ -1,3 +1,4 @@
+// Judge, 2026-12-12: Whiteboard description says Present mode.
 /* Icons and names of the classroom tools, shared by the dashboard shortcut widgets. Same artwork as the cards on /classroom-tools/. */
 window.MAToolIcons = {
  "game-pizza-shop": {
@@ -105,7 +106,7 @@ window.MAToolIcons = {
  "whiteboard": {
   "title": "Whiteboard",
   "href": "classroom-tools/whiteboard/",
-  "desc": "Draw, write and add pictures on a board, then present it full screen.",
+  "desc": "Draw, write and add pictures on a board, then open it in Present mode.",
   "svg": "<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"14\" y=\"8\" width=\"132\" height=\"74\" rx=\"7\" fill=\"#fff\" stroke=\"#26243A\" stroke-width=\"3\"/><rect x=\"22\" y=\"16\" width=\"116\" height=\"58\" rx=\"3\" fill=\"#F4F8FF\"/><path d=\"M30 58c10-22 18-24 26-8s14 14 22-6\" fill=\"none\" stroke=\"#1B4FD8\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"104\" cy=\"36\" r=\"13\" fill=\"none\" stroke=\"#D92B1B\" stroke-width=\"4.5\"/><path d=\"M92 62l22 0\" stroke=\"#2E9E5E\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><path d=\"M110 56l8 6-8 6\" fill=\"none\" stroke=\"#2E9E5E\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 86h60l6 8H44z\" fill=\"#C9D2E0\" stroke=\"#26243A\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"58\" y=\"87\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#D92B1B\"/><rect x=\"80\" y=\"87\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#1B4FD8\"/></svg>"
  }
 };

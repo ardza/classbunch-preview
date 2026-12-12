@@ -1,3 +1,4 @@
+// Judge, 2026-12-12: Edit dashboard option "Show noise meter in Present" (showNoiseInPresent in ma:dashboard:v2, default ON) and the Free-only ClassBunch™ badge (switch dashboard-brand-badge)
 // Judge, 2026-12-12: HOLD_H rows up to 1280px re-measured with inline weather (no weather card); saved layouts say so and change nothing when browser storage is full
 // Flex, 2026-12-12: renderSwitcher makes the #dashTop row itself (shared ensureDashTop), so layout chips show on pages without #dashTop
 // Flex, 2026-12-12: Drawing board caps (50 KB per drawing, 150 KB per dashboard): a full one takes no new lines, shows a note, erases nothing; rebased onto main 308078b with inline weather using the high label
@@ -72,7 +73,7 @@
   var LINK_SWITCH = 'widget-link', SC_NAME_MAX = 40, SC_URL_MAX = 500;
   function isShortcut(type) { return type === 'link' || SHORTCUT_TYPES.indexOf(type) >= 0; }
   function cleanName(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SC_NAME_MAX); }
-  /* her own link: only http: and https: web addresses. "example.com" becomes https://example.com/. Everything else (javascript:, data:, file:, mailto: ...) is refused. */
+  /* her own link: only http: and https: web addresses. a bare address with no https:// in front gets https:// added. Everything else (javascript:, data:, file:, mailto: ...) is refused. */
   function checkUrl(raw) {
     var v = String(raw == null ? '' : raw).trim();
     if (!v) return { error: 'empty' };
@@ -87,10 +88,10 @@
     return { url: u.href };
   }
   var URL_ERRORS = {
-    empty: 'Please type a web address, like https://www.example.com.',
+    empty: 'Please type a web address, with https:// at the start.',
     long: 'That web address is too long. Please try a shorter one.',
-    relative: 'Please type the whole web address, starting with https://, like https://www.example.com.',
-    bad: 'That doesn’t look like a web address. Try one like https://www.example.com.',
+    relative: 'Please type the whole web address, with https:// at the start.',
+    bad: 'That doesn’t look like a web address. Try one with https:// at the start.',
     scheme: 'Only web addresses that start with https:// or http:// can be used here.'
   };
   /* her own links are a console switch (widget-link). Off, Coming soon, locked, or no switch scripts at all: the picker shows only the built-ins. Tiers come from the console, never from here. */
@@ -207,6 +208,7 @@
   }
   function normalize(s) {
     var n = { v: 2, layout: sanitizeLayout(s.layout), roster: cleanRoster(s.roster), used: [], last: typeof s.last === 'string' ? s.last.slice(0, 60) : '', noRepeat: s.noRepeat !== false };
+    if (s.showNoiseInPresent === false) n.showNoiseInPresent = false;   // Edit dashboard: hide the noise meter circle in Present (missing = shown, so old boards keep it)
     n.used = (Array.isArray(s.used) ? s.used : []).filter(function (x) { return n.roster.indexOf(x) >= 0; });
     return n;
   }
@@ -283,9 +285,10 @@
     });
   }
   function layoutSigFull() { try { return JSON.stringify(layoutForSig(state.layout)); } catch (e) { return ''; } }
-  function previewUntouched() { return previewStartSig !== null && layoutSigFull() === previewStartSig; }
+  function optSig() { return state && state.showNoiseInPresent === false ? '|noise-off' : ''; }   // a changed dashboard option counts as an edit, so it is saved
+  function previewUntouched() { return previewStartSig !== null && layoutSigFull() + optSig() === previewStartSig; }
   var teacherStartSig = null;
-  function teacherUntouched() { return teacherStartSig !== null && layoutSigFull() === teacherStartSig; }
+  function teacherUntouched() { return teacherStartSig !== null && layoutSigFull() + optSig() === teacherStartSig; }
   /* The fallback teacher default: a signed-in teacher whose account board has not come yet (no saved teacher board on this device).
      While it shows, nothing built on it is ever written to ma:dashboard:v2: sync would stamp that write as newer than the account's board and
      push it, and the account's board (and its text) would be lost on the server. Edits stay on screen. What happens next:
@@ -354,7 +357,7 @@
       if (previewUntouched()) return;   // an untouched homepage preview is never saved
       previewState = state; previewLayout = state.layout;
       try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
-      return;   // a visitor's preview edits stay on this device only, in the preview key (never ma:dashboard:v2, never the account)
+      return;   // a visitor's preview edits are kept locally, in the preview key (never ma:dashboard:v2, never the account)
     }
     adoptLateOnLeave();   // a late account board in storage that was not shown yet: take it before writing, so it is never written over
     if (onFallback() && !pullDone()) {   // fallback default, no pull finished yet (the account board may be on its way): keep the edit on screen, write nothing
@@ -523,7 +526,8 @@
   function toast(msg, undoFn) {
     var t = $('#toast'); t.textContent = ''; t.appendChild(h('span', { text: msg }));
     if (undoFn) t.appendChild(h('button', { type: 'button', class: 'btn small', text: 'Undo', onclick: function () { undoFn(); t.hidden = true; } }));
-    t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 12000);
+    t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; placeBrand(); }, 12000);
+    placeBrand();   // the ClassBunch badge steps up out of the toast's way when they would meet
   }
   function removeInst(id) {
     if (blk('edit-dashboard-layout', true)) return;
@@ -1346,7 +1350,7 @@
     var form = h('form', { class: 'sc-form', id: 'scForm', novalidate: true }, h('label', { for: 'scName', text: opts.nameLabel }), name);
     var url = null;
     if (opts.url) {
-      url = h('input', { type: 'text', id: 'scUrl', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://www.example.com', 'aria-describedby': 'scUrlHint scErr' });
+      url = h('input', { type: 'text', id: 'scUrl', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://', 'aria-describedby': 'scUrlHint scErr' });
       form.append(h('label', { for: 'scUrl', text: 'Web address' }), url, h('p', { class: 'sc-hint', id: 'scUrlHint', text: 'It opens in a new tab.' }));
     }
     if (opts.hint) form.appendChild(h('p', { class: 'sc-hint', text: opts.hint }));
@@ -1657,6 +1661,7 @@
     present = on; document.body.classList.toggle('present', on); winFs = on && winFsNow(); var pb = $('#presentBtn');
     pb.setAttribute('aria-pressed', on ? 'true' : 'false'); pb.textContent = on ? 'Exit present' : 'Present'; $('#exitPresent').hidden = !on;
     if (on) { if (layoutEdit) setLayoutEdit(false); editing = {}; renderGrid(); } else renderSwitcher();
+    syncDashExtras();
     fitSoon(); if (on) { setTimeout(fitSoon, 1800); setTimeout(fitSoon, 6000); }
     try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); if (!on && wake) { wake.release(); wake = null; } } catch (e) {}
   }
@@ -1686,6 +1691,95 @@
   syncFsClass();
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && present) exitPresent(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (present && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); tickClock(); maybeRefreshWeather(); } });
+
+  /* ---------- Edit dashboard option: "Show noise meter in Present" (Judge, 2026-12-12) ----------
+     Saved with the teacher's dashboard (ma:dashboard:v2 showNoiseInPresent; only false is stored, missing = shown, so every old board keeps it).
+     Off: body.dash-hide-noise-present, and css/site.css hides the small noise meter circle (.lf-open) ONLY while the dashboard is presenting
+     (body.present on this page). Nothing else is touched: the meter itself, normal mode, and every other tool's Present mode stay as they are. */
+  function noiseInPresent() { return !(state && state.showNoiseInPresent === false); }
+  var noiseOpt = null;
+  (function buildNoiseOpt() {
+    var row = editBar && editBar.querySelector('.editbar-row'); if (!row) return;
+    var cb = h('input', { type: 'checkbox', id: 'optNoisePresent' });
+    noiseOpt = h('div', { class: 'dash-opts' }, h('label', { class: 'dash-opt', for: 'optNoisePresent' }, cb, h('span', { text: 'Show noise meter in Present' })));
+    row.parentNode.insertBefore(noiseOpt, row.nextSibling);
+    cb.checked = noiseInPresent();
+    cb.addEventListener('change', function () {
+      if (blk('edit-dashboard-layout', true)) { cb.checked = noiseInPresent(); return; }
+      if (cb.checked) delete state.showNoiseInPresent; else state.showNoiseInPresent = false;
+      save(); syncDashExtras();
+      announce(cb.checked ? 'The noise meter circle shows in Present mode' : 'The noise meter circle is hidden in Present mode');
+    });
+  })();
+
+  /* ---------- ClassBunch badge for Free plans (Judge, 2026-12-12; console switch dashboard-brand-badge, starts Off and Free) ----------
+     A small pill: brand/logo/logo-icon.svg (24 x 24) and the live text "ClassBunch\u2122" (16px), 40px tall. Shown only while the switch is On
+     (Off, Coming soon or no switch list on the page: hidden). FAILS CLOSED to showing it: signed out, Free, any plan that is not Premium, and a
+     Premium plan the server has not confirmed on this page load all see it; only a confirmed Premium account hides it.
+     Normal mode: a link to the homepage. Present mode: no link, out of the tab order, pointer-events none.
+     Place: bottom right (16px in). It never sits on anything: in Present it goes just left of the Exit present button on the same bottom line;
+     a site banner corner note or a toast in that corner lifts it above them; the Mountain climber's right column moves it in by 46px; the footer
+     keeps its text clear of it (padding-right) and, in Present, the board keeps a strip free at the bottom (css/site.css). */
+  var BRAND_SWITCH = 'dashboard-brand-badge', brandEl = null, brandW = 0;
+  function brandPremium() {
+    var A = window.MAAccounts, u = A && A.user;
+    if (!u || !A.confirmed) return false;
+    return u.plan === 'premium' || !!u.vip || !!(u.billing && u.billing.vip);
+  }
+  function brandOn() {
+    var S = window.MASwitches; if (!S || typeof S.isOff !== 'function') return false;
+    if (S.isOff(BRAND_SWITCH) || (typeof S.isSoon === 'function' && S.isSoon(BRAND_SWITCH))) return false;
+    return !brandPremium();
+  }
+  function shownEl(e) { if (!e || e.hidden) return null; var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return null; var r = e.getBoundingClientRect(); return r.width && r.height ? r : null; }
+  function placeBrand() {
+    var b = brandEl; if (!b || b.hidden) return;
+    var vw = window.innerWidth, vh = window.innerHeight, gap = 10, w = b.offsetWidth || 170, ht = b.offsetHeight || 40;
+    var right = 16 + (document.documentElement.classList.contains('nmc-pad-right') ? 46 : 0), bottom = 16;
+    if (w !== brandW) { brandW = w; document.documentElement.style.setProperty('--dash-badge-w', w + 'px'); }
+    var ex = present ? shownEl($('#exitPresent')) : null;
+    if (ex) {
+      var r2 = vw - ex.left + gap;
+      if (vw - r2 - w >= 76) { right = r2; bottom = Math.max(16, vh - ex.bottom + (ex.height - ht) / 2); }   // same bottom line, just left of Exit present
+      else bottom = vh - ex.top + gap;   // too narrow: sit above it
+    }
+    for (var pass = 0; pass < 2; pass++) {
+      ['.sbn-corner', '#toast'].forEach(function (sel) {
+        var r = shownEl($(sel)); if (!r) return;
+        var L = vw - right - w, R = vw - right, T = vh - bottom - ht, B = vh - bottom;
+        if (r.left < R && r.right > L && r.top < B && r.bottom > T) bottom = vh - r.top + gap;
+      });
+    }
+    b.style.right = Math.round(right) + 'px'; b.style.bottom = Math.round(bottom) + 'px';
+  }
+  function renderBrand() {
+    var on = brandOn();
+    document.body.classList.toggle('dash-badge-on', on);
+    if (!brandEl) {
+      if (!on) return;
+      brandEl = h('a', { class: 'dash-badge', id: 'dashBadge' },
+        h('img', { src: 'brand/logo/logo-icon.svg', alt: '', width: '24', height: '24', decoding: 'async' }),
+        h('span', { class: 'dash-badge-name', text: 'ClassBunch\u2122' }));
+      document.body.appendChild(brandEl);
+    }
+    if (brandEl.hidden !== !on) brandEl.hidden = !on;
+    if (present) {
+      if (brandEl.hasAttribute('href')) { brandEl.removeAttribute('href'); brandEl.removeAttribute('aria-label'); brandEl.setAttribute('aria-disabled', 'true'); brandEl.setAttribute('tabindex', '-1'); }
+    } else if (!brandEl.hasAttribute('href')) {
+      brandEl.setAttribute('href', './'); brandEl.setAttribute('aria-label', 'ClassBunch\u2122 home'); brandEl.removeAttribute('aria-disabled'); brandEl.removeAttribute('tabindex');
+    }
+    placeBrand();
+  }
+  function syncDashExtras() {
+    document.body.classList.toggle('dash-hide-noise-present', !noiseInPresent());
+    var cb = noiseOpt && noiseOpt.querySelector('input');
+    if (cb && document.activeElement !== cb && cb.checked !== noiseInPresent()) cb.checked = noiseInPresent();
+    renderBrand();
+  }
+  setInterval(syncDashExtras, 400);   // a board sync brought, a sign-in, the plan check and the switch list all settle on their own time
+  window.addEventListener('ma-acc-state', syncDashExtras);
+  window.addEventListener('ma:sync-pulled', syncDashExtras);
+  window.addEventListener('resize', placeBrand);
 
   /* fit to the projector: in present mode shrink text a little until nothing scrolls */
   var fitT;
@@ -1782,6 +1876,7 @@
   if (held) checkBoards();
   renderGrid(); setInterval(tickClock, 250);
   try { teacherStartSig = JSON.stringify(layoutForSig(teacherLayout)); } catch (e) { teacherStartSig = null; }
+  syncDashExtras();
   if (location.search.indexOf('present=1') >= 0) setPresent(true);
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.search.indexOf('nosw=1') < 0) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
   window.MA = { get state() { return state; }, save: saveNow, erase: eraseContent, checkUrl: checkUrl, customLinksOn: customOn };

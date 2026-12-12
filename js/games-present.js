@@ -1,7 +1,8 @@
+// Judge, 2026-12-12: game button says Present / Exit Present.
 /* Present-style play for classroom games.
    When a game starts, the site header, nav and footer hide so the board fills the screen
    (the same idea as the whiteboard's Present mode). This is a page layout only: it does not
-   use the browser Fullscreen API, so there is no permission prompt. An optional Full screen
+   use the browser Fullscreen API, so there is no permission prompt. An optional Present
    button can request that if the teacher wants it.
    Exit and Esc leave the game and go back to the setup screen. Focus returns to the Start
    button or the unit that was just chosen (never a hidden play control).
@@ -40,7 +41,7 @@
   function ensureChrome() {
     if (chrome && chrome.parentNode) return chrome;
     chrome = mk('div', { id: 'gamePresentChrome', class: 'game-present-chrome' });
-    var fs = mk('button', { type: 'button', id: 'gameFull', class: 'game-full' }, 'Full screen');
+    var fs = mk('button', { type: 'button', id: 'gameFull', class: 'game-full' }, 'Present');
     fs.addEventListener('click', toggleFull);
     var exit = mk('button', { type: 'button', id: 'gameExit', class: 'game-exit' }, 'Exit');
     exit.addEventListener('click', function () { leave(); });
@@ -51,7 +52,7 @@
   function paintFullLabel() {
     var fs = $('gameFull'); if (!fs) return;
     var onFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    fs.textContent = onFs ? 'Exit full screen' : 'Full screen';
+    fs.textContent = onFs ? 'Exit Present' : 'Present';
   }
   function exitFull() {
     var d = document;

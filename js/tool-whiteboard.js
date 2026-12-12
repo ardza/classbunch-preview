@@ -1,4 +1,5 @@
-/* Whiteboard: draw, highlight, erase, shapes, text boxes and pictures on boards you can page through, present full screen, and download as PNG.
+// Judge, 2026-12-12: fit-to-window with no gray margin (paper-coloured backdrop, no padding, shadow only when zoomed or moved).
+/* Whiteboard: draw, highlight, erase, shapes, text boxes and pictures on boards you can page through, show in Present mode, and download as PNG.
    Plain JavaScript and canvas, no libraries. Pointer events (touch, mouse and pen). Everything is kept in this browser:
    boards in IndexedDB (database "ma-whiteboard": store "kv" holds the boards, store "img" holds the pictures), tool choices in localStorage (ma:whiteboard:v1).
    The board is a fixed 1920 x 1080 sheet that you can zoom and move around. Test hook: window.MAWB. */
@@ -318,10 +319,13 @@
   function draw() { if (!raf) raf = requestAnimationFrame(render); }
   function render() {
     raf = 0; var v = S.view, b = board(); if (!b) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#8A93A1'; ctx.fillRect(0, 0, cv.width, cv.height);
+    /* the space around the board is the board's own paper colour (no gray margin); the edge shadow only shows after you zoom or move the view */
+    var paperCol = b.bg === 'chalk' ? '#2B3F36' : '#FFFFFF';
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = paperCol; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.ox, dpr * v.oy);
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18 * dpr; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, BW, BH); ctx.restore();
+    if (!S.fitMode) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18 * dpr; ctx.fillStyle = paperCol; ctx.fillRect(0, 0, BW, BH); ctx.restore(); }
     drawBoardTo(ctx, b, cur && cur.draw ? cur.draw : null, editing && editing.o.id);
+    if (S.fitMode) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = b.bg === 'chalk' ? '#4A6458' : '#D5DBE3'; ctx.lineWidth = 1; ctx.strokeRect(v.ox + 0.5, v.oy + 0.5, BW * v.s - 1, BH * v.s - 1); ctx.restore(); }   // thin edge so you can see where the board ends
     // selection overlay (screen space)
     var so = !editing && S.tool === 'select' ? selObj() : null;
     if (so) {
@@ -415,7 +419,7 @@
     return Math.max(0, Math.round(need));
   }
   function fit() {
-    var pad = S.present ? 0 : 12;
+    var pad = 0;   // fit-to-window: as big as the board area allows, no outer padding
     placeLegal();
     var bottom = presentReserve();
     var s = Math.min((W - pad * 2) / BW, (H - pad * 2 - bottom) / BH); s = Math.max(0.05, s);

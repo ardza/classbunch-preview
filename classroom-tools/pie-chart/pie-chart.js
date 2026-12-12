@@ -1,3 +1,4 @@
+// Judge, 2026-12-12: Present / Exit Present wording.
 /* Pie chart (Classroom tools). Two modes:
    1. Fraction circle: 1 to 16 equal slices, tap a slice to shade it, show the shaded amount as a fraction / percent / decimal,
       hide the labels for a quiz, and put up to 3 pies side by side to compare.
@@ -156,7 +157,7 @@
     var p0 = pt(cx, cy, r, a0), p1 = pt(cx, cy, r, a1);
     return 'M' + cx + ' ' + cy + 'L' + p0 + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + p1 + 'Z';
   }
-  /* the pie is drawn at the size of its box; in full screen on a small screen the box can be tiny, so never go below 8px */
+  /* the pie is drawn at the size of its box; in Present on a small screen the box can be tiny, so never go below 8px */
   function pxSize(box) {
     var size = Math.floor(Math.min(box.clientWidth, box.clientHeight));
     return document.body.classList.contains('pc-present') ? Math.max(8, size) : size;
@@ -539,19 +540,19 @@
     ask('Start over?', S.mode === 'frac' ? 'This goes back to one pie with 8 slices and nothing shaded.' : 'This goes back to the Favorite fruit example and replaces your list.', 'Yes, start over', doReset);
   });
 
-  /* ---------- full screen ---------- */
+  /* ---------- Present ---------- */
   var pres = false, fsSeen = false, presFrom = null;
   function inFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function paintPresent() {
     document.body.classList.toggle('pc-present', pres);
-    var b = $('#presentBtn'); b.setAttribute('aria-pressed', pres ? 'true' : 'false'); b.textContent = pres ? 'Exit full screen' : 'Full screen';
+    var b = $('#presentBtn'); b.setAttribute('aria-pressed', pres ? 'true' : 'false'); b.textContent = pres ? 'Exit Present' : 'Present';
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}
   }
   function enterPresent() {
     if (pres) return; pres = true; fsSeen = false; paintPresent();
     var d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
     if (rq) { try { var p = rq.call(d); if (p && p.then) p.then(function () { setTimeout(function () { if (pres && inFs()) fsSeen = true; }, 80); }, function () {}); } catch (e) {} }
-    MATools.announce('Full screen. Press Escape or Exit full screen to leave.');
+    MATools.announce('Present mode. Press Escape or Exit Present to leave.');
   }
   function exitPresent() {
     if (!pres) return; pres = false; fsSeen = false; paintPresent();
